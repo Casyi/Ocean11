@@ -1,0 +1,72 @@
+- !<AssetImportMetadata/4fd88ea6-101f-4f62-b1b9-e548b914b343>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 8ae4fa74-838e-4046-9dec-fe935a019585
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 8ae4fa74-838e-4046-9dec-fe935a019585
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 4caf3aa8-cb6e-4c5e-90e2-551c3b624104
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/4caf3aa8-cb6e-4c5e-90e2-551c3b624104>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 73a6ab37-f0cb-4c92-9cd8-2bc27fa9cce5
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    ageParameter: false
+    babyScale: false
+    cloneMaterial: false
+    colorEnd: false
+    colorStart: false
+    easeOut: false
+    growth: false
+    meshVisual: false
+    shapeName: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - meshVisual: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      shapeName: Baby
+      growth: !<float> 1.000000
+      babyScale: 0.500000
+      easeOut: 0.400000
+      ageParameter: Tweak_N52
+      colorStart: 0.150000
+      colorEnd: 0.350000
+      cloneMaterial: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Component.RenderMeshVisual meshVisual {"hint":"RenderMeshVisual that has the Baby blend shape and Pigeon_Mat"}'
+    - '// @input string shapeName = "Baby"'
+    - '// @input float growth = 1 {"hint":"0 = baby, 1 = adult", "widget":"slider", "min":0, "max":1, "step":0.01}'
+    - '// @input float babyScale = 0.5 {"hint":"Size of the baby relative to the adult"}'
+    - '// @input float easeOut = 0.4 {"hint":"Ease the size change (0 = linear, 1 = grows faster early)", "widget":"slider", "min":0, "max":1, "step":0.01}'
+    - '// @ui {"widget":"separator"}'
+    - '// @input string ageParameter = "Tweak_N52" {"hint":"Script name of the Age parameter in the material"}'
+    - '// @input float colorStart = 0.15 {"hint":"Growth at which the colour starts changing", "widget":"slider", "min":0, "max":1, "step":0.01}'
+    - '// @input float colorEnd = 0.35 {"hint":"Growth at which the colour is fully adult", "widget":"slider", "min":0, "max":1, "step":0.01}'
+    - '// @input bool cloneMaterial = true {"hint":"Give this pigeon its own copy of the material (needed when several pigeons have different ages)"}'

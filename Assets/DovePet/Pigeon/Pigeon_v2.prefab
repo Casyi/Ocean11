@@ -1,0 +1,643 @@
+- !<ObjectPrefab/147743f1-2b42-4d2c-943f-c6113f1cd232>
+  PackagePath: ""
+  objects:
+    - !<own> 648ad438-1661-4432-9ba6-72454dfa9e85
+  LazyLoading: false
+  RetainAssets: true
+  PreviewEnvironment: !<reference> 00000000-0000-0000-0000-000000000000
+- !<LookAtComponent/05bce5fe-e93f-49d4-afec-219bc18fad21>
+  PrefabRemaps:
+    []
+  Name: Look At
+  Enabled: true
+  LookAtMode: LookAtDirection
+  AimVectors: ZAimYUp
+  WorldUpVector: SceneY
+  Target: !<reference> 00000000-0000-0065-0000-000000000064
+  OffsetRotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+- !<SceneObject/0f8b7273-63e6-4062-a772-cd9c67f77919>
+  PrefabRemaps:
+    []
+  Name: thigh.R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.850000, y: 1.801421, z: -0.636302}
+    Rotation: {x: -54.123161, y: -0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2898bdad-a26d-4728-823b-4ef4ea2cf629
+  Components:
+    []
+- !<SceneObject/1410a470-0944-4c48-b8c9-557cd48f1cf5>
+  PrefabRemaps:
+    []
+  Name: toes.R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 0.648074, z: -0.000000}
+    Rotation: {x: 21.820311, y: 1.472842, z: -1.214891}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/15e6e4fa-6af5-4849-8af2-86fa6256469a>
+  PrefabRemaps:
+    []
+  Name: root
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: -0.000000, z: 180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> ca161ec3-cef8-492a-b2d0-36f7d9586aec
+  Components:
+    []
+- !<SceneObject/164fca76-b8b6-45d2-8f0a-f0be291d6971>
+  PrefabRemaps:
+    []
+  Name: neck
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 2.202272, z: -0.000000}
+    Rotation: {x: 151.948257, y: -0.000015, z: -180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> c1dd4974-2fd1-41b0-93ed-b6c125c92804
+  Components:
+    []
+- !<SceneObject/267da39d-4638-4c77-941b-cb55e606bd22>
+  PrefabRemaps:
+    []
+  Name: shoulder.R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.300000, y: 1.675543, z: 0.304231}
+    Rotation: {x: 3.095799, y: -32.501770, z: -39.586040}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> e4bbc078-b288-412f-98dd-f4bbc7a9881a
+  Components:
+    []
+- !<SceneObject/2898bdad-a26d-4728-823b-4ef4ea2cf629>
+  PrefabRemaps:
+    []
+  Name: shin.R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 1.600781, z: -0.000000}
+    Rotation: {x: -123.984543, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b088b54d-e9df-45a5-9ed5-06a6b40a8487
+  Components:
+    []
+- !<SceneObject/3c07ad79-3b5a-45e0-ab02-5e97f4d271e2>
+  PrefabRemaps:
+    []
+  Name: toes.L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.648074, z: -0.000000}
+    Rotation: {x: 21.820307, y: -1.472843, z: 1.214888}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/582f1ece-17c4-4f50-8903-b436b87c0b6d>
+  PrefabRemaps:
+    []
+  Name: shoulder.L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.300000, y: 1.675543, z: 0.304231}
+    Rotation: {x: 3.095788, y: 32.501751, z: 39.586025}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> cfb74500-490b-4757-9fb1-c2acb84ff46a
+  Components:
+    []
+- !<SceneObject/5fb09765-9760-4f34-a570-482a75cd09d7>
+  PrefabRemaps:
+    []
+  Name: wing.fore.R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.836382, z: -0.000000}
+    Rotation: {x: 13.568425, y: 3.822811, z: 29.241219}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a0cef838-e919-45c4-bd11-c7a37ca6febb
+  Components:
+    []
+- !<SceneObject/648ad438-1661-4432-9ba6-72454dfa9e85>
+  PrefabRemaps:
+    []
+  Name: Pigeon_v2
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 136.848206, z: -131.374710}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 0.100000, y: 0.100000, z: 0.100000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 655fc05a-0a55-4d5f-8c4b-23906e951966
+    - !<own> 6b62e425-37a6-419d-b77b-912134d6ee3c
+  Components:
+    - !<own> f9ced391-b5c4-4d78-873e-ddf3702a52c1
+    - !<own> ad7c9847-649d-42a7-a384-37963e83fc2f
+    - !<own> 8a62dff2-9dd4-45a2-a9b7-3385885968b9
+- !<SceneObject/655fc05a-0a55-4d5f-8c4b-23906e951966>
+  PrefabRemaps:
+    []
+  Name: Pigeon
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a1a91bbc-ce6b-4bb1-b110-887bac4fe4a3
+  Components:
+    - !<own> 972b32a9-6e97-4089-a5c5-d96c8c8b8472
+- !<SceneObject/6a7c19bf-1049-4e50-aba8-436cc587ed36>
+  PrefabRemaps:
+    []
+  Name: shin.L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 1.600781, z: 0.000000}
+    Rotation: {x: -123.984535, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> afe7c41d-e191-4209-8390-3fc09eb0a43e
+  Components:
+    []
+- !<SceneObject/6b62e425-37a6-419d-b77b-912134d6ee3c>
+  PrefabRemaps:
+    []
+  Name: Pigeon_Rig_v2
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 15e6e4fa-6af5-4849-8af2-86fa6256469a
+  Components:
+    []
+- !<SceneObject/6fd4b3f6-e311-4238-a263-36f2646a8df8>
+  PrefabRemaps:
+    []
+  Name: wing.fore.L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.836383, z: -0.000000}
+    Rotation: {x: 13.568428, y: -3.822813, z: -29.241224}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> f12b93a9-79ef-4e3d-a656-eec61d7280ca
+  Components:
+    []
+- !<SceneObject/7013ae92-c0eb-4abe-bc8a-59b750a26b87>
+  PrefabRemaps:
+    []
+  Name: thigh.L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.850000, y: 1.801422, z: -0.636302}
+    Rotation: {x: -54.123150, y: -0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 6a7c19bf-1049-4e50-aba8-436cc587ed36
+  Components:
+    []
+- !<Image/7a79bc59-148b-4eaa-984a-91f12d41675b>
+  PrefabRemaps:
+    []
+  Name: Image
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Fit
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> c492e0e7-eaf5-4769-9b84-e43eaccae434
+  FlipX: false
+  FlipY: false
+  RotationAngle: 0
+  Pivot: {x: 0.000000, y: 0.000000}
+  ExtentsTarget: !<reference> 00000000-0000-0000-0000-000000000000
+- !<ScriptComponent/8a62dff2-9dd4-45a2-a9b7-3385885968b9>
+  PrefabRemaps:
+    []
+  Name: PigeonGrowth
+  Enabled: true
+  ScriptAsset: !<reference> 8ae4fa74-838e-4046-9dec-fe935a019585
+  ScriptInputsDefault:
+    shapeName: true
+    growth: true
+    babyScale: true
+    easeOut: true
+    ageParameter: true
+    colorStart: true
+    colorEnd: true
+    cloneMaterial: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      meshVisual: !<reference.RenderMeshVisual> 972b32a9-6e97-4089-a5c5-d96c8c8b8472
+      shapeName: Baby
+      growth: !<float> 1.000000
+      babyScale: 0.500000
+      easeOut: 0.400000
+      ageParameter: Tweak_N52
+      colorStart: 0.150000
+      colorEnd: 0.350000
+      cloneMaterial: true
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/96c4a93d-a1c7-41a0-a178-c9c91cbf6746>
+  PrefabRemaps:
+    []
+  Name: wing.tip.L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000001, y: 2.885170, z: 0.000000}
+    Rotation: {x: -6.030180, y: -0.238186, z: 8.376305}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<RenderMeshVisual/972b32a9-6e97-4089-a5c5-d96c8c8b8472>
+  PrefabRemaps:
+    []
+  Name: component_0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 55b83739-098e-43ec-8d44-6ddaef04e6ba
+  Mesh: !<reference> 02de5bc6-6657-44de-a767-22be3ec30d92
+  Skin: !<reference> f9ced391-b5c4-4d78-873e-ddf3702a52c1
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    Baby: 1.000000
+- !<SceneObject/a0cef838-e919-45c4-bd11-c7a37ca6febb>
+  PrefabRemaps:
+    []
+  Name: wing.hand.R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 2.521627, z: -0.000000}
+    Rotation: {x: -0.439312, y: 2.068193, z: -28.436481}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> ffe21d4a-52f9-4522-9df6-f31d15656380
+  Components:
+    []
+- !<SceneObject/a1a91bbc-ce6b-4bb1-b110-887bac4fe4a3>
+  PrefabRemaps:
+    []
+  Name: Image
+  Enabled: false
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -0.000001, z: 4.198355}
+    Rotation: {x: 90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 40.763348, y: 40.763348, z: 40.763348}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7a79bc59-148b-4eaa-984a-91f12d41675b
+    - !<own> 05bce5fe-e93f-49d4-afec-219bc18fad21
+    - !<own> d35335f5-88d1-4a00-b18c-40160141d9a8
+- !<SceneObject/a3020c6c-7b77-477c-9e14-e5b8340db1cf>
+  PrefabRemaps:
+    []
+  Name: chest
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 2.325941, z: -0.000000}
+    Rotation: {x: 14.009112, y: -0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 164fca76-b8b6-45d2-8f0a-f0be291d6971
+    - !<own> 582f1ece-17c4-4f50-8903-b436b87c0b6d
+    - !<own> 267da39d-4638-4c77-941b-cb55e606bd22
+  Components:
+    []
+- !<AnimationPlayer/ad7c9847-649d-42a7-a384-37963e83fc2f>
+  PrefabRemaps:
+    []
+  Name: component_3
+  Enabled: true
+  Autoplay: true
+  ClipRangeType: Frames
+  AnimationClips:
+    - !<AnimationClip>
+      AnimationAsset: !<reference> bd98612c-262e-47b0-a7c9-a736cd9ce95d
+      Name: Pigeon_Rig_v2|Pigeon_Flap
+      Weight: 1.000000
+      PlaybackSpeed: 1.500000
+      Begin: 0.000000
+      End: 0.666667
+      Offset: 0.000000
+      Reversed: false
+      Disabled: true
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
+    - !<AnimationClip>
+      AnimationAsset: !<reference> f444b035-4401-4392-a997-811205630c21
+      Name: Pigeon_Rig_v2|Pigeon_Idle
+      Weight: 1.000000
+      PlaybackSpeed: 1.000000
+      Begin: 0.000000
+      End: 2.000000
+      Offset: 0.000000
+      Reversed: false
+      Disabled: true
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
+    - !<AnimationClip>
+      AnimationAsset: !<reference> f3be17c1-d1cf-4613-9df7-b9a1a7763a2c
+      Name: Pigeon_Rig_v2|Pigeon_Walk
+      Weight: 1.000000
+      PlaybackSpeed: 1.000000
+      Begin: 0.000000
+      End: 0.800000
+      Offset: 0.000000
+      Reversed: false
+      Disabled: true
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
+    - !<AnimationClip>
+      AnimationAsset: !<reference> 884474e0-7b37-438c-a859-7c65b8cd13df
+      Name: Pigeon_Rig_v2|Pigeon_Hop
+      Weight: 1.000000
+      PlaybackSpeed: 1.000000
+      Begin: 0.000000
+      End: 0.800000
+      Offset: 0.000000
+      Reversed: false
+      Disabled: false
+      BlendMode: Default
+      ScaleMode: Multiply
+      PlaybackMode: Loop
+- !<SceneObject/afe7c41d-e191-4209-8390-3fc09eb0a43e>
+  PrefabRemaps:
+    []
+  Name: foot.L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 1.104536, z: -0.000000}
+    Rotation: {x: -0.419247, y: -13.977415, z: 1.296613}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3c07ad79-3b5a-45e0-ab02-5e97f4d271e2
+  Components:
+    []
+- !<SceneObject/b088b54d-e9df-45a5-9ed5-06a6b40a8487>
+  PrefabRemaps:
+    []
+  Name: foot.R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 1.104536, z: 0.000000}
+    Rotation: {x: -0.419247, y: 13.977426, z: -1.296613}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 1410a470-0944-4c48-b8c9-557cd48f1cf5
+  Components:
+    []
+- !<SceneObject/c1dd4974-2fd1-41b0-93ed-b6c125c92804>
+  PrefabRemaps:
+    []
+  Name: head
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 1.392838, z: 0.000000}
+    Rotation: {x: -16.840044, y: -0.000000, z: -0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/ca161ec3-cef8-492a-b2d0-36f7d9586aec>
+  PrefabRemaps:
+    []
+  Name: hips
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -2.400000, z: 2.680604}
+    Rotation: {x: 25.463343, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a3020c6c-7b77-477c-9e14-e5b8340db1cf
+    - !<own> f73109d0-5578-4d4a-af0f-f6df417c6425
+    - !<own> 7013ae92-c0eb-4abe-bc8a-59b750a26b87
+    - !<own> 0f8b7273-63e6-4062-a772-cd9c67f77919
+  Components:
+    []
+- !<SceneObject/cfb74500-490b-4757-9fb1-c2acb84ff46a>
+  PrefabRemaps:
+    []
+  Name: wing.upper.L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 1.156460, z: -0.000000}
+    Rotation: {x: 56.566986, y: -22.812563, z: 68.755798}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 6fd4b3f6-e311-4238-a263-36f2646a8df8
+  Components:
+    []
+- !<ScriptComponent/d35335f5-88d1-4a00-b18c-40160141d9a8>
+  PrefabRemaps:
+    []
+  Name: MaskBehindModel
+  Enabled: true
+  ScriptAsset: !<reference> 05f0d47d-dcb8-4b6a-893c-a5b828cfa557
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      camera: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      depthOffset: !<float> 10.000000
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/dc976052-5b65-4601-8269-f87db22b32cc>
+  PrefabRemaps:
+    []
+  Name: tail.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 3.104836, z: 0.000000}
+    Rotation: {x: -0.210749, y: -0.000010, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/e4bbc078-b288-412f-98dd-f4bbc7a9881a>
+  PrefabRemaps:
+    []
+  Name: wing.upper.R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -0.000000, y: 1.156461, z: 0.000001}
+    Rotation: {x: 56.566975, y: 22.812565, z: -68.755798}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 5fb09765-9760-4f34-a570-482a75cd09d7
+  Components:
+    []
+- !<SceneObject/f12b93a9-79ef-4e3d-a656-eec61d7280ca>
+  PrefabRemaps:
+    []
+  Name: wing.hand.L
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 2.521626, z: 0.000000}
+    Rotation: {x: -0.439313, y: -2.068189, z: 28.436474}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 96c4a93d-a1c7-41a0-a178-c9c91cbf6746
+  Components:
+    []
+- !<SceneObject/f73109d0-5578-4d4a-af0f-f6df417c6425>
+  PrefabRemaps:
+    []
+  Name: tail.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -0.490125, z: -0.098885}
+    Rotation: {x: 13.430847, y: 0.000015, z: -180.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000010}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> dc976052-5b65-4601-8269-f87db22b32cc
+  Components:
+    []
+- !<Skin/f9ced391-b5c4-4d78-873e-ddf3702a52c1>
+  PrefabRemaps:
+    []
+  Name: component_2
+  Enabled: true
+  skinBones:
+    Pigeon: !<reference> 655fc05a-0a55-4d5f-8c4b-23906e951966
+    Pigeon_Rig_v2: !<reference> 6b62e425-37a6-419d-b77b-912134d6ee3c
+    Pigeon_v2: !<reference> 648ad438-1661-4432-9ba6-72454dfa9e85
+    chest: !<reference> a3020c6c-7b77-477c-9e14-e5b8340db1cf
+    foot.L: !<reference> afe7c41d-e191-4209-8390-3fc09eb0a43e
+    foot.R: !<reference> b088b54d-e9df-45a5-9ed5-06a6b40a8487
+    head: !<reference> c1dd4974-2fd1-41b0-93ed-b6c125c92804
+    hips: !<reference> ca161ec3-cef8-492a-b2d0-36f7d9586aec
+    neck: !<reference> 164fca76-b8b6-45d2-8f0a-f0be291d6971
+    root: !<reference> 15e6e4fa-6af5-4849-8af2-86fa6256469a
+    shin.L: !<reference> 6a7c19bf-1049-4e50-aba8-436cc587ed36
+    shin.R: !<reference> 2898bdad-a26d-4728-823b-4ef4ea2cf629
+    shoulder.L: !<reference> 582f1ece-17c4-4f50-8903-b436b87c0b6d
+    shoulder.R: !<reference> 267da39d-4638-4c77-941b-cb55e606bd22
+    tail.001: !<reference> f73109d0-5578-4d4a-af0f-f6df417c6425
+    tail.002: !<reference> dc976052-5b65-4601-8269-f87db22b32cc
+    thigh.L: !<reference> 7013ae92-c0eb-4abe-bc8a-59b750a26b87
+    thigh.R: !<reference> 0f8b7273-63e6-4062-a772-cd9c67f77919
+    toes.L: !<reference> 3c07ad79-3b5a-45e0-ab02-5e97f4d271e2
+    toes.R: !<reference> 1410a470-0944-4c48-b8c9-557cd48f1cf5
+    wing.fore.L: !<reference> 6fd4b3f6-e311-4238-a263-36f2646a8df8
+    wing.fore.R: !<reference> 5fb09765-9760-4f34-a570-482a75cd09d7
+    wing.hand.L: !<reference> f12b93a9-79ef-4e3d-a656-eec61d7280ca
+    wing.hand.R: !<reference> a0cef838-e919-45c4-bd11-c7a37ca6febb
+    wing.tip.L: !<reference> 96c4a93d-a1c7-41a0-a178-c9c91cbf6746
+    wing.tip.R: !<reference> ffe21d4a-52f9-4522-9df6-f31d15656380
+    wing.upper.L: !<reference> cfb74500-490b-4757-9fb1-c2acb84ff46a
+    wing.upper.R: !<reference> e4bbc078-b288-412f-98dd-f4bbc7a9881a
+- !<SceneObject/ffe21d4a-52f9-4522-9df6-f31d15656380>
+  PrefabRemaps:
+    []
+  Name: wing.tip.R
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 2.885170, z: 0.000000}
+    Rotation: {x: -6.030179, y: 0.238188, z: -8.376298}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []

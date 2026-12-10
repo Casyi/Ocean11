@@ -536,6 +536,12 @@
   Enabled: true
   ScriptAsset: !<reference> c4f62a3b-35ee-4384-8937-a66b8432ca8b
   ScriptInputsDefault:
+    pigeonPrefab: true
+    pigeonScale: true
+    pigeonYawDeg: true
+    pigeonMaterial: true
+    pigeonTexture: true
+    chickTint: true
     doveMaterial: true
     effectMaterial: true
     grassTint: true
@@ -562,6 +568,12 @@
   ScriptInputs:
     "":
       babyDove: !<reference.SceneObject> 27ff17de-6ac1-468f-509f-265f9914d3fe
+      pigeonPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      pigeonScale: !<float> 1.000000
+      pigeonYawDeg: !<float> 0.000000
+      pigeonMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      pigeonTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      chickTint: !<Vec4> {x: 1.000000, y: 0.920000, z: 0.620000, w: 1.000000}
       doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       effectMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       grassTint: !<Vec4> {x: 0.620000, y: 0.900000, z: 0.550000, w: 1.000000}
