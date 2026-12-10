@@ -36,6 +36,7 @@
     eyeHeight: false
     hatchForward: false
     hatchHeight: false
+    hatchRadius: false
     material: false
     showMarkers: false
     trail: false
@@ -56,6 +57,7 @@
       artLeft: !<float> 150.000000
       artRadius: !<float> 100.000000
       eyeHeight: !<float> 160.000000
+      hatchRadius: !<float> 20.000000
       showMarkers: true
       debug: true
   ScriptTypes:
@@ -70,5 +72,6 @@
     - '// @input float artLeft = 150 {"hint":"ArtArea centre: cm to the left of the starting head position"}'
     - '// @input float artRadius = 100 {"hint":"ArtArea radius in cm"}'
     - '// @input float eyeHeight = 160 {"hint":"Assumed head height in cm above the floor, used when there is no trail"}'
+    - '// @input float hatchRadius = 20 {"hint":"HatchAnchor marker radius in cm"}'
     - // @input bool showMarkers = true
     - // @input bool debug = true

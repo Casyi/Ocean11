@@ -1,0 +1,135 @@
+- !<ObjectPrefab/c9830180-2676-409a-b134-47722f36a902>
+  PackagePath: ""
+  objects:
+    - !<own> 076de4c3-9eac-4e25-966b-35e1c269d0b2
+  LazyLoading: false
+  RetainAssets: true
+  PreviewEnvironment: !<reference> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/076de4c3-9eac-4e25-966b-35e1c269d0b2>
+  PrefabRemaps:
+    - 076de4c3-9eac-4e25-966b-35e1c269d0b2: 076de4c3-9eac-4e25-6994-ca1e3d962f4d
+    - 5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6: 5ce93fe2-6f7f-4582-503a-0b1192e09c19
+    - c654f479-5901-460a-9bdd-c2cd7c0e2d2a: c654f479-5901-460a-6422-3d3283f1d2d5
+  Name: B_Behaviour
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 64e080a6-0533-4c82-ab34-00f4ecaf8fbd
+  Components:
+    - !<own> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
+    - !<own> 5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6
+- !<ScriptComponent/2818f016-7387-40a5-9415-0a3f5070ead2>
+  PrefabRemaps:
+    []
+  Name: FirstSteps
+  Enabled: true
+  ScriptAsset: !<reference> c76b25a1-021f-493b-af0d-d673c3228165
+  ScriptInputsDefault:
+    hatchDistance: true
+    arriveRadius: true
+    textDistance: true
+    debug: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      trail: !<MappingBased.AssignableType_1> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
+      anchors: !<MappingBased.AssignableType_2> 5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6
+      hatchDistance: !<float> 200.000000
+      arriveRadius: !<float> 45.000000
+      textDistance: !<float> 90.000000
+      textSize: !<float> 160.000000
+      editorWait: !<float> 4.000000
+      debug: true
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6>
+  PrefabRemaps:
+    []
+  Name: SpaceAnchors
+  Enabled: true
+  ScriptAsset: !<reference> ec892e53-aa4a-4a31-becf-6502598705e8
+  ScriptInputsDefault:
+    hatchForward: true
+    hatchHeight: true
+    artForward: true
+    artLeft: true
+    artRadius: true
+    eyeHeight: true
+    hatchRadius: true
+    showMarkers: true
+    debug: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      trail: !<MappingBased.AssignableType_1> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
+      material: !<reference.Material> e985f12a-9a73-4212-842f-6f2c6c1bb422
+      hatchForward: !<float> 60.000000
+      hatchHeight: !<float> 75.000000
+      artForward: !<float> 200.000000
+      artLeft: !<float> 150.000000
+      artRadius: !<float> 100.000000
+      eyeHeight: !<float> 160.000000
+      hatchRadius: !<float> 20.000000
+      showMarkers: true
+      debug: true
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/64e080a6-0533-4c82-ab34-00f4ecaf8fbd>
+  PrefabRemaps:
+    []
+  Name: FirstSteps
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2818f016-7387-40a5-9415-0a3f5070ead2
+- !<ScriptComponent/c654f479-5901-460a-9bdd-c2cd7c0e2d2a>
+  PrefabRemaps:
+    []
+  Name: FootstepTrail
+  Enabled: true
+  ScriptAsset: !<reference> 1eb32171-dca1-434d-83ac-e174a63aec29
+  ScriptInputsDefault:
+    strideLength: true
+    footSpacing: true
+    maxPrints: true
+    eyeHeight: true
+    fadeStart: true
+    fadeEnd: true
+    holdSeconds: true
+    fadeSeconds: true
+    printColor: true
+    debug: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      printMaterial: !<reference.Material> e985f12a-9a73-4212-842f-6f2c6c1bb422
+      strideLength: !<float> 65.000000
+      footSpacing: !<float> 9.000000
+      maxPrints: !<float> 80.000000
+      eyeHeight: !<float> 160.000000
+      fadeStart: !<float> 250.000000
+      fadeEnd: !<float> 400.000000
+      holdSeconds: !<float> 30.000000
+      fadeSeconds: !<float> 20.000000
+      printColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+      debug: true
+  ScriptTypes:
+    "":
+      {}
