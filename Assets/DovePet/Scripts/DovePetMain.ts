@@ -56,15 +56,22 @@ export class DovePetMain extends BaseScriptComponent {
   eggLabelHeightCm: number = 11
 
   @input pickTitle: string = "Pick an egg"
-  @input pickHint: string = "Walk up to an egg and pinch it to pick it up"
-  @input surfaceTitle: string = "Find a table"
-  @input surfaceHint: string = "Look at a table, then pinch or keep looking to choose the spot"
+  @input pickHint: string = "Pinch an egg to choose it."
+  @input surfaceTitle: string = "Find a floor or table"
+  @input
+  @hint("First step: what to look at and how to go on")
+  surfaceHint: string = "Look at it until a ring appears, then pinch."
   @input hatchingTitle: string = "Hatching..."
   @input hatchingHint: string = "Watch closely!"
   @input
   @hint("{element} is replaced with grass / fire / water")
   hatchedTextTemplate: string = "Your {element} dove has hatched!"
-  @input hatchedHint: string = "Tap Start Over to hatch another egg here"
+  @input hatchedHint: string = "Hold out your hand, palm up."
+  @input onHandTitle: string = "It's on your hand!"
+  @input onHandHint: string = "Turn your hand over to let it down."
+  @input
+  @hint("Shown when the user touches the dove with the palm facing down")
+  palmUpHint: string = "Turn your palm up."
 
   private state = new DovePetState()
   private started = false
@@ -110,6 +117,8 @@ export class DovePetMain extends BaseScriptComponent {
     this.hatch.onBurst.add(() => this.audio.playHatch())
     this.hatch.onChirp.add(() => this.audio.playChirp())
     this.hatch.onPetted.add(() => this.audio.playChirp())
+    this.hatch.onPerchChanged.add((onHand) => this.handlePerchChanged(onHand))
+    this.hatch.onAskPalmUp.add(() => this.handleAskPalmUp())
     this.hatch.onHatched.add(() => this.handleHatched())
     this.ui.onRestart.add(() => this.handleRestart())
 
@@ -141,6 +150,27 @@ export class DovePetMain extends BaseScriptComponent {
     if (!this.started) return
     this.audio.playChirp()
     this.state.completeHatch()
+  }
+
+  /** The dove hopped onto the user's palm (true) or back down (false). */
+  private handlePerchChanged(onHand: boolean): void {
+    if (!this.started || this.state.phase !== DovePetPhase.Hatched) return
+    if (onHand) {
+      this.ui.setPrompt(this.onHandTitle, this.onHandHint, "none")
+    } else {
+      this.ui.setPrompt(this.hatchedTitle(), this.hatchedHint, "none")
+    }
+  }
+
+  private handleAskPalmUp(): void {
+    if (!this.started || this.state.phase !== DovePetPhase.Hatched) return
+    this.ui.setPrompt(this.hatchedTitle(), this.palmUpHint, "none")
+  }
+
+  private hatchedTitle(): string {
+    const element = this.state.selectedElement
+    const name = element !== null ? ELEMENT_DISPLAY_NAMES[element] : ""
+    return this.hatchedTextTemplate.replace("{element}", name)
   }
 
   private handleRestart(): void {
@@ -189,8 +219,7 @@ export class DovePetMain extends BaseScriptComponent {
         this.ui.setPrompt(this.hatchingTitle, this.hatchingHint, "none")
         break
       case DovePetPhase.Hatched: {
-        const name = element !== null ? ELEMENT_DISPLAY_NAMES[element] : ""
-        this.ui.setPrompt(this.hatchedTextTemplate.replace("{element}", name), this.hatchedHint, "none")
+        this.ui.setPrompt(this.hatchedTitle(), this.hatchedHint, "none")
         this.ui.showRestartButton()
         break
       }
