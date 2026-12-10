@@ -5,12 +5,13 @@
 // through it or sit "in" its surface.
 //
 // "Use Floor Opening" off (default): nothing changes, the opening object stays off.
-// On: as soon as the hatch spot is chosen (HatchAnchor moves when the floor is found), the opening
-// is put there, turned to the wearer, and switched on. Its glass, bread stand and pigeons are
+// On: when the cracked floor breaks open (GameBus.floorOpened), the opening is put there, turned
+// to the wearer, and switched on; until then the crack plays as before. Its glass, bread stand and pigeons are
 // switched off (our egg and dove come up through the hole); set its controller's Auto Place off
 // and Pigeon Count 0 in the scene.
 // "Hide Crack Look" also hides the meshes of the old FloorCrack, so the two don't overlap.
 
+import { GameBus } from "./GameBus"
 import { Head } from "./Head"
 
 const OFF_PARTS = ["GlassPane", "GlassSheenA", "GlassSheenB", "GlassTouch", "FoodStand", "Crumbs", "Pigeons"]
@@ -39,19 +40,26 @@ export class FloorOpeningOption extends BaseScriptComponent {
   @hint("Name of the hatch spot object (SpaceAnchors)")
   anchorName: string = "HatchAnchor"
 
-  private anchor: SceneObject | null = null
-  private startPos: vec3 | null = null
   private placed = false
   private waited = 0
 
   onAwake() {
     if (this.opening) this.opening.enabled = false
     if (!this.useFloorOpening || !this.opening) return
+    this.createEvent("OnStartEvent").bind(() => {
+      GameBus.floorOpened.add((a) => {
+        if (!this.placed && a && a.position) this.place(a.position)
+      })
+    })
     this.createEvent("LateUpdateEvent").bind(() => this.update())
   }
 
   private update() {
     if (this.placed) {
+      // Every 0.3 s is enough (walking the whole scene every frame is heavy on the glasses).
+      this.waited += getDeltaTime()
+      if (this.waited < 0.3) return
+      this.waited = 0
       // Our egg and dove come up through the hole: no glass over it, no bread stand beside it.
       this.hideParts(this.opening)
       if (!this.hideCrackLook) return
@@ -60,16 +68,6 @@ export class FloorOpeningOption extends BaseScriptComponent {
       for (let i = 0; i < global.scene.getRootObjectsCount(); i++) this.hideNamed(global.scene.getRootObject(i), name)
       return
     }
-    if (!this.anchor) {
-      this.anchor = this.findNamed(this.anchorName)
-      if (!this.anchor) return
-      this.startPos = this.anchor.getTransform().getWorldPosition()
-    }
-    // Wait until the hatch spot has been chosen (the anchor moves to the floor), or 8 s.
-    this.waited += getDeltaTime()
-    const p = this.anchor.getTransform().getWorldPosition()
-    if (this.startPos && p.distance(this.startPos) < 1 && this.waited < 8) return
-    this.place(p)
   }
 
   private place(p: vec3) {
