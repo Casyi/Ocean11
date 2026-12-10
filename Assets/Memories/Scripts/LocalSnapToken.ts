@@ -18,14 +18,14 @@ export class LocalSnapToken extends BaseScriptComponent {
       asset = null
     }
     if (!asset) {
-      print("LocalSnapToken: no Assets/Local/rsg-token.json, so Spatial Image stays flat.")
+      print("LocalSnapToken: no Assets/Local/rsg-token.json, so Spatial Image stays flat (setup: MemoriesServer/README.md).")
       return
     }
     try {
       const data = JSON.parse(asset.getString())
       const token = data && typeof data.snapToken === "string" ? data.snapToken.trim() : ""
       if (token.length === 0) {
-        print("LocalSnapToken: rsg-token.json has no snapToken.")
+        print("LocalSnapToken: rsg-token.json has no snapToken (a placeholder), so Spatial Image stays flat.")
         return
       }
       RemoteServiceGatewayCredentials.setApiToken(AvaliableApiTypes.Snap, token)
