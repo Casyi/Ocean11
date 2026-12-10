@@ -274,6 +274,7 @@
     photoCapture: true
     gestureDetector: true
     showButton: true
+    flock: true
     showHints: true
     hintOffset: true
     stealFrom: true
@@ -298,6 +299,7 @@
       photoCapture: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       gestureDetector: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       showButton: true
+      flock: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
       hintText: !<reference.Text> 03988c90-aa57-4338-5542-45873aaf27fb
       showHints: true

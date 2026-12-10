@@ -40,6 +40,7 @@
     circleSpeed: false
     demoPhoto: false
     dove: false
+    flock: false
     flyOffDistance: false
     flyOffSpeed: false
     gestureDetector: false
@@ -72,6 +73,7 @@
       photoCapture: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       gestureDetector: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       showButton: true
+      flock: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       demoPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       hintText: !<reference.Text> 00000000-0000-0000-0000-000000000000
       showHints: true
@@ -101,6 +103,7 @@
     - '// @input AssignableType_2 photoCapture {"hint":"Takes the real photo (camera). Empty: the demo photo is used."}'
     - '// @input AssignableType_3 gestureDetector {"hint":"Detects the photo gesture (pick the gesture on that component)"}'
     - '// @input bool showButton = true {"hint":"Show the blue button too (always works, also in the editor)"}'
+    - '// @input AssignableType_4 flock {"hint":"Photo birds that bring the photo back. Empty: the single Return Bird is used."}'
     - '// @input Asset.Texture demoPhoto {"hint":"Photo used until real capture exists (M2), and in demo mode"}'
     - '// @input Component.Text hintText {"hint":"Text that tells the user what to do next"}'
     - '// @ui {"widget":"group_end"}'
