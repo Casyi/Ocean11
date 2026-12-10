@@ -1645,6 +1645,37 @@
     []
   Components:
     []
+- !<ScriptComponent/47dbad34-96e0-4989-b83e-0139e02580d9>
+  PrefabRemaps:
+    []
+  Name: MemoryMuseum
+  Enabled: true
+  ScriptAsset: !<reference> 1d883073-b8c1-42dd-8c98-4babe00f7bb5
+  ScriptInputsDefault:
+    photoFaceName: true
+    splatMaterial: true
+    paintingWidthCm: true
+    wallDistanceCm: true
+    roomSizeCm: true
+    enterSeconds: true
+    labelScale: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      courier: !<MappingBased.AssignableType_1> d4b86997-a55b-480c-ac56-82d1fb1fb699
+      cardTemplate: !<reference.SceneObject> 201b58ca-c688-49ad-abd2-edea6762152f
+      photoFaceName: CardPhotoFace
+      labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
+      splatMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      paintingWidthCm: !<float> 36.000000
+      wallDistanceCm: !<float> 150.000000
+      roomSizeCm: !<float> 320.000000
+      enterSeconds: 1.300000
+      labelScale: 2.500000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/47ff6e08-f774-40e0-84f8-b0d7cb15f0b2>
   PrefabRemaps:
     []
@@ -2360,6 +2391,7 @@
     - !<own> 6421310e-0c16-4a12-849a-006eff40d808
     - !<own> 29951a69-9adf-4cad-af04-f95ee84a3658
     - !<own> d7cf48e2-0139-4d4d-8bb1-a61ce66a2cb5
+    - !<own> 47dbad34-96e0-4989-b83e-0139e02580d9
 - !<SceneObject/6d3b36ca-77b6-4a79-854f-249f0d2cc5e9>
   PrefabRemaps:
     []

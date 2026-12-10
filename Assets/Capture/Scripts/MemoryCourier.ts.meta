@@ -73,5 +73,5 @@
     - '// @input float maxMemoryWait = 120 {"hint":"Longest wait for a memory (s); then the bird comes back with just the photo"}'
     - '// @input Asset.GaussianSplattingAsset testMemory {"hint":"TEST ONLY: stand-in memory used when the server gives none (Preview). Leave empty for builds."}'
     - '// @input string landing = "floor" {"hint":"Where a memory goes when you let go of the particles", "widget":"combobox", "values":[{"label":"Falls to the floor", "value":"floor"}, {"label":"Stays where you let go", "value":"hand"}]}'
-    - '// @input bool photoBirdsOnly = true {"hint":"On: no memory server, no splats. The bird that ate the photo circles the wearer; touch it to see the photo, again for the bird."}'
+    - '// @input bool photoBirdsOnly = true {"hint":"On: the bird that ate the photo circles the wearer (touch: photo, again: bird); its splat is made in the background and shown only in the memory museum."}'
     - "// @input float circleDistance = 70 {\"hint\":\"Distance of the birds' circle in front of the user, cm\"}"

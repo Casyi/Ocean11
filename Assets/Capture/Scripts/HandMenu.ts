@@ -72,12 +72,14 @@ export class HandMenu extends BaseScriptComponent {
     this.root = root
     const size = this.buttonSizeCm || 5
     this.button = this.makeButton(root, "HandMenuPhoto", this.label, vec3.zero(), () => this.press()).btn
-    // Restart, below Photo and a little smaller; two pokes so it can't happen by accident.
-    const r = this.makeButton(root, "HandMenuRestart", "Restart", new vec3(0, -size * 2.6, 0), () => this.pressRestart())
+    // Museum, below Photo: opens or closes the memory museum.
+    this.makeButton(root, "HandMenuMuseum", "Museum", new vec3(0, -size * 2.6, 0), () => this.pressMuseum())
+    // Restart, at the bottom; two pokes so it can't happen by accident.
+    const r = this.makeButton(root, "HandMenuRestart", "Restart", new vec3(0, -size * 5.2, 0), () => this.pressRestart())
     this.restartButton = r.btn
     this.restartLabel = r.label
     root.enabled = false
-    print("HandMenu: ready, left palm toward you shows the Photo and Restart buttons (poke only)")
+    print("HandMenu: ready, left palm toward you shows the Photo, Museum and Restart buttons (poke only)")
   }
 
   private makeButton(root: SceneObject, name: string, label: string, at: vec3, onPress: () => void): { btn: SceneObject; label: Text | null } {
@@ -117,6 +119,18 @@ export class HandMenu extends BaseScriptComponent {
       t.enabled = true
     }
     return { btn, label: txt }
+  }
+
+  private museumAt = -10
+
+  private pressMuseum() {
+    if (this.shown < 0.5) return
+    const now = getTime()
+    if (now - this.museumAt < 1) return // one poke can fire twice
+    this.museumAt = now
+    Sounds.play("egg_select")
+    print("HandMenu: Museum")
+    GameBus.museumToggle.invoke()
   }
 
   private pressRestart() {

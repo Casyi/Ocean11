@@ -142,6 +142,8 @@ class GameBusImpl {
   readonly forceReturn = new BusEvent<void>() // from E
   /** Starts a photo as if the user made the gesture (E's demo mode, test buttons). */
   readonly requestCapture = new BusEvent<void>()
+  /** Opens the memory museum, or closes it (the Museum button on the left hand). */
+  readonly museumToggle = new BusEvent<void>()
 
   // ---- Dove borrowing (B) ----
   private provider: DoveProvider | null = null

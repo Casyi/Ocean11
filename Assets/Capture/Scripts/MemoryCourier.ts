@@ -69,7 +69,7 @@ export class MemoryCourier extends BaseScriptComponent {
   landing: string = "floor"
 
   @input
-  @hint("On: no memory server, no splats. The bird that ate the photo circles the wearer; touch it to see the photo, again for the bird.")
+  @hint("On: the bird that ate the photo circles the wearer (touch: photo, again: bird); its splat is made in the background and shown only in the memory museum.")
   photoBirdsOnly: boolean = true
 
   @input
@@ -119,17 +119,28 @@ export class MemoryCourier extends BaseScriptComponent {
     this.photos.push(p)
     if (this.photoBirdsOnly) {
       // The bird that ate the photo is now made of it, and joins the circle from where it ate.
-      p.state = "ready"
+      // Its splat memory is made in the background, for the museum.
       p.stage = "bird"
       const from = eatenAt ? eatenAt : this.headFrame().pos.add(this.headFrame().fwd.uniformScale(60))
       this.birds.addBird(id, photo, from)
       GameBus.onCourierReturned.invoke({ photoId: id, birdCount: this.birds.count() })
       this.hint("Your photo became a bird.\nTouch it to see your photo", 5)
-      print("[MemoryCourier] photo " + id + " is a bird now (no splats)")
+      print("[MemoryCourier] photo " + id + " is a bird now; its memory is being made for the museum")
+      this.startMemory(p)
       return
     }
     this.startMemory(p)
     print("[MemoryCourier] photo " + id + " away (" + this.awayCount() + " away)")
+  }
+
+  /** Every photo so far, oldest first, for the memory museum. memory: the splat (or the test one), null while not ready. */
+  museumPhotos(): { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null }[] {
+    const out: { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null }[] = []
+    for (const p of this.photos) {
+      const mem = p.memory ? p.memory : this.testMemory && p.state !== "working" ? this.testMemory : null
+      out.push({ id: p.id, photo: p.photo, state: p.state, note: p.note, memory: mem })
+    }
+    return out
   }
 
   /** Every photo still away comes back now (demo / forceReturn). */
@@ -199,6 +210,7 @@ export class MemoryCourier extends BaseScriptComponent {
           p.memory = result.asset
           print("[MemoryCourier] memory " + p.id + " ready: " + result.splats + " splats in " + result.seconds.toFixed(1) + " s")
           GameBus.memoryReady.invoke({ photoId: p.id, memory: result })
+          if (this.photoBirdsOnly) this.hint("A memory is ready.\nPoke Museum on your left hand", 4)
         })
         .catch((e) => {
           if (this.ready) fail("" + e)
