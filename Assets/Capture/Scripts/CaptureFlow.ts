@@ -253,6 +253,7 @@ export class CaptureFlow extends BaseScriptComponent {
   private notPinchingFor = 0
   private cardInteractor: any = null
   private cardReleased = false
+  private pullTime = 0
   private memoryAnchor: SceneObject | null = null
   private anchorFollowsHand = false
   private particlesLanded = false
@@ -585,7 +586,7 @@ export class CaptureFlow extends BaseScriptComponent {
       const shot = this.pendingShot
       this.pendingShot = null
       if (this.viewfinder) this.viewfinder.flash()
-      this.startCapture(shot)
+      this.startCapture(shot, true)
     }
   }
 
@@ -633,10 +634,12 @@ export class CaptureFlow extends BaseScriptComponent {
 
   // ---------- the loop ----------
 
-  private startCapture(shot: GestureShot | null): void {
+  private startCapture(shot: GestureShot | null, fromCountdown: boolean = false): void {
     if (this.phase !== Phase.Idle && this.phase !== Phase.Caught && this.phase !== Phase.Countdown) return
     this.moves = []
     this.captureHead()
+    this.pendingShot = null
+    if (this.viewfinder && !fromCountdown) this.viewfinder.hide() // the countdown's own shot keeps its flash
     this.photoCounter++
     this.photoId = "photo_" + Date.now() + "_" + this.photoCounter
     const id = this.photoId
@@ -1027,6 +1030,7 @@ export class CaptureFlow extends BaseScriptComponent {
     this.captureButton.enabled = false
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
     this.cardReleased = false
+    this.pullTime = 0
     this.particles.pullFrom(this.card, this.cardPhoto, this.photoTex ? this.photoTex : this.demoPhoto, this.cameraObject)
     // Keep the card (its collider holds the pinch) but hide its picture: the photo is now particles.
     this.setCardVisible(false)
@@ -1073,7 +1077,9 @@ export class CaptureFlow extends BaseScriptComponent {
       if (this.pullHand) pinching = this.pullHand.isPinching()
     } catch (e) {}
     this.notPinchingFor = pinching ? 0 : this.notPinchingFor + dt
-    if (!this.cardReleased && this.notPinchingFor < 0.15) return
+    // Safety: never stay stuck carrying if the release signal is missed.
+    this.pullTime += dt
+    if (!this.cardReleased && this.notPinchingFor < 0.15 && this.pullTime < 20) return
     this.pulling = false
     this.card.enabled = false
     this.setCardVisible(true)
