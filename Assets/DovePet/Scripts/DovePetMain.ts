@@ -125,6 +125,8 @@ export class DovePetMain extends BaseScriptComponent {
   private doveOnHand = false
   // First feeding: 0 off, 1 seeds on the floor, 2 seeds in the hand, 3 fed.
   private seedStage = 0
+  // The floor the dove hatched on: the trail's treats go there, even when the dove is up at a hand.
+  private doveFloorY = 0
 
   onAwake(): void {
     // Own-component work only: siblings have not awoken yet.
@@ -271,6 +273,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.state.completeHatch()
     this.feedProgress = null
     this.doveOnHand = false
+    this.doveFloorY = this.hatch.getDovePosition().y
     if (!isNull(this.handSeeds)) {
       // First feeding before the walk: seeds on the floor beside the dove, toward the wearer.
       const dove = this.hatch.getDovePosition()
@@ -307,7 +310,7 @@ export class DovePetMain extends BaseScriptComponent {
   private startFollowing(): void {
     if (isNull(this.treatTrail)) return
     const cam = isNull(this.cameraObject) ? null : this.cameraObject.getTransform()
-    this.treatTrail.start(this.hatch, this.hatch.getDovePosition().y, cam)
+    this.treatTrail.start(this.hatch, this.doveFloorY, cam)
   }
 
   private handleFeedProgress(p: TreatProgress): void {
