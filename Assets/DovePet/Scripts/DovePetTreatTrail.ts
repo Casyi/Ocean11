@@ -162,7 +162,7 @@ export class DovePetTreatTrail extends BaseScriptComponent {
     this.dropTreat(new vec3(position.x, this.floorY, position.z))
     while (this.stage < this.maxStages && this.steps >= this.stepsPerStage * (this.stage + 1)) {
       this.stage++
-      if (this.hatch !== null) this.hatch.growUp(this.stage, this.growthPerStage)
+      if (this.hatch !== null) this.hatch.growUp(this.stage, this.growthPerStage, this.maxStages)
       print("[DovePetTreatTrail] Grew to stage " + this.stage + " after " + this.steps + " steps")
       this.onGrewEvent.invoke(this.stage)
     }

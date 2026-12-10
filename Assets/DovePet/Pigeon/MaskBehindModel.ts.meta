@@ -1,0 +1,50 @@
+- !<AssetImportMetadata/a23f994a-052a-42d1-9ae1-583d798fd71e>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 05f0d47d-dcb8-4b6a-893c-a5b828cfa557
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 05f0d47d-dcb8-4b6a-893c-a5b828cfa557
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 56271c88-1030-4e57-90b4-df76ff2d448d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/56271c88-1030-4e57-90b4-df76ff2d448d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: ae061abf-aa3a-4bef-af92-cae9ba2008e9
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    camera: false
+    depthOffset: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      depthOffset: !<float> 12.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input SceneObject camera
+    - "// @input float depthOffset = 12 {\"hint\":\"How far behind its start point (in parent units) the image is pushed, away from the camera. Use about the model's radius.\"}"
