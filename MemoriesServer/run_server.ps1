@@ -5,11 +5,14 @@
 # The address changes every time the tunnel restarts, so keep this window open during the demo.
 #
 # Usage, from this folder:   .\run_server.ps1
-# Options:                   -MlSharp "C:\path\to\ml-sharp"   -Port 8787   -NoTunnel
+# Options:                   -MlSharp "C:\path\to\ml-sharp"   -Port 8787   -NoTunnel   -Count 150000   -Grow 0.65
+# Restart only the server (the tunnel and its address stay):   .\run_server.ps1 -NoTunnel -Count 100000
 
 param(
   [string]$MlSharp = "$env:USERPROFILE\Documents\TOOLS_vibecode\SPECS\ml-sharp",
   [int]$Port = 8787,
+  [int]$Count = 150000,
+  [double]$Grow = 0.65,
   [switch]$NoTunnel
 )
 
@@ -19,7 +22,7 @@ if (-not (Test-Path $python)) { Write-Error "ML Sharp's Python was not found at 
 if (-not (Test-Path $checkpoint)) { Write-Error "ML Sharp's model was not found at $checkpoint"; exit 1 }
 
 $server = Start-Process -FilePath $python -WorkingDirectory $PSScriptRoot -PassThru `
-  -ArgumentList @("server.py", "--checkpoint", "`"$checkpoint`"", "--port", "$Port")
+  -ArgumentList @("server.py", "--checkpoint", "`"$checkpoint`"", "--port", "$Port", "--count", "$Count", "--grow", "$Grow")
 Write-Host "Memories server starting in its own window (process $($server.Id)). Loading the model takes about a minute."
 Write-Host "Tip: close Lens Studio during the demo; sharing the graphics card makes each photo slower."
 

@@ -38,7 +38,7 @@ The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`)
 
 `Assets/Memories/Splats/test_cherry_50k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
 
-**Budget: at most 3 MB per memory.** A thinned `.ply` stores 56 bytes per splat, so a memory has at most 50,000 splats (2.8 MB). This holds for memories bundled in the Lens and for every memory the server sends.
+**Budget: at most 3 MB per memory.** A thinned `.ply` stores 56 bytes per splat, so a memory bundled in the Lens has at most 50,000 splats (2.8 MB). The server sends MSP1, 17 bytes per splat, so a live memory has 150,000 splats in 2.55 MB: three times the detail in the same budget.
 
 ## Moving and resizing a memory
 
@@ -67,7 +67,7 @@ Up close, a memory fills the view with many layers of see-through splats, and th
 1. Area C hands over the photo the dove took.
 2. The Lens uploads it over https (`InternetModule.fetch`; plain http forces Experimental mode).
 3. A Cloudflare tunnel forwards it to the server on the laptop.
-4. The server runs Apple ML Sharp, thins the result to 50,000 splats and packs them into MSP1, about 830 KB.
+4. The server runs Apple ML Sharp, thins the result to 150,000 splats and packs them into MSP1, about 2.55 MB.
 5. The Lens downloads the memory, decodes it into the four buffers of `GaussianSplattingAsset.createFromBuffers`, and puts the asset on `MemorySplat`.
 6. If anything fails or takes too long, the Lens shows the prepared fallback memory instead.
 
@@ -129,12 +129,31 @@ Without the file the log says "MemoryClient: no Assets/Local/memory-server.json"
 | Viewer for a quick check | `C:\Users\cavan\Documents\TOOLS_vibecode\SPECS\ml-sharp\quick_view.py` |
 | Cloudflare tunnel | `cloudflared` 2026.7.1, on the PATH |
 
+## Detail of a live memory (10 Dec)
+
+The first SPECS test (50,000 splats) looked too rough. ML Sharp makes about 1.07 million visible splats from a photo; thinning keeps a share and enlarges each kept splat by `sqrt(visible / kept) x grow` to close the gaps. At 50,000 every splat was 3.9 times its size, which smears everything.
+
+Rendered side by side from the cherry photo (front, and 20 degrees to the side):
+
+| Setting | Size | Enlarged | Result |
+| --- | --- | --- | --- |
+| 50,000 splats, grow 0.85 (first test) | 0.85 MB | x3.9 | smeared, people and branches lost |
+| 150,000, grow 0.85 | 2.55 MB | x2.3 | people, branches and blossom back, still soft |
+| **150,000, grow 0.65 (now)** | **2.55 MB** | **x1.7** | **sharper, no holes from the side** |
+| 150,000, grow 0.5 | 2.55 MB | x1.3 | sharpest from the front, see-through holes from the side |
+
+Not yet measured on SPECS: frame rate at 150,000 (100,000 ran smoothly on 9 Dec). If it lags, restart only the server with fewer splats; the tunnel address stays the same and the Lens needs no new deploy:
+
+    .\run_server.ps1 -NoTunnel -Count 100000
+
+Close the old server window first.
+
 ## Known from the proof of concept (9 Dec, Preview only)
 
 - A Gaussian Splatting component created from a script draws nothing. Add it in the editor (done in the prefab) and let the script set its asset.
 - An imported `.ply` has the import setting flipXY on by default, which turns it upside down and mirrored. Switch it off.
 - `createFromBuffers` uses centimetres, colours from 0 to 1, and rotation as w, x, y, z.
-- ML Sharp gives about 1.18 million splats per photo (66 MB). Thinned: 50,000 is about 2.8 MB, 100,000 about 5.6 MB (over budget).
+- ML Sharp gives about 1.18 million splats per photo (66 MB). Thinned to `.ply`: 50,000 is about 2.8 MB, 100,000 about 5.6 MB (over budget).
 - One photo took 79 to 230 seconds on this laptop. It is slower while Lens Studio shares the graphics card.
 - A pale sky becomes haze through the whole scene. Use `--drop-sky`, or `--max-depth-m 30` when the photo has white things worth keeping.
 - Rewriting all splats in one frame stalls the Lens. Spread the work over frames (about 4 ms per frame).

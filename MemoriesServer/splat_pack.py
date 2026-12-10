@@ -50,6 +50,7 @@ class ThinSettings:
     drop_sky: bool = False
     sky_bright: float = 0.80
     sky_sat: float = 0.18
+    grow: float = 0.85  # how much kept splats are enlarged to cover the dropped ones (x sqrt(visible/count))
     seed: int = 1
 
 
@@ -107,7 +108,7 @@ def thin_ply(src_path: str, settings: ThinSettings) -> tuple[Splats, dict]:
     rng = np.random.default_rng(settings.seed)
     pick = rng.choice(n1, size=count, replace=False, p=weight) if count < n1 else np.arange(n1)
     sel = idx[pick]
-    grow = math.sqrt(n1 / count) * 0.85
+    grow = math.sqrt(n1 / count) * settings.grow
 
     # Lens axes: 180 degrees about X, (x, y, z) -> (x, -y, -z), quaternion q -> qx * q, metres -> cm.
     pos = np.stack([d["x"][sel], -d["y"][sel], -d["z"][sel]], 1) * 100.0
