@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/e713063c-904d-4fc3-8728-d9a50e7e2272>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> e73ec5f2-8de8-4fc2-8e15-1e830345f264
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> e73ec5f2-8de8-4fc2-8e15-1e830345f264
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 89b87349-0564-42c7-8435-184423f84b17
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/89b87349-0564-42c7-8435-184423f84b17>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: bb34a715-62bd-4afd-a2d2-6395ea87370e
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    birdCount: false
+    birdMaterial: false
+    birdSize: false
+    flapRate: false
+    spread: false
+    touchRadius: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - birdMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      birdCount: !<float> 5.000000
+      birdSize: !<float> 18.000000
+      spread: !<float> 28.000000
+      flapRate: 2.200000
+      touchRadius: !<float> 10.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material birdMaterial {"hint":"Material that shows the photo inside the dove shape (MagritteBird.mat)"}'
+    - '// @input float birdCount = 5 {"hint":"How many birds come back (1-7). Bird 0 carries the photo.", "widget":"slider", "min":1, "max":7, "step":1}'
+    - '// @input float birdSize = 22 {"hint":"Wingspan of one bird, cm"}'
+    - '// @input float spread = 28 {"hint":"How far the other birds orbit around the carrier, cm"}'
+    - '// @input float flapRate = 2.2 {"hint":"Wing beats per second"}'
+    - '// @input float touchRadius = 10 {"hint":"Touch radius around each bird, cm"}'

@@ -12,6 +12,7 @@ import { CaptureBus } from "./CaptureBus"
 import { CourierTrail } from "./CourierTrail"
 import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
 import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
+import { MagritteFlock } from "./MagritteFlock"
 
 enum Phase {
   Idle,
@@ -84,6 +85,11 @@ export class CaptureFlow extends BaseScriptComponent {
   @input
   @hint("Show the blue button too (always works, also in the editor)")
   showButton: boolean = true
+
+  @input
+  @allowUndefined
+  @hint("Photo birds that bring the photo back. Empty: the single Return Bird is used.")
+  flock: MagritteFlock
 
   @input
   @hint("Photo used until real capture exists (M2), and in demo mode")
@@ -165,6 +171,8 @@ export class CaptureFlow extends BaseScriptComponent {
   private photoCounter = 0
   private busUnsubs: (() => void)[] = []
   private hintTimer = 0
+  private photoTex: Texture | null = null
+  private returnTimer = 0
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -239,6 +247,15 @@ export class CaptureFlow extends BaseScriptComponent {
       })
     }
     this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
+    if (this.flock) {
+      const fl = this.flock
+      const onTouch = (_i: number) => this.onBirdTouched()
+      fl.addTouchListener(onTouch)
+      this.busUnsubs.push(() => {
+        if (!fl || isNull(fl)) return
+        fl.removeTouchListener(onTouch)
+      })
+    }
 
     this.listen<void>(CaptureBus.requestCapture, () => this.startCapture(null))
     this.listen<void>(CaptureBus.forceReturn, () => {
@@ -351,6 +368,8 @@ export class CaptureFlow extends BaseScriptComponent {
     const id = this.photoId
     this.returnNow = false
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
+    if (this.flock) this.flock.hideAll()
+    this.photoTex = null
     print("[CaptureFlow] capture by " + (shot ? shot.gesture : "button"))
 
     // The card shows the photo as soon as it exists (camera copy can take a frame or a still ~1-3 s).
@@ -402,6 +421,7 @@ export class CaptureFlow extends BaseScriptComponent {
     }
     // Until the photo arrives the face stays plain bright (no texture = base colour).
     if (tex) this.photoMaterial.mainPass.baseTex = tex
+    if (tex) this.photoTex = tex
   }
 
   /** Two-hand frame: the rectangle the fingers span, in camera-image coords. */
@@ -476,10 +496,21 @@ export class CaptureFlow extends BaseScriptComponent {
     const start = this.inFront(350, 120, 60)
     this.circleAngle = 0
     const circleStart = this.circlePoint(this.circleAngle)
-    this.returnBird.enabled = true
-    this.returnBird.getTransform().setWorldPosition(start)
     this.card.enabled = true
     this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.6))
+    if (this.flock) {
+      // Photo birds: they fly in on their own; the carrier follows the circle point.
+      this.flock.setPhoto(this.photoTex ? this.photoTex : this.demoPhoto)
+      this.flock.setCenter(circleStart)
+      this.flock.launch(start)
+      this.carrier = this.flock.carrierObject()
+      this.returnTimer = 3
+      this.sfx("flock_return", this.card)
+      CaptureBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: this.flock.activeCount() })
+      return
+    }
+    this.returnBird.enabled = true
+    this.returnBird.getTransform().setWorldPosition(start)
     this.carrier = this.returnBird
     this.sfx("flock_return", this.returnBird)
     CaptureBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: 1 })
@@ -491,10 +522,10 @@ export class CaptureFlow extends BaseScriptComponent {
   }
 
   private circlePoint(angle: number): vec3 {
-    const c = this.inFront(this.circleDistance, 5, 0)
+    const c = this.inFront(this.circleDistance, -1, 0)
     return c
       .add(this.headRight.uniformScale(Math.cos(angle) * this.circleRadius))
-      .add(vec3.up().uniformScale(Math.sin(angle * 2) * 8))
+      .add(vec3.up().uniformScale(Math.sin(angle * 2) * 5))
       .add(this.headFwd.uniformScale(Math.sin(angle) * this.circleRadius * 0.5))
   }
 
@@ -518,7 +549,11 @@ export class CaptureFlow extends BaseScriptComponent {
       CaptureBus.onPhotoCaught.invoke({ photoId: this.photoId, handPosition: to })
       this.placeButton()
     })
-    // The bird leaves.
+    // The birds leave.
+    if (this.flock) {
+      this.flock.scatter(this.inFront(380, 140, -120))
+      return
+    }
     const bFrom = this.returnBird.getTransform().getWorldPosition()
     const bTo = this.inFront(380, 140, -120)
     this.addMove(this.returnBird, bFrom, bFrom.add(new vec3(0, 40, 0)), bTo, 4, 1, 0.2, true, () => {
@@ -561,8 +596,20 @@ export class CaptureFlow extends BaseScriptComponent {
       if (this.waitLeft <= 0) this.birdReturn()
     }
 
-    // Returning bird circles in front of the user.
-    if (this.phase === Phase.Circling) {
+    // Photo birds arriving.
+    if (this.phase === Phase.ReturnIn && this.flock) {
+      this.returnTimer -= dt
+      if (this.returnTimer <= 0) {
+        this.phase = Phase.Circling
+        this.setHint("Poke a bird to get your photo back")
+      }
+    }
+
+    // Returning bird(s) circle in front of the user.
+    if (this.phase === Phase.Circling && this.flock) {
+      this.circleAngle += dt * this.circleSpeed
+      this.flock.setCenter(this.circlePoint(this.circleAngle))
+    } else if (this.phase === Phase.Circling) {
       this.circleAngle += dt * this.circleSpeed
       const p = this.circlePoint(this.circleAngle)
       const prev = this.returnBird.getTransform().getWorldPosition()
@@ -575,7 +622,7 @@ export class CaptureFlow extends BaseScriptComponent {
       const c = this.carrier.getTransform().getWorldPosition()
       this.card.getTransform().setWorldPosition(c.add(new vec3(0, -9, 0)))
       this.faceCamera(this.card)
-      if (this.carrier === this.returnBird) {
+      if (this.carrier !== this.dove) {
         const pulse = 0.6 + 0.06 * Math.sin(getTime() * 6)
         this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(pulse))
       } else {

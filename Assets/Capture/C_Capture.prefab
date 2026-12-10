@@ -129,6 +129,30 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/15bb4144-0990-48ba-a754-364b862ca23a>
+  PrefabRemaps:
+    []
+  Name: MagritteFlock
+  Enabled: true
+  ScriptAsset: !<reference> e73ec5f2-8de8-4fc2-8e15-1e830345f264
+  ScriptInputsDefault:
+    birdCount: true
+    spread: true
+    flapRate: true
+    touchRadius: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      birdMaterial: !<reference.Material> 518389c9-1ccc-4cd8-a9b4-7119e9d457aa
+      birdCount: !<float> 5.000000
+      birdSize: !<float> 22.000000
+      spread: !<float> 28.000000
+      flapRate: 2.200000
+      touchRadius: !<float> 10.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/174c6c38-5c76-4876-a8ed-a378ddf891d8>
   PrefabRemaps:
     - 174c6c38-5c76-4876-a8ed-a378ddf891d8: a9fbd5de-2225-4af9-697e-5c751e54a904
@@ -223,6 +247,7 @@
     - !<own> 7b8c54e2-791c-4cb3-bccd-1dcc5ce84b47
     - !<own> b4e5a5fb-7f40-4c54-9f17-45adb58b0c02
     - !<own> be918207-95c4-442c-8948-deacec511045
+    - !<own> 15bb4144-0990-48ba-a754-364b862ca23a
 - !<SceneObject/4ade5a21-8ddf-4e33-aba9-b31dd889ac10>
   PrefabRemaps:
     []
@@ -305,6 +330,7 @@
       photoCapture: !<MappingBased.AssignableType_2> b4e5a5fb-7f40-4c54-9f17-45adb58b0c02
       gestureDetector: !<MappingBased.AssignableType_3> be918207-95c4-442c-8948-deacec511045
       showButton: true
+      flock: !<MappingBased.AssignableType_4> 15bb4144-0990-48ba-a754-364b862ca23a
       demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
       hintText: !<reference.Text> 03988c90-aa57-4338-aabd-ba78c550d804
       showHints: true
