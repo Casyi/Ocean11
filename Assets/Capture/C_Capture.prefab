@@ -487,8 +487,8 @@
   Enabled: true
   ScriptAsset: !<reference> 0bccd882-6275-4f62-bc63-952f5ba7c45b
   ScriptInputsDefault:
+    modelRotation: true
     projection: true
-    birdSize: true
     spread: true
     flapRate: true
     touchRadius: true
@@ -496,11 +496,13 @@
     {}
   ScriptInputs:
     "":
+      modelMesh: !<reference.RenderMesh> c6a55dab-c6ff-48ac-aa2b-67cfcc770d2b
+      modelRotation: !<Vec3> {x: 0.000000, y: 0.000000, z: 0.000000}
       modelVisual: !<reference.RenderMeshVisual> 9bfdbe88-44eb-4975-a2cd-8d00f2b3e151
       modelRoot: !<reference.SceneObject> 174c6c38-5c76-4876-a8ed-a378ddf891d8
       photoMaterial: !<reference.Material> 12f8ae19-4a27-4c29-861f-36f0f9ad1e1c
       projection: top
-      birdSize: !<float> 20.000000
+      birdSize: !<float> 22.000000
       spread: !<float> 30.000000
       flapRate: 2.400000
       touchRadius: !<float> 11.000000
