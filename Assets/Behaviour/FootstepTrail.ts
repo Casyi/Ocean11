@@ -14,6 +14,7 @@
 // Units are centimetres, as everywhere in Lens Studio.
 
 const UP = new vec3(0, 1, 0)
+const FLOOR_SAMPLES_NEEDED = 8
 
 type Print = {
   object: SceneObject
@@ -53,6 +54,9 @@ export class FootstepTrail extends BaseScriptComponent {
   /** Total prints dropped since the Lens started. Read this from other scripts. */
   stepCount: number = 0
 
+  /** Set false to stop new prints, for example until the floor is calibrated. Floor probing continues. */
+  printsEnabled: boolean = true
+
   private cameraTransform: Transform | null = null
   private material: Material | null = null
   private footMesh: RenderMesh | null = null
@@ -66,6 +70,8 @@ export class FootstepTrail extends BaseScriptComponent {
   private floorDetected = false
   private floorFallbackSet = false
   private floorSamples: number[] = [] // recent accepted floor heights; their median is floorY
+  private gazeFloorPoint: vec3 | null = null // last place the wearer's gaze met the floor
+  private gazeFloorTime = -1
 
   private hitTestSession: HitTestSession | null = null
   private lastHitTestTime = 0
@@ -90,6 +96,28 @@ export class FootstepTrail extends BaseScriptComponent {
   /** Floor height in world space: detected if possible, otherwise the eyeHeight guess. Null before the first frame. */
   getFloorY(): number | null {
     return this.floorFallbackSet ? this.floorY : null
+  }
+
+  /**
+   * How settled the floor height is, 0 to 1. It reaches 1 when the last
+   * FLOOR_SAMPLES_NEEDED hits agree within a few centimetres.
+   */
+  getFloorConfidence(): number {
+    const n = this.floorSamples.length
+    if (n === 0) return 0
+    const recent = this.floorSamples.slice(Math.max(0, n - FLOOR_SAMPLES_NEEDED))
+    const latest = recent[recent.length - 1]
+    let agreeing = 0
+    for (let i = 0; i < recent.length; i++) {
+      if (Math.abs(recent[i] - latest) <= 3) agreeing++
+    }
+    return Math.min(agreeing / FLOOR_SAMPLES_NEEDED, 1)
+  }
+
+  /** Where the wearer's gaze last met the floor, or null if that was longer than maxAge seconds ago. */
+  getGazeFloorPoint(maxAge: number): vec3 | null {
+    if (!this.gazeFloorPoint || getTime() - this.gazeFloorTime > maxAge) return null
+    return this.gazeFloorPoint
   }
 
   /** True once World Query has found the real floor. */
@@ -134,6 +162,11 @@ export class FootstepTrail extends BaseScriptComponent {
     }
 
     this.animatePrints(now)
+
+    if (!this.printsEnabled) {
+      this.anchor = null // start the stride from wherever the wearer is when prints come back
+      return
+    }
 
     const flatHead = new vec3(head.x, 0, head.z)
     if (!this.anchor) {
@@ -247,7 +280,7 @@ export class FootstepTrail extends BaseScriptComponent {
     // 1. Wherever the wearer is looking, when that is downward. This is the
     //    ray most likely to be inside the depth cameras' view.
     if (look.y < -0.25) {
-      this.castFloorRay(head, head.add(look.uniformScale(500)))
+      this.castFloorRay(head, head.add(look.uniformScale(500)), true)
     }
 
     // 2. A fixed ray at the floor about a metre ahead. The floor straight
@@ -255,10 +288,10 @@ export class FootstepTrail extends BaseScriptComponent {
     const flatLook = new vec3(look.x, 0, look.z)
     if (flatLook.length < 0.01) return // looking straight up or down
     const ahead = flatLook.normalize()
-    this.castFloorRay(head, new vec3(head.x + ahead.x * 180, head.y - 300, head.z + ahead.z * 180))
+    this.castFloorRay(head, new vec3(head.x + ahead.x * 180, head.y - 300, head.z + ahead.z * 180), false)
   }
 
-  private castFloorRay(head: vec3, end: vec3) {
+  private castFloorRay(head: vec3, end: vec3, isGaze: boolean) {
     this.hitTestSession.hitTest(head, end, (hit) => {
       if (!hit) return
       if (hit.normal.dot(UP) < 0.9) return // a wall or a slope, not a floor
@@ -267,6 +300,10 @@ export class FootstepTrail extends BaseScriptComponent {
       const below = head.y - hit.position.y
       if (below < 110 || below > 230) return
 
+      if (isGaze) {
+        this.gazeFloorPoint = hit.position
+        this.gazeFloorTime = getTime()
+      }
       this.addFloorSample(hit.position.y, below)
     })
   }

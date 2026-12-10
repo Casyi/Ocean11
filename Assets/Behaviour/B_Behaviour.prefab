@@ -19,10 +19,37 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    []
+    - !<own> 64e080a6-0533-4c82-ab34-00f4ecaf8fbd
   Components:
     - !<own> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
     - !<own> 5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6
+- !<ScriptComponent/2818f016-7387-40a5-9415-0a3f5070ead2>
+  PrefabRemaps:
+    []
+  Name: FirstSteps
+  Enabled: true
+  ScriptAsset: !<reference> c76b25a1-021f-493b-af0d-d673c3228165
+  ScriptInputsDefault:
+    hatchDistance: true
+    arriveRadius: true
+    textDistance: true
+    editorWait: true
+    debug: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      trail: !<MappingBased.AssignableType_1> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
+      anchors: !<MappingBased.AssignableType_2> 5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6
+      hatchDistance: !<float> 200.000000
+      arriveRadius: !<float> 45.000000
+      textDistance: !<float> 90.000000
+      textSize: !<float> 160.000000
+      editorWait: 2.500000
+      debug: true
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6>
   PrefabRemaps:
     []
@@ -36,6 +63,7 @@
     artLeft: true
     artRadius: true
     eyeHeight: true
+    hatchRadius: true
     showMarkers: true
     debug: true
   ScriptTypesDefault:
@@ -50,11 +78,27 @@
       artLeft: !<float> 150.000000
       artRadius: !<float> 100.000000
       eyeHeight: !<float> 160.000000
+      hatchRadius: !<float> 20.000000
       showMarkers: true
       debug: true
   ScriptTypes:
     "":
       {}
+- !<SceneObject/64e080a6-0533-4c82-ab34-00f4ecaf8fbd>
+  PrefabRemaps:
+    []
+  Name: FirstSteps
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2818f016-7387-40a5-9415-0a3f5070ead2
 - !<ScriptComponent/c654f479-5901-460a-9bdd-c2cd7c0e2d2a>
   PrefabRemaps:
     []

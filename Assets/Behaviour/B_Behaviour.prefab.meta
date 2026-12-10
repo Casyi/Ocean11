@@ -43,6 +43,7 @@
     artLeft: true
     artRadius: true
     eyeHeight: true
+    hatchRadius: true
     showMarkers: true
     debug: true
   ScriptTypesDefault:
@@ -57,6 +58,7 @@
       artLeft: !<float> 150.000000
       artRadius: !<float> 100.000000
       eyeHeight: !<float> 160.000000
+      hatchRadius: !<float> 20.000000
       showMarkers: true
       debug: true
   ScriptTypes:
