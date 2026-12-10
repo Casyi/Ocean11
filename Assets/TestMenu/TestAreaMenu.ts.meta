@@ -1,0 +1,95 @@
+- !<AssetImportMetadata/b1617157-4a1e-4195-8735-d95f620c48f0>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 0a0c31ab-da22-42d4-bc3f-bd4f3b7446c5
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 0a0c31ab-da22-42d4-bc3f-bd4f3b7446c5
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 4c49a3ce-6517-42e3-b123-87e3b50dde0d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/4c49a3ce-6517-42e3-b123-87e3b50dde0d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 874a975d-f646-4415-b086-55ad14aa7c72
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    alignToWearer: false
+    areaNames: false
+    areaParent: false
+    areaPrefabs: false
+    cameraObject: false
+    hideAtRuntime: false
+    panelDistance: false
+    panelRoot: false
+    reopenDistance: false
+    reopenRoot: false
+    startArea: false
+    testMode: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - areaNames: !<string[]>
+        - A  Dove
+        - B  Behaviour
+        - C  Capture
+        - D  Memories
+        - E  Onboarding
+      areaPrefabs: !<reference.ObjectPrefab[]>
+        []
+      testMode: true
+      startArea: !<float> -1.000000
+      alignToWearer: true
+      hideAtRuntime: !<reference.SceneObject[]>
+        []
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      panelRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      reopenRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      areaParent: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      panelDistance: !<float> 70.000000
+      reopenDistance: !<float> 60.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"group_start", "label":"Areas"}'
+    - '// @input string[] areaNames = {"A  Dove","B  Behaviour","C  Capture","D  Memories","E  Onboarding"} {"hint":"Button label per area, in the same order as Area Prefabs"}'
+    - '// @input Asset.ObjectPrefab[] areaPrefabs = {} {"hint":"One prefab per area. Each pick spawns a fresh copy. Leave a slot empty until that area has a prefab."}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Mode"}'
+    - '// @input bool testMode = true {"hint":"ON: show the test menu. OFF (for the judges): no menu; all areas start together, or only Start Area if set."}'
+    - '// @input float startArea = -1 {"hint":"Area number started at launch, counted from 0 (A = 0). -1: test mode waits for a pick, judge mode starts all areas."}'
+    - '// @input bool alignToWearer = true {"hint":"Turn each spawned area to match where the wearer stands and looks (turn around the vertical axis only)"}'
+    - '// @input SceneObject[] hideAtRuntime = {} {"hint":"Objects switched off while the Lens runs, such as leftover samples. The scene file is not changed."}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Scene"}'
+    - '// @input SceneObject cameraObject {"hint":"The main camera. Found automatically when empty."}'
+    - '// @input SceneObject panelRoot {"hint":"Host for the menu panel (child MenuPanel)"}'
+    - '// @input SceneObject reopenRoot {"hint":"Host for the small button that reopens the menu (child MenuButton)"}'
+    - '// @input SceneObject areaParent {"hint":"Spawned areas are parented here (child ActiveArea)"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Layout"}'
+    - '// @input float panelDistance = 50 {"hint":"Distance of the menu panel from the eyes, cm. Close enough to pinch the buttons directly."}'
+    - '// @input float reopenDistance = 50 {"hint":"Distance of the reopen button from the eyes, cm. It sits low on the left of the view."}'
+    - '// @ui {"widget":"group_end"}'

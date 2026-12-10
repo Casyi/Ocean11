@@ -1,0 +1,65 @@
+# Memories (area D)
+
+Owner: Justin. Branch: `justin-memories`.
+
+Area D turns a photo into a Gaussian splat (a 3D scene made of soft coloured blobs), sends it to the glasses and shows it in the air.
+
+## Where things live
+
+| Path | What | Who edits it |
+| --- | --- | --- |
+| `Assets/Memories/Memories.prefab` | The Memories area, slot 3 (D) of the test menu. Child `MemorySplat` has a Gaussian Splatting component; for now it shows the test splat, about 1.1 m to the wearer's left. Scripts will replace it at runtime. | Area D only |
+| `Assets/Memories/Scripts/` | Lens scripts for sending, receiving and showing memories | Area D only |
+| `Assets/Memories/Splats/` | Imported `.ply` splats, including the fallback memory (stored in Git LFS) | Area D only |
+| `MemoriesServer/` | The laptop server that runs the photo-to-splat model. Outside `Assets/`, so Lens Studio ignores it. | Area D only |
+
+The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`) spawns a fresh one when D or All together is picked.
+
+`Assets/Memories/Splats/test_cherry_100k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
+
+## Moving and resizing a memory
+
+In the prefab, `MemoryGrab` is the memory's handle, placed at its centre. It has a box collider (42 × 20 × 58 cm), Interaction Kit's Interactable and InteractableManipulation, and `Assets/Memories/Scripts/MemoryHandle.ts`. Pinch with one hand to move the memory anywhere; it only turns around the vertical, so it stays upright. Pinch with both hands, for example on two corners, and pull apart or together to resize it, from 0.25× to 20×. Four glowing corner markers show where to pinch; they keep their size while the memory grows and brighten while it is hovered or held. `MemorySplat` sits under `MemoryGrab`, offset so the splat is centred on it.
+
+## Keeping close-ups light
+
+Up close, a memory fills the view with many layers of see-through splats, and the Lens slows down. `MemorySplat` uses the material `Assets/Memories/Materials/SplatNearFade.mat`. Its shader shrinks splats as they near the eyes and leaves out any within 12 cm. It also stops any single splat from looking larger than 1.5° from the eyes. Far away nothing changes. The three values are on the material: Fade Start, Hidden Within and Max Splat Size. Every memory shown on `MemorySplat` gets this automatically, including the ones the server sends.
+
+## The pipeline
+
+1. Area C hands over the photo the dove took.
+2. The Lens uploads it over https (`InternetModule.fetch`; plain http forces Experimental mode).
+3. A Cloudflare tunnel forwards it to the server on the laptop.
+4. The server runs Apple ML Sharp (`sharp predict`), then thins the result to 50,000 to 100,000 splats with `sharp_to_specs.py --lens-axes`.
+5. The Lens receives the splats, builds an asset with `GaussianSplattingAsset.createFromBuffers`, and puts it on `MemorySplat`.
+6. If anything fails or takes too long, the Lens shows the prepared fallback memory instead.
+
+## Tools already on this laptop
+
+| Tool | Where |
+| --- | --- |
+| ML Sharp (`sharp.exe`) | `C:\Users\cavan\Documents\TOOLS_vibecode\SPECS\ml-sharp\.venv\Scripts\sharp.exe` |
+| Thinning script | `C:\Users\cavan\Documents\TOOLS_vibecode\SPECS\ml-sharp\sharp_to_specs.py` |
+| Viewer for a quick check | `C:\Users\cavan\Documents\TOOLS_vibecode\SPECS\ml-sharp\quick_view.py` |
+| Cloudflare tunnel | `cloudflared` 2026.7.1, on the PATH |
+
+## Known from the proof of concept (9 Dec, Preview only)
+
+- A Gaussian Splatting component created from a script draws nothing. Add it in the editor (done in the prefab) and let the script set its asset.
+- An imported `.ply` has the import setting flipXY on by default, which turns it upside down and mirrored. Switch it off.
+- `createFromBuffers` uses centimetres, colours from 0 to 1, and rotation as w, x, y, z.
+- ML Sharp gives about 1.18 million splats per photo (66 MB). Thinned: 50,000 is about 2.8 MB, 100,000 about 5.6 MB.
+- One photo took 79 to 230 seconds on this laptop. It is slower while Lens Studio shares the graphics card.
+- A pale sky becomes haze through the whole scene. Use `--drop-sky`, or `--max-depth-m 30` when the photo has white things worth keeping.
+- Rewriting all splats in one frame stalls the Lens. Spread the work over frames (about 4 ms per frame).
+- `getRealTimeSeconds()` does not exist in Lens scripts. Use `Date.now()`.
+
+## To agree with the other areas
+
+- With C: what C hands over (a texture, or JPEG bytes), and which events D sends back (started, ready, failed).
+- With E: how demo mode asks for the prepared memory, and where the wait is shown in the story.
+
+## Open questions
+
+- Organisers: may the team use Apple ML Sharp, whose model weights are licensed for non-commercial research only? Do splat files made on the laptop count as built at the event?
+- Mentors: how many splats hold 45 fps on SPECS 27? Does a plain https upload from a Lens with camera access need anything beyond the permission prompt, and does the venue Wi-Fi allow it?

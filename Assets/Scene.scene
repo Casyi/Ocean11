@@ -6,6 +6,7 @@
     - !<own> d029bf48-19f5-41ef-add6-c6cc721f8ad4
     - !<own> 1a4d4242-2632-4de9-8a11-f1854e6fbfdf
     - !<own> e9d6d9eb-65c1-49c0-9aa5-bfb30c669c4f
+    - !<own> 52ad2c73-14a1-4aec-9e21-b66ef05ad64f
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -365,6 +366,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/0ce5d0f4-a027-4da1-8632-4503ffa157e4>
+  PrefabRemaps:
+    []
+  Name: MenuButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -11.000000, y: -9.000000, z: -50.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/0f73a805-6289-461e-8643-cc1d436d1391>
   PrefabRemaps:
     []
@@ -879,6 +895,23 @@
     - !<own> 24ed9979-96e3-4f53-8b9f-1a564d14e5cd
   Components:
     []
+- !<SceneObject/52ad2c73-14a1-4aec-9e21-b66ef05ad64f>
+  PrefabRemaps:
+    []
+  Name: TestMenu
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> e5cfd918-a843-4ce5-a211-2864d359b980
+    - !<own> 0ce5d0f4-a027-4da1-8632-4503ffa157e4
+    - !<own> c4e6e6bd-7b93-41a9-a739-f929e097d473
+  Components:
+    - !<own> ae602f0b-d4f1-45a8-94f4-4f49da12c29a
 - !<SceneObject/5be71b84-4f7f-4974-8ed9-4687ba6977d1>
   PrefabRemaps:
     []
@@ -1614,6 +1647,48 @@
     []
   Components:
     - !<own> 1b8a9061-2559-4c53-937e-4871e81d5634
+- !<ScriptComponent/ae602f0b-d4f1-45a8-94f4-4f49da12c29a>
+  PrefabRemaps:
+    []
+  Name: TestAreaMenu
+  Enabled: true
+  ScriptAsset: !<reference> 0a0c31ab-da22-42d4-bc3f-bd4f3b7446c5
+  ScriptInputsDefault:
+    areaNames: true
+    testMode: true
+    startArea: true
+    alignToWearer: true
+    hideAtRuntime: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      areaNames: !<string[]>
+        - A  Dove
+        - B  Behaviour
+        - C  Capture
+        - D  Memories
+        - E  Onboarding
+      areaPrefabs: !<reference.ObjectPrefab[]>
+        - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> da2ef9df-f1d6-48e5-966b-c25274eb545c
+        - !<reference> 00000000-0000-0000-0000-000000000000
+      testMode: true
+      startArea: !<float> -1.000000
+      alignToWearer: true
+      hideAtRuntime: !<reference.SceneObject[]>
+        []
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      panelRoot: !<reference.SceneObject> e5cfd918-a843-4ce5-a211-2864d359b980
+      reopenRoot: !<reference.SceneObject> 0ce5d0f4-a027-4da1-8632-4503ffa157e4
+      areaParent: !<reference.SceneObject> c4e6e6bd-7b93-41a9-a739-f929e097d473
+      panelDistance: !<float> 50.000000
+      reopenDistance: !<float> 50.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/afc23f82-c7c1-4d33-a3f9-504eef3577ae>
   PrefabRemaps:
     []
@@ -1934,6 +2009,21 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<SceneObject/c4e6e6bd-7b93-41a9-a739-f929e097d473>
+  PrefabRemaps:
+    []
+  Name: ActiveArea
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/c7cb622d-7956-493c-bde7-034b5ac87ce0>
   PrefabRemaps:
     []
@@ -2280,6 +2370,21 @@
     InvertRotation: false
   SurfaceOptions: !<SurfaceOptions>
     EnhanceWithNativeAR: false
+- !<SceneObject/e5cfd918-a843-4ce5-a211-2864d359b980>
+  PrefabRemaps:
+    []
+  Name: MenuPanel
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -3.000000, z: -50.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/ea809365-8119-4c93-84d8-8bd5ba3ba0a9>
   PrefabRemaps:
     []
