@@ -138,7 +138,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
     return this.phase >= Phase.Opening
   }
 
-  /** Spotlight at the spot. Can be called again to move it until the floor opens. */
+  /** Marks the spot (no light on SPECS). Can be called again to move it until the floor opens. */
   begin(spot: vec3, rotation: quat, viewer: Transform | null): void {
     if (this.isBusy()) return
     this.spot = spot

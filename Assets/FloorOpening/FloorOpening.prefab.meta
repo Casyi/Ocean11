@@ -1,14 +1,14 @@
-- !<AssetImportMetadata/818aaaf7-fc94-4f7e-8e69-10e4606fef05>
+- !<AssetImportMetadata/390fba64-39e1-4f55-9f71-3449421d1e83>
   ImportedAssetIds:
-    ObjectPrefab: !<reference> 92d09874-cc88-425d-96b9-66b21d48369d
+    ObjectPrefab: !<reference> 41009e36-8f57-43cf-8d1a-a58d18d231f6
   ImporterName: ObjectPrefabImporter
-  PrimaryAsset: !<reference> 92d09874-cc88-425d-96b9-66b21d48369d
+  PrimaryAsset: !<reference> 41009e36-8f57-43cf-8d1a-a58d18d231f6
   PackageType: NotAPackage
   LegacyPackagePolicy: ~
   ExtraData:
     {}
   AssetDataMap:
-    ObjectPrefab: !<own> 7d0e5cc1-a702-4774-8b7f-73be35872723
+    ObjectPrefab: !<own> ba76e878-f8d6-4ce3-8048-5ff8cf5dfe05
   DependentFiles:
     []
   ImporterSettings: !<AssetImporterSettings>
@@ -208,11 +208,6 @@
   BlendNormals: false
   BlendShapes:
     {}
-- !<ObjectPrefabAssetData/7d0e5cc1-a702-4774-8b7f-73be35872723>
-  Prototype: !<ObjectOwner/dbc2f71b-42e5-41ab-994d-f5922b412d96>
-    PackagePath: ""
-    objects:
-      - !<own> cdc789e8-dac9-4a19-7acb-aa1072867635
 - !<RenderMeshVisual/aea29b7a-e5ad-433b-6045-8dbfb7a2a05a>
   PrefabRemaps:
     []
@@ -233,6 +228,11 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ObjectPrefabAssetData/ba76e878-f8d6-4ce3-8048-5ff8cf5dfe05>
+  Prototype: !<ObjectOwner/e51ae264-0860-4c11-976e-b461ce3daf95>
+    PackagePath: ""
+    objects:
+      - !<own> cdc789e8-dac9-4a19-7acb-aa1072867635
 - !<SceneObject/cdc789e8-dac9-4a19-7acb-aa1072867635>
   PrefabRemaps:
     []

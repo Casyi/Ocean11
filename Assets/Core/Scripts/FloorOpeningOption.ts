@@ -5,17 +5,16 @@
 // through it or sit "in" its surface.
 //
 // "Use Floor Opening" off (default): nothing changes, the opening object stays off.
-// On: when the cracked floor breaks open (GameBus.floorOpened), the opening is put there, turned
-// to the wearer, and switched on; until then the crack plays as before. Its glass, bread stand and pigeons are
-// switched off (our egg and dove come up through the hole); set its controller's Auto Place off
-// and Pigeon Count 0 in the scene.
-// "Hide Crack Look" also hides the meshes of the old FloorCrack, so the two don't overlap.
-// With a FloorBreakReveal on the opening (Hint off), the opening is switched on, hidden, at start, and
-// when the floor opens the real floor breaks there into pieces that fall into the sky.
+// On: when the hatch spot is chosen (GameBus.hatchSpotChosen) the opening is put there, turned to
+// the wearer and switched on. With its controller's Start Closed on, the floor stays whole with a
+// thin hint crack (FloorBreakReveal). When the old FloorCrack logic opens (GameBus.floorOpened,
+// the moment the egg starts rising), the opening is told to break: its pieces fall into the sky.
+// Set the controller's Auto Place off in the scene. Glass, bread stand and pigeons are kept off.
+// "Hide Crack Look" hides the meshes of the old FloorCrack, so only the new floor is seen.
 
+import { FloorBreakReveal } from "../../FloorOpening/FloorBreakReveal"
 import { GameBus } from "./GameBus"
 import { Head } from "./Head"
-import { FloorBreakReveal } from "../../FloorOpening/FloorBreakReveal"
 
 const OFF_PARTS = ["GlassPane", "GlassSheenA", "GlassSheenB", "GlassTouch", "FoodStand", "Crumbs", "Pigeons"]
 
@@ -45,21 +44,21 @@ export class FloorOpeningOption extends BaseScriptComponent {
 
   private placed = false
   private waited = 0
-  private reveal: FloorBreakReveal | null = null
 
   onAwake() {
     if (this.opening) this.opening.enabled = false
     if (!this.useFloorOpening || !this.opening) return
     this.createEvent("OnStartEvent").bind(() => {
-      // With a FloorBreakReveal (Hint off, its window Start Closed) the opening is switched on now and
-      // builds while nothing of it shows, so the floor can break the moment it opens.
-      const reveal = this.opening.getComponent(FloorBreakReveal.getTypeName()) as FloorBreakReveal
-      if (reveal && !reveal.hint) {
-        this.reveal = reveal
-        this.opening.enabled = true
-      }
+      GameBus.hatchSpotChosen.add((a) => {
+        if (a && a.position) this.place(a.position)
+      })
       GameBus.floorOpened.add((a) => {
         if (!this.placed && a && a.position) this.place(a.position)
+        const reveal = this.opening.getComponent(FloorBreakReveal.getTypeName()) as FloorBreakReveal
+        if (reveal) {
+          reveal.breakNow()
+          print("FloorOpeningOption: the floor breaks open")
+        }
       })
     })
     this.createEvent("LateUpdateEvent").bind(() => this.update())
@@ -89,8 +88,7 @@ export class FloorOpeningOption extends BaseScriptComponent {
     if (flat.length > 0.01) t.setWorldRotation(quat.lookAt(flat.normalize(), vec3.up()))
     this.opening.enabled = true
     this.placed = true
-    this.waited = 0.3 // hide the old crack's meshes in this frame's late update, not 0.3 s later
-    if (this.reveal) this.reveal.breakNow() // the floor breaks there and falls into the sky
+    this.waited = 1 // hide the old crack's look at once
     print("FloorOpeningOption: floor opening placed at the hatch spot " + p.toString())
   }
 
