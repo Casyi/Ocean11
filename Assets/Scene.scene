@@ -1792,12 +1792,12 @@
   Enabled: true
   ScriptAsset: !<reference> bca04589-44bf-4db8-a0f2-07ec91eace93
   ScriptInputsDefault:
-    silentInEditor: true
+    {}
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      silentInEditor: true
+      {}
   ScriptTypes:
     "":
       {}

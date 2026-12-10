@@ -16,6 +16,16 @@ import { Head } from "./Head"
 
 let service: SoundService | null = null
 
+
+/** True inside Lens Studio (Preview), false on Specs. */
+function inEditor(): boolean {
+  try {
+    return global.deviceInfoSystem.isEditor()
+  } catch (e) {
+    return false
+  }
+}
+
 export const Sounds = {
   play(name: string, at?: vec3 | SceneObject | null): void {
     if (!service || isNull(service)) return
@@ -92,6 +102,7 @@ export class SoundService extends BaseScriptComponent {
       if (this.debug) print("Sounds: no track for " + name)
       return
     }
+    if (inEditor()) return // never any sound in Lens Studio: the Lens is only listened to on Specs
     try {
       comp.getSceneObject().getTransform().setWorldPosition(pos !== null ? pos : Head.position())
       if (comp.isPlaying()) comp.stop(false)
@@ -113,7 +124,7 @@ export class SoundService extends BaseScriptComponent {
         print("Sounds: could not add an Audio Listener: " + e)
       }
     }
-    if (this.ambienceTrack && !isNull(this.ambienceTrack)) {
+    if (this.ambienceTrack && !isNull(this.ambienceTrack) && !inEditor()) {
       const obj = global.scene.createSceneObject("Ambience")
       obj.setParent(this.getSceneObject())
       const comp = obj.createComponent("Component.AudioComponent") as AudioComponent

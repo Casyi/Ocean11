@@ -1,23 +1,17 @@
 // EditorSilence.ts
-// Keeps the Lens quiet while it runs inside Lens Studio (the Preview), so working in the editor is
-// silent. On Specs it does nothing: deviceInfoSystem.isEditor() is false there.
-// Every frame it sets the volume of every AudioComponent in the scene to 0, including ones other
-// scripts create or turn up at runtime (Sounds, PlaceStories, the pigeons). Untick "Silent In
-// Editor" to hear the Lens in the editor again.
+// No sound at all while the Lens runs inside Lens Studio (any Preview): the team only listens to
+// the Lens on Specs. On Specs it does nothing: deviceInfoSystem.isEditor() is false there.
+// Sounds.play never starts a sound in the editor; this catches every other AudioComponent (the
+// place stories, anything a script creates) by holding its volume at 0, before and after the
+// scripts of each frame run. There is no switch: sound in the editor is off, always.
 
 @component
 export class EditorSilence extends BaseScriptComponent {
-  @input
-  @hint("Mute every sound while the Lens runs in Lens Studio. Specs always plays sound.")
-  silentInEditor: boolean = true
-
-  private active = false
-
   onAwake() {
-    this.active = this.silentInEditor && global.deviceInfoSystem.isEditor()
-    if (!this.active) return
-    print("EditorSilence: the Lens is muted in the editor (untick Silent In Editor to hear it)")
+    if (!global.deviceInfoSystem.isEditor()) return
+    print("EditorSilence: no sound in the editor (Specs plays all sounds)")
     this.createEvent("OnStartEvent").bind(() => this.muteAll())
+    this.createEvent("UpdateEvent").bind(() => this.muteAll())
     this.createEvent("LateUpdateEvent").bind(() => this.muteAll())
   }
 
