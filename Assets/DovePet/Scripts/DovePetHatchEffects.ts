@@ -23,7 +23,10 @@ type Particle = {
   age: number
   life: number
   scale: vec3
-  kind: "shell" | "sparkle" | "heart" | "drop" | "ripple"
+  kind: "shell" | "sparkle" | "heart" | "drop" | "ripple" | "flame" | "bubble" | "leaf"
+  /** Leaves: the point they circle around, and the circle radius. */
+  orbit?: vec3
+  radius?: number
   floorY: number
   swayPhase: number
 }
@@ -39,6 +42,7 @@ export class DovePetHatchEffects {
   private discMesh: RenderMesh | null = null
   private dropMesh: RenderMesh | null = null
   private ringMesh: RenderMesh | null = null
+  private leafMesh: RenderMesh | null = null
 
   constructor(parent: SceneObject, baseMaterial: Material | null) {
     this.parent = parent
@@ -192,6 +196,65 @@ export class DovePetHatchEffects {
     }
   }
 
+  /**
+   * One particle of the element's aura around the dove, whose feet are at `feet`:
+   * fire - a flickering flame rising around it; water - a bubble that drifts up and pops;
+   * grass - a leaf that circles it, tumbling. Call it every so often while the dove idles.
+   */
+  spawnAura(element: string, feet: vec3): void {
+    const obj = this.makeObject("DoveAura")
+    const rmv = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    const a = rand(0, Math.PI * 2)
+    const out = new vec3(Math.sin(a), 0, Math.cos(a))
+    if (element === "fire") {
+      const colors = [new vec4(1.5, 1.2, 0.35, 1), new vec4(1.5, 0.7, 0.15, 1), new vec4(1.3, 0.3, 0.1, 1)]
+      rmv.mesh = this.getSparkleMesh()
+      this.applyColor(rmv, colors[Math.floor(rand(0, 3)) % 3])
+      const s = rand(1.1, 1.9)
+      this.particles.push({
+        obj, t: obj.getTransform(),
+        pos: feet.add(out.uniformScale(rand(3, 5.5))).add(new vec3(0, rand(0, 2.5), 0)),
+        vel: new vec3(0, rand(12, 20), 0).add(out.uniformScale(rand(-1, 1))),
+        spinAxis: vec3.up(), spinSpeed: rand(-4, 4), angle: a,
+        age: 0, life: rand(0.6, 0.95),
+        scale: new vec3(s * 0.7, s * 1.6, s * 0.7),
+        kind: "flame", floorY: -1e9, swayPhase: rand(0, 6.28)
+      })
+    } else if (element === "water") {
+      const colors = [new vec4(0.6, 0.95, 1.4, 1), new vec4(0.9, 1.2, 1.4, 1), new vec4(1.25, 1.3, 1.4, 1)]
+      rmv.mesh = this.getDropMesh()
+      this.applyColor(rmv, colors[Math.floor(rand(0, 3)) % 3])
+      const s = rand(0.6, 1.2)
+      this.particles.push({
+        obj, t: obj.getTransform(),
+        pos: feet.add(out.uniformScale(rand(3, 6))).add(new vec3(0, rand(1, 5), 0)),
+        vel: new vec3(0, rand(4, 7), 0),
+        spinAxis: vec3.up(), spinSpeed: 0, angle: 0,
+        age: 0, life: rand(1.4, 2.2),
+        scale: new vec3(s, s, s),
+        kind: "bubble", floorY: -1e9, swayPhase: rand(0, 6.28)
+      })
+    } else {
+      const colors = [new vec4(0.4, 1.1, 0.3, 1), new vec4(0.65, 1.25, 0.35, 1), new vec4(0.3, 0.85, 0.25, 1)]
+      rmv.mesh = this.getLeafMesh()
+      this.applyColor(rmv, colors[Math.floor(rand(0, 3)) % 3])
+      const s = rand(2.0, 3.0)
+      this.particles.push({
+        obj, t: obj.getTransform(),
+        pos: feet,
+        vel: new vec3(0, rand(2, 3.5), 0),
+        spinAxis: new vec3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(),
+        spinSpeed: rand(2, 5) * (Math.random() < 0.5 ? -1 : 1),
+        angle: a,
+        age: 0, life: rand(1.8, 2.6),
+        scale: new vec3(s, s, s),
+        kind: "leaf", floorY: -1e9, swayPhase: rand(0.9, 1.6),
+        orbit: feet.add(new vec3(0, rand(1, 4), 0)),
+        radius: rand(5.5, 8)
+      })
+    }
+  }
+
   private spawnDrop(pos: vec3, vel: vec3, size: number, color: vec4, floorY: number, life: number): void {
     const obj = this.makeObject("DoveSplashDrop")
     const rmv = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
@@ -301,6 +364,40 @@ export class DovePetHatchEffects {
         p.t.setWorldPosition(p.pos)
         p.t.setWorldRotation(rot)
         p.t.setWorldScale(new vec3(p.scale.x * k / Math.sqrt(stretch), p.scale.y * k * stretch, p.scale.z * k / Math.sqrt(stretch)))
+        continue
+      } else if (p.kind === "flame") {
+        // Rises, flickers, sways and shrinks to a point.
+        p.pos = p.pos.add(p.vel.uniformScale(dt))
+        const sway = Math.sin(p.age * 9 + p.swayPhase) * 0.6
+        const flicker = 0.75 + 0.25 * Math.sin(p.age * 38 + p.swayPhase)
+        const k = Math.max(0.001, Math.min(1, p.age / 0.1) * (1 - u) * flicker)
+        p.angle += p.spinSpeed * dt
+        p.t.setWorldPosition(p.pos.add(new vec3(sway, 0, 0)))
+        p.t.setWorldRotation(quat.angleAxis(p.angle, vec3.up()))
+        p.t.setWorldScale(new vec3(p.scale.x * k, p.scale.y * k * (0.8 + 0.4 * u), p.scale.z * k))
+        continue
+      } else if (p.kind === "bubble") {
+        // Drifts up wobbling, then swells a little and pops.
+        p.pos = p.pos.add(p.vel.uniformScale(dt))
+        const wob = new vec3(Math.sin(p.age * 4 + p.swayPhase) * 0.8, 0, Math.cos(p.age * 3 + p.swayPhase) * 0.8)
+        const popIn = Math.min(1, p.age / 0.15)
+        const swell = u > 0.85 ? 1 + (u - 0.85) * 2 : 1
+        const k = Math.max(0.001, u > 0.95 ? 0.001 : popIn * swell)
+        p.t.setWorldPosition(p.pos.add(wob))
+        p.t.setWorldRotation(quat.quatIdentity())
+        p.t.setWorldScale(p.scale.uniformScale(k))
+        continue
+      } else if (p.kind === "leaf") {
+        // Circles the dove while it slowly rises, tumbling.
+        p.angle += p.swayPhase * dt
+        const c = p.orbit ? p.orbit : p.pos
+        const r = p.radius ? p.radius : 6
+        const pos = c.add(new vec3(Math.sin(p.angle) * r, p.vel.y * p.age + Math.sin(p.age * 2.5) * 0.8, Math.cos(p.angle) * r))
+        const spin = quat.angleAxis(p.age * p.spinSpeed, p.spinAxis)
+        const k = Math.max(0.001, Math.min(1, p.age / 0.3) * (u > 0.75 ? 1 - (u - 0.75) / 0.25 : 1))
+        p.t.setWorldPosition(pos)
+        p.t.setWorldRotation(quat.angleAxis(p.angle, vec3.up()).multiply(spin))
+        p.t.setWorldScale(p.scale.uniformScale(k))
         continue
       } else if (p.kind === "ripple") {
         // Spreads fast, then slows; the ring thins away at the end.
@@ -454,6 +551,21 @@ export class DovePetHatchEffects {
     }
     this.smileMesh = finish(newBuilder(), verts, idx)
     return this.smileMesh
+  }
+
+  /** A leaf: a pointed oval about 1 unit long in the XY plane, visible from both sides. */
+  private getLeafMesh(): RenderMesh {
+    if (this.leafMesh) return this.leafMesh
+    const outline: vec3[] = []
+    const steps = 20
+    for (let i = 0; i < steps; i++) {
+      const t = (i / steps) * Math.PI * 2
+      const sn = Math.sin(t)
+      // Narrower towards the tips than an ellipse, so the ends come to a point.
+      outline.push(new vec3(0.32 * sn * Math.sqrt(Math.abs(sn)), 0.5 * Math.cos(t), 0))
+    }
+    this.leafMesh = finish(newBuilder(), ...doubleSidedFan(new vec3(0, 0, 0), outline))
+    return this.leafMesh
   }
 
   /** A smooth round drop: a low-poly sphere of radius 1. */

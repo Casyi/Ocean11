@@ -109,6 +109,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.hatch.onCrack.add(() => this.audio.playCrack())
     this.hatch.onBurst.add(() => this.audio.playHatch())
     this.hatch.onChirp.add(() => this.audio.playChirp())
+    this.hatch.onPetted.add(() => this.audio.playChirp())
     this.hatch.onHatched.add(() => this.handleHatched())
     this.ui.onRestart.add(() => this.handleRestart())
 
