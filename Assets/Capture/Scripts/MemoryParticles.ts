@@ -72,6 +72,10 @@ export class MemoryParticles extends BaseScriptComponent {
   private onLanded: ((spot: vec3) => void) | null = null
   private landedSent = false
   private landSpot: vec3 = vec3.zero()
+  private fadeDelay = 0
+  private fadeTotal = 1
+  private fadeLeft = -1
+  private sizeScale = 1
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.build())
@@ -178,7 +182,16 @@ export class MemoryParticles extends BaseScriptComponent {
     this.anchor = p
   }
 
+  /** After `delay` s, shrink away over `seconds` (the splat takes over), then hide. */
+  fadeOut(delay: number, seconds: number): void {
+    if (this.mode === "off") return
+    this.fadeDelay = Math.max(0, delay)
+    this.fadeTotal = Math.max(0.1, seconds)
+    this.fadeLeft = this.fadeTotal
+  }
+
   hide(): void {
+    this.fadeLeft = -1
     this.mode = "off"
     this.onLanded = null
     if (this.meshObject) this.meshObject.enabled = false
@@ -281,6 +294,19 @@ export class MemoryParticles extends BaseScriptComponent {
     const dt = Math.min(0.05, getDeltaTime())
     this.time += dt
     this.modeTime += dt
+    this.sizeScale = 1
+    if (this.fadeLeft >= 0) {
+      if (this.fadeDelay > 0) {
+        this.fadeDelay -= dt
+      } else {
+        this.fadeLeft -= dt
+        if (this.fadeLeft <= 0) {
+          this.hide()
+          return
+        }
+        this.sizeScale = this.fadeLeft / this.fadeTotal
+      }
+    }
 
     let fallingLeft = 0
     for (let i = 0; i < this.count; i++) {
@@ -343,7 +369,7 @@ export class MemoryParticles extends BaseScriptComponent {
       }
       const p = this.particles[i]
       const twinkle = 0.75 + 0.25 * Math.sin(this.time * 5 + p.angle * 3)
-      const h = p.size * 0.5 * twinkle
+      const h = p.size * 0.5 * twinkle * this.sizeScale
       const rx = right.uniformScale(h)
       const uy = up.uniformScale(h)
       // A diamond reads as a sparkle; a square would look like a pixel.

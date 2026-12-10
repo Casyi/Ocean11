@@ -249,6 +249,7 @@ export class CaptureFlow extends BaseScriptComponent {
   private cardReleased = false
   private memoryAnchor: SceneObject | null = null
   private anchorFollowsHand = false
+  private particlesLanded = false
   private reviewPending: GestureShot | null = null
   private memoryClient: MemoryClient | null = null
   private memoryState: "none" | "working" | "ready" | "failed" = "none"
@@ -333,7 +334,11 @@ export class CaptureFlow extends BaseScriptComponent {
     cardInter.onTriggerEnd.add(() => this.onCardReleased())
     cardInter.onTriggerCanceled.add(() => this.onCardReleased())
     this.listen<{ photoId: string }>(CaptureBus.memoryReady, (a) => {
-      if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "ready"
+      if (a && a.photoId === this.photoId && this.memoryState !== "ready") {
+        this.memoryState = "ready"
+        // The splat is on its way: let the landed particles hand over to it.
+        if (this.particlesLanded && this.particles) this.particles.fadeOut(1.5, 2.5)
+      }
     })
     this.listen<{ photoId: string; reason: string }>(CaptureBus.memoryFailed, (a) => {
       if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "failed"
@@ -597,6 +602,7 @@ export class CaptureFlow extends BaseScriptComponent {
     this.photoTex = null
     this.photoFov = null
     this.pulling = false
+    this.particlesLanded = false
     this.cardReleased = false
     this.anchorFollowsHand = false
     this.setCardVisible(true)
@@ -1049,6 +1055,9 @@ export class CaptureFlow extends BaseScriptComponent {
     if (flat.length < 0.01) flat = new vec3(0, 0, 1)
     t.setWorldRotation(quat.lookAt(flat.normalize(), vec3.up()))
     this.sfx("memory_land", this.memoryAnchor)
+    this.particlesLanded = true
+    // With a real memory the splat replaces the particles; without one they stay as a soft glow.
+    if (this.memoryState === "ready" && this.particles) this.particles.fadeOut(1.5, 2.5)
     print("[CaptureFlow] memory landed (" + mode + ") at " + spot.x.toFixed(0) + " " + spot.y.toFixed(0) + " " + spot.z.toFixed(0))
     CaptureBus.onMemoryOpened.invoke({
       photoId: this.photoId,
