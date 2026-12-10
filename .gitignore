@@ -38,3 +38,24 @@ PluginsUserPreferences/
 *.tmp-lsc
 .claude/
 .clad/
+
+# Ocean11 team additions
+# OS clutter
+Thumbs.db
+desktop.ini
+._*
+# Editors and local AI-tool settings
+.idea/
+*.swp
+*~
+.codex/
+.cursor/
+# Secrets and keys
+.env
+.env.*
+*.pem
+*.key
+# Logs and temp files
+*.log
+*.tmp
+node_modules/
