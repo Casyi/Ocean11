@@ -5,11 +5,13 @@
 // for dwellSeconds.
 // Aim: the head (gaze) ray from the camera set by setCamera(). If no camera is set, or in the
 // Lens Studio Preview when the gaze ray finds nothing, the hand/mouse ray is used instead.
-// Surfaces: horizontal only. With requireTable, only surfaces classified as Table count, plus
-// unclassified ones when acceptUnclassified is on. Floors, walls and ceilings never count.
-// @inputs: reticle, horizontalDotThreshold, cursorSmoothing, maxRayDistanceCm, requireTable,
-//          acceptUnclassified, dwellSeconds, dwellRadiusCm, useEditorFallbackSurface,
-//          fallbackSurfaceY, armDelaySec.
+// Surfaces: any upward-facing surface (tables, floors, counters...) and, with acceptWalls, walls.
+// Ceilings never count. This needs no classification, so no Experimental APIs.
+// useClassification (needs Experimental APIs, glasses only) adds SPECS labels: then acceptFloors
+// and acceptWalls can switch surfaces SPECS calls Ground or Wall off.
+// @inputs: reticle, horizontalDotThreshold, wallDotThreshold, cursorSmoothing, maxRayDistanceCm,
+//          acceptFloors, acceptWalls, useClassification, dwellSeconds, dwellRadiusCm,
+//          useEditorFallbackSurface, fallbackSurfaceY, armDelaySec.
 // Produces: onPlaced: PublicApi<PlacementResult>, startPlacement(), stopPlacement(), isActive().
 // Must NOT: import UIKit or *UI.ts, create Text, play audio, move eggs, stop itself on place
 //           (Main calls stopPlacement).
@@ -40,12 +42,20 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
   maxRayDistanceCm: number = 300
 
   @input
-  @hint("Only accept surfaces SPECS classifies as a table (floors are always rejected)")
-  requireTable: boolean = true
+  @hint("abs(dot(surfaceNormal, up)) must be <= this for a surface to count as a wall")
+  wallDotThreshold: number = 0.3
 
   @input
-  @hint("Also accept flat surfaces SPECS could not classify (classification can be uncertain)")
-  acceptUnclassified: boolean = true
+  @hint("Accept floors")
+  acceptFloors: boolean = true
+
+  @input
+  @hint("Accept walls (vertical surfaces)")
+  acceptWalls: boolean = true
+
+  @input
+  @hint("Ask SPECS to label surfaces (table, floor, wall). Needs Experimental APIs on in Project Settings; not needed to accept floors and walls.")
+  useClassification: boolean = false
 
   @input
   @hint("Seconds of looking at one spot that also confirm it (0 = pinch only)")
@@ -88,6 +98,7 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
   private usingGaze: boolean = false
   private dwellAnchor: vec3 | null = null
   private dwellStart: number = 0
+  private lastClassification: number | null = null
 
   private readonly onHitBound = (hit?: WorldQueryHitTestResult | null): void => {
     this.handleHit(hit ? hit : null)
@@ -102,20 +113,27 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       this.reticle.enabled = false
     }
 
-    try {
-      const WorldQueryModule = require("LensStudio:WorldQueryModule")
-      const opts = HitTestSessionOptions.create()
-      opts.filter = true
-      // Surface classification tells tables apart from floors, walls and ceilings.
-      opts.classification = true
-      this.session = WorldQueryModule.createHitTestSessionWithOptions(opts)
-    } catch (e) {
-      this.session = null
-      print("[DovePetSurfacePlacer] World Query unavailable (" + e + "); using editor fallback surface only.")
+    this.session = this.createSession(this.useClassification)
+    if (this.session === null && this.useClassification) {
+      // Classification refused (Experimental APIs off?): plain hit tests still find every surface.
+      this.session = this.createSession(false)
     }
 
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+  }
+
+  private createSession(classification: boolean): HitTestSession | null {
+    try {
+      const WorldQueryModule = require("LensStudio:WorldQueryModule")
+      const opts = HitTestSessionOptions.create()
+      opts.filter = true
+      opts.classification = classification
+      return WorldQueryModule.createHitTestSessionWithOptions(opts)
+    } catch (e) {
+      print("[DovePetSurfacePlacer] World Query session (classification " + classification + ") unavailable: " + e)
+      return null
+    }
   }
 
   private onStart(): void {
@@ -212,19 +230,20 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     return true
   }
 
-  /** True when SPECS says this hit is a surface the egg may hatch on. */
+  /** True when this hit is a surface the egg may hatch on: facing up, or a wall. Never a ceiling. */
   private isAcceptedSurface(hit: WorldQueryHitTestResult): boolean {
-    if (hit.normal.dot(vec3.up()) < this.horizontalDotThreshold) {
+    const upDot = hit.normal.dot(vec3.up())
+    const facesUp = upDot >= this.horizontalDotThreshold
+    const isWall = Math.abs(upDot) <= this.wallDotThreshold
+    if (!facesUp && !(this.acceptWalls && isWall)) {
       return false
     }
+    // Labels only arrive with useClassification; without them every surface reads as None.
     const c = hit.classification
-    if (c === SurfaceClassification.Ground || c === SurfaceClassification.Wall || c === SurfaceClassification.Ceiling) {
-      return false
-    }
-    if (!this.requireTable) {
-      return true
-    }
-    return c === SurfaceClassification.Table || (this.acceptUnclassified && c === SurfaceClassification.None)
+    if (c === SurfaceClassification.Ceiling) return false
+    if (c === SurfaceClassification.Ground && !this.acceptFloors) return false
+    if (c === SurfaceClassification.Wall && !this.acceptWalls) return false
+    return true
   }
 
   /** Picks the best targeting interactor (hands preferred) and fills rayStart/rayDir/rayEnd. */
@@ -262,7 +281,8 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       return
     }
     if (hit && this.isAcceptedSurface(hit)) {
-      this.applyTarget(hit.position)
+      this.lastClassification = hit.classification
+      this.applyTarget(hit.position, hit.normal)
       return
     }
     if (this.useEditorFallbackSurface && global.deviceInfoSystem.isEditor()) {
@@ -274,6 +294,7 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       if (dy < -1e-4) {
         const t = (this.fallbackSurfaceY - this.rayStart.y) / dy
         if (t > 0 && t <= this.maxRayDistanceCm) {
+          this.lastClassification = null
           this.applyTarget(this.rayStart.add(this.rayDir.uniformScale(t)))
           return
         }
@@ -282,11 +303,14 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     this.invalidate()
   }
 
-  private applyTarget(hitPos: vec3): void {
-    // Yaw-only rotation facing from the hit toward the ray origin (horizontal).
+  private applyTarget(hitPos: vec3, normal: vec3 | null = null): void {
     const dx = this.rayStart.x - hitPos.x
     const dz = this.rayStart.z - hitPos.z
-    if (dx * dx + dz * dz > 1e-6) {
+    if (normal !== null && normal.dot(vec3.up()) < this.horizontalDotThreshold) {
+      // Wall: the flat ring lies on the wall (its up axis along the wall's normal).
+      this.targetRot = quat.rotationFromTo(vec3.up(), normal.normalize())
+    } else if (dx * dx + dz * dz > 1e-6) {
+      // Floor or table: yaw-only rotation facing from the hit toward the ray origin.
       this.targetRot = quat.angleAxis(Math.atan2(dx, dz), vec3.up())
     } else {
       this.targetRot = quat.quatIdentity()
@@ -341,10 +365,21 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       return
     }
     this.setReticleFill(1)
+    // With useClassification on the glasses: "table"/"floor"/"wall" means labels work; "none" every time means they don't.
+    print("[DovePetSurfacePlacer] Spot chosen on surface: " + this.classificationName(this.lastClassification))
     this.placedEvent.invoke({
       position: this.smoothedPos,
       rotation: this.targetRot
     })
+  }
+
+  private classificationName(c: number | null): string {
+    if (c === null) return "editor fallback plane"
+    if (c === SurfaceClassification.Table) return "table"
+    if (c === SurfaceClassification.Ground) return "floor"
+    if (c === SurfaceClassification.Wall) return "wall"
+    if (c === SurfaceClassification.None) return "none (unclassified)"
+    return "other (" + c + ")"
   }
 
   private invalidate(): void {
