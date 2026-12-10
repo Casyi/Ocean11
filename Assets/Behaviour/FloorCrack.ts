@@ -1,27 +1,35 @@
 // The floor breaks open.
 //
-//  1. Cracking. Lines of light spread across a disc of floor, from the middle
-//     outward, and a few run on past its edge.
-//  2. Open. The disc breaks into thick chunks. They are thrown up, tumble,
-//     and land leaning around the hole. Through the hole there is sky, well
-//     below the floor, and light stands up out of the broken edge.
-//  3. A few seconds later the chunks sink back into the floor and are gone.
-//     The hole and its light stay.
+//  1. Cracking. Lines of light spread across a disc of floor, along the
+//     lines it is about to break on, and a few run on past its edge.
+//  2. Open. The disc breaks into thick slabs, heaved up by something pushing
+//     through from below. They tip, knock into one another and come to rest
+//     leaning round the hole. Through the hole there is sky, well below the
+//     floor.
+//  3. The slabs stay where they came to rest.
 //
-// Nothing here needs to know what the real floor looks like. SPECS adds
-// light to the world and cannot darken it, so the chunks are light-coloured
-// with bright edges rather than copies of the floor, and the hole is bright
-// sky rather than a dark pit.
+// The break is a vertex animation texture, the technique from the talk this
+// follows. A rigid-body simulation of the slabs was run once, in Blender,
+// and is kept in FloorBreakBake.ts. Here it becomes one mesh of loose
+// triangles and one texture: a column for every vertex, a row for every
+// frame, the colour being where that vertex is. The shader
+// (Materials/FloorBreak) puts every vertex in its place for the frame it is
+// given. Nothing is simulated or moved by script while it plays.
+//
+// The tops of the slabs show the camera's picture of the floor they were
+// cut from, frozen at the moment it breaks, so each slab carries its own
+// piece of the real floor. Their sides have a plain light shade, because
+// SPECS adds light to the world and shows dark as nothing.
+//
+// The light in the cracks is the light in the cracks under the footsteps:
+// one colour, taken from FootstepTrail when there is one. It is daylight,
+// because it comes up from the sky below the floor.
 //
 // How the hole looks deep: the sky is the inside of a bowl that really is
 // below the floor. A flat sheet around the hole is drawn into the depth
 // buffer only, with no colour, so it hides the bowl everywhere except
 // through the hole. Each eye sees the bowl from its own angle, so the sky
 // sits far below the floor rather than painted on it.
-//
-// The chunks are moved by this script, one object each. (The talk this
-// follows plays a baked simulation from a texture in a shader. For twenty
-// rigid chunks the result is the same and nothing has to be baked.)
 //
 // With `flow` set, the crack follows the walk: it appears where FirstSteps
 // puts the hatch spot and opens as the wearer comes near. Other scripts
@@ -34,10 +42,10 @@
 // it runs. The dove area keeps its timing, its spotlight, the adult dove
 // and the egg, and this crack opens at the moment that one does. With
 // `replaceDoveHole` off, the dove area draws everything and this script
-// only adds the chunks. Either way no file in the dove area is changed.
+// only adds the slabs. Either way no file in the dove area is changed.
 //
-// The chunks leave a gap on the wearer's side of the hole, so nothing lands
-// at their feet or where the egg comes to rest.
+// The break is turned to face the wearer when it appears, so its more open
+// side is the side they are standing on.
 //
 // Units are centimetres.
 
@@ -46,18 +54,19 @@ import { FirstSteps } from "./FirstSteps"
 import { addBranch, buildLineTexture, Line, LineMesh, LineNode, seededRandom } from "./GroundLines"
 import { DovePetPhase } from "../DovePet/Scripts/DovePetState"
 import { DovePetSkyHole } from "../DovePet/Scripts/DovePetSkyHole"
+import { BREAK_EDGE, BREAK_FPS, BREAK_FRAMES, BREAK_MOTION, BREAK_SLABS, BREAK_THICKNESS } from "./FloorBreakBake"
 
 const UP = new vec3(0, 1, 0)
 const TWO_PI = Math.PI * 2
-const GRAVITY = 981 // cm/s²
 
 const LIFT = 0.3 // cm the crack lines sit above the floor
 const EDGE = 7 // cm of a spreading crack that is still opening
 const MASK_RADIUS = 400 // cm of floor around the hole that hides what is below it
 const MASK_Y = -0.6
-const LAND_TIME = 0.22 // seconds a chunk takes to settle after it lands
-const SINK = 32 // cm the chunks sink into the floor as they go
-const GAP = 0.65 // radians either side of the wearer that the chunks keep clear of
+const SINK = 32 // cm the slabs sink into the floor if they are set to go
+const BAKED_RADIUS = 35 // cm: the radius of the disc in the bake
+const PLAY_SPEED = 1.5 // the bake is played a little faster than it was simulated
+const UNDER = 0.86 // a slab's underside is this much smaller than its top
 
 enum Stage {
   Hidden,
@@ -67,32 +76,9 @@ enum Stage {
 
 type Point = { x: number; z: number; a: number }
 
-type Chunk = {
-  object: SceneObject
-  transform: Transform
-  // In the floor, before it breaks out
-  x0: number
-  z0: number
-  size: number
-  // The throw, fixed when the crack is built
-  angle: number
-  reach: number
-  lean: number
-  roll: number
-  twist: number
-  delay: number
-  flight: number
-  apex: number
-  axis: vec3
-  turns: number
-  // Where it comes to rest, worked out when the floor opens
-  x1: number
-  y1: number
-  z1: number
-  rest: quat
-  leanAxis: vec3
-  landed: boolean
-}
+// One corner of the top of a slab: which vertex it is, and where it is in
+// the unbroken floor.
+type TopCorner = { index: number; column: number; x: number; y: number; z: number }
 
 function smooth(t: number): number {
   const x = Math.min(Math.max(t, 0), 1)
@@ -124,7 +110,7 @@ export class FloorCrack extends BaseScriptComponent {
   radius: number = 35
 
   @input
-  @hint("Thickness of the chunks, in cm")
+  @hint("Thickness of the floor at the edge of the hole, in cm. The slabs get theirs from the bake.")
   thickness: number = 10
 
   @input
@@ -132,11 +118,11 @@ export class FloorCrack extends BaseScriptComponent {
   crackSeconds: number = 1.6
 
   @input
-  @hint("Seconds the chunks lie around the hole before they go. 0 keeps them.")
-  restSeconds: number = 5
+  @hint("0 keeps the slabs beside the hole for good. Above 0: seconds they lie there before they sink away.")
+  restSeconds: number = 0
 
   @input
-  @hint("Seconds the chunks take to sink away")
+  @hint("Seconds the slabs take to sink away, when restSeconds is above 0")
   fadeSeconds: number = 1.6
 
   @input
@@ -145,7 +131,7 @@ export class FloorCrack extends BaseScriptComponent {
 
   @input
   @hint("How high in cm the light stands up out of the broken edge")
-  lightHeight: number = 22
+  lightHeight: number = 9
 
   @input
   @widget(new ColorWidget())
@@ -153,7 +139,7 @@ export class FloorCrack extends BaseScriptComponent {
 
   @input
   @widget(new ColorWidget())
-  lineColor: vec4 = new vec4(0.7, 0.92, 1.0, 1.0)
+  lineColor: vec4 = new vec4(1.0, 0.96, 0.9, 1.0)
 
   @input
   @hint("With flow set: open when the wearer's head comes within this many cm of the crack, so it breaks in front of them and not under their feet. 0 never opens it this way.")
@@ -207,10 +193,18 @@ export class FloorCrack extends BaseScriptComponent {
   private skyMaterial: Material | null = null
 
   private chunksObject: SceneObject | null = null
-  private chunkMaterial: Material | null = null
-  private chunks: Chunk[] = []
+  private breakMaterial: Material | null = null
+  private breakBuilder: MeshBuilder | null = null
+  private breakTops: TopCorner[] = []
   private allLandedAt = -1
   private chunksGone = false
+
+  // The real floor's picture on the tops of the slabs, and the light in the
+  // cracks, which is the light in the cracks under the steps.
+  private cameraTexture: Texture | null = null
+  private deviceCamera: DeviceCamera | null = null
+  private topTries = 0
+  private light: vec4 = new vec4(1, 1, 1, 1)
 
   private openedListeners: ((position: vec3) => void)[] = []
 
@@ -222,12 +216,16 @@ export class FloorCrack extends BaseScriptComponent {
 
   // ---- for other scripts ----
 
-  /** Starts the crack lines spreading at a point on the floor. `yaw` turns the whole crack, in radians. */
-  showAt(position: vec3, yaw: number = 0) {
+  /**
+   * Starts the crack lines spreading at a point on the floor. `yaw` turns the
+   * whole crack, in radians. Left out, it is turned to face the wearer.
+   */
+  showAt(position: vec3, yaw: number | null = null) {
     if (!this.build()) return
+    const turn = yaw !== null ? yaw : this.facing(position, null)
     this.rootTransform.setWorldPosition(position)
-    this.rootTransform.setWorldRotation(quat.angleAxis(yaw, UP))
-    this.yaw = yaw
+    this.rootTransform.setWorldRotation(quat.angleAxis(turn, UP))
+    this.yaw = turn
     this.chunksOnly = false
     this.root.enabled = true
     this.insideObject.enabled = true
@@ -244,82 +242,67 @@ export class FloorCrack extends BaseScriptComponent {
 
   /**
    * Breaks the floor open. Does nothing unless the crack lines are showing.
-   * `viewer` is where the wearer's head is; the chunks keep clear of that side.
-   * With a flow it is found by itself.
+   * `viewer` is no longer needed: the break was turned to face the wearer
+   * when it was shown.
    */
   open(viewer: vec3 | null = null) {
     if (this.stage !== Stage.Cracking) return
     this.insideLines.setReveal(this.insideLines.reach + EDGE, EDGE)
     this.holeObject.enabled = true
-    this.throwChunks(viewer)
+    this.startBreak()
     this.log("open")
     const position = this.rootTransform.getWorldPosition()
     for (let i = 0; i < this.openedListeners.length; i++) this.openedListeners[i](position)
   }
 
   /**
-   * Only the chunks, thrown out of the floor at a point, with no crack lines,
-   * hole or sky from this script. For when something else draws the hole.
+   * Only the slabs, breaking out of the floor at a point, with no crack
+   * lines, hole or sky from this script. For when something else draws the
+   * hole. `viewer` is where the wearer's head is, if the caller knows.
    */
   burstAt(position: vec3, viewer: vec3 | null = null) {
     if (!this.build()) return
     this.rootTransform.setWorldPosition(position)
-    this.rootTransform.setWorldRotation(quat.quatIdentity())
-    this.yaw = 0
+    this.yaw = this.facing(position, viewer)
+    this.rootTransform.setWorldRotation(quat.angleAxis(this.yaw, UP))
     this.root.enabled = true
     this.insideObject.enabled = false
     this.rimObject.enabled = false
     this.holeObject.enabled = false
-    this.throwChunks(viewer)
+    this.startBreak()
     this.chunksOnly = true
-    this.log("chunks thrown at " + position.toString())
+    this.log("slabs breaking out at " + position.toString())
   }
 
-  private throwChunks(viewer: vec3 | null) {
-    const now = getTime()
-    if (viewer === null && this.flow) viewer = this.flow.getHeadPosition()
-    let clear: number | null = null
-    if (viewer !== null) {
-      const centre = this.rootTransform.getWorldPosition()
-      const dx = viewer.x - centre.x
-      const dz = viewer.z - centre.z
-      if (dx * dx + dz * dz > 100) clear = Math.atan2(dx, dz) - this.yaw
-    }
+  // Sets the baked break playing from its first frame.
+  private startBreak() {
     this.chunksObject.enabled = true
     this.chunksObject.getTransform().setLocalPosition(new vec3(0, 0, 0))
     this.chunksObject.getTransform().setLocalScale(new vec3(1, 1, 1))
-    for (let i = 0; i < this.chunks.length; i++) {
-      const chunk = this.chunks[i]
-      this.aim(chunk, clear)
-      chunk.landed = false
-      chunk.transform.setLocalPosition(new vec3(chunk.x0, -this.thickness / 2, chunk.z0))
-      chunk.transform.setLocalRotation(quat.quatIdentity())
-    }
-    this.setColor(this.chunkMaterial, this.chunkColor, 1)
+    const pass = this.breakMaterial.mainPass as any
+    pass.frame = 0
+    pass.picture = 0
+    this.tint(0)
     this.allLandedAt = -1
     this.chunksGone = false
+    this.topTries = 45 // frames in which to get the floor's picture onto the slabs
     this.stage = Stage.Open
-    this.stageStart = now
+    this.stageStart = getTime()
   }
 
-  // Where a chunk comes down and how it lies there. It lies leaning: tipped
-  // about the line across its path, so the side nearer the hole is up,
-  // rolled a little and turned a little.
-  private aim(chunk: Chunk, clear: number | null) {
-    let angle = chunk.angle
-    if (clear !== null) {
-      const off = this.turn(angle - clear + Math.PI) - Math.PI
-      if (Math.abs(off) < GAP) angle = clear + (off >= 0 ? 1 : -1) * (GAP + Math.abs(off) * 0.5)
+  // The turn that faces the break's open side to the wearer. 0 when nobody
+  // knows where they are.
+  private facing(position: vec3, viewer: vec3 | null): number {
+    if (viewer === null && this.flow) viewer = this.flow.getHeadPosition()
+    if (viewer === null && this.trail) {
+      const head = this.trail.getCameraTransform()
+      if (head) viewer = head.getWorldPosition()
     }
-    const outward = new vec3(Math.sin(angle), 0, Math.cos(angle))
-    chunk.leanAxis = UP.cross(outward)
-    chunk.rest = quat
-      .angleAxis(chunk.lean, chunk.leanAxis)
-      .multiply(quat.angleAxis(chunk.roll, outward))
-      .multiply(quat.angleAxis(chunk.twist, UP))
-    chunk.x1 = outward.x * chunk.reach
-    chunk.z1 = outward.z * chunk.reach
-    chunk.y1 = chunk.size * 0.85 * Math.sin(chunk.lean) + (this.thickness / 2) * Math.cos(chunk.lean)
+    if (viewer === null) return 0
+    const dx = viewer.x - position.x
+    const dz = viewer.z - position.z
+    if (dx * dx + dz * dz < 100) return 0
+    return Math.atan2(dx, dz) + Math.PI // the bake's open side is toward -z
   }
 
   /** Takes the crack, the hole and the chunks away. */
@@ -477,9 +460,9 @@ export class FloorCrack extends BaseScriptComponent {
       this.rimLines.setReveal(eased * far, EDGE, 0)
     }
     // The light in the cracks swells and sinks, like breathing.
-    const breath = 0.72 + 0.28 * Math.sin(now * 3.1)
-    this.setColor(this.insideMaterial, this.lineColor, breath)
-    this.setColor(this.rimMaterial, this.lineColor, breath)
+    const breath = 0.9 + 0.1 * Math.sin(now * 2.2)
+    this.setColor(this.insideMaterial, this.light, breath)
+    this.setColor(this.rimMaterial, this.light, breath)
 
     if (this.testOpenAfter > 0 && t > Math.max(this.testOpenAfter, spread)) this.open()
   }
@@ -494,7 +477,7 @@ export class FloorCrack extends BaseScriptComponent {
 
     // The cracks across the disc flare and go out: that floor has gone.
     if (this.insideObject.enabled) {
-      if (t < 0.3) this.setColor(this.insideMaterial, this.lineColor, 1 - smooth(t / 0.3))
+      if (t < 0.3) this.setColor(this.insideMaterial, this.light, 1 - smooth(t / 0.3))
       else this.insideObject.enabled = false
     }
 
@@ -505,32 +488,36 @@ export class FloorCrack extends BaseScriptComponent {
       this.rimOpened = k >= 1
     }
     const flare = 1 - smooth(t / 0.8)
-    this.setColor(this.rimMaterial, this.lineColor, 0.86 + 0.08 * Math.sin(now * 2.3) + 0.06 * flare)
+    this.setColor(this.rimMaterial, this.light, 0.86 + 0.08 * Math.sin(now * 2.3) + 0.06 * flare)
     this.setColor(this.skyMaterial, new vec4(1, 1, 1, 1), 0.82 + 0.18 * flare)
 
     this.updateChunks(now, t)
   }
 
-  // ---- chunks ----
+  // ---- the slabs ----
 
   private updateChunks(now: number, t: number) {
     if (this.chunksGone) return
 
+    if (this.topTries > 0) {
+      this.topTries--
+      if (this.paintTops()) this.topTries = 0
+    }
+
     if (this.allLandedAt < 0) {
-      let landed = true
-      for (let i = 0; i < this.chunks.length; i++) {
-        if (!this.chunks[i].landed) this.moveChunk(this.chunks[i], t)
-        landed = landed && this.chunks[i].landed
-      }
-      if (landed) this.allLandedAt = now
+      const last = BREAK_FRAMES - 1
+      const frame = Math.min(t * BREAK_FPS * PLAY_SPEED, last)
+      ;(this.breakMaterial.mainPass as any).frame = frame
+      this.tint(smooth(t / 0.12)) // they come up out of the floor, not out of nowhere
+      if (frame >= last) this.allLandedAt = now
       return
     }
 
-    if (this.restSeconds <= 0) return
+    if (this.restSeconds <= 0) return // they stay
     const since = now - this.allLandedAt - this.restSeconds
     if (since < 0) return
     // They sink into the floor and dim. The sheet that hides the sky hides
-    // the part of each chunk that is already below the floor.
+    // the part of each slab that is already below the floor.
     const k = since / Math.max(this.fadeSeconds, 0.05)
     const gone = smooth(k)
     if (this.chunksOnly) {
@@ -540,45 +527,18 @@ export class FloorCrack extends BaseScriptComponent {
     } else {
       this.chunksObject.getTransform().setLocalPosition(new vec3(0, -SINK * gone, 0))
     }
-    this.setColor(this.chunkMaterial, this.chunkColor, 1 - gone)
+    this.tint(1 - gone)
     if (k >= 1) {
       this.chunksObject.enabled = false
       this.chunksGone = true
     }
   }
 
-  private moveChunk(chunk: Chunk, sinceOpen: number) {
-    const half = this.thickness / 2
-    const t = sinceOpen - chunk.delay
-    if (t < 0) {
-      // Still in the floor, heaving a little before it goes.
-      const heave = 1.5 * smooth(1 + t / Math.max(chunk.delay, 0.001))
-      chunk.transform.setLocalPosition(new vec3(chunk.x0, -half + heave, chunk.z0))
-      return
-    }
-    const s = t / chunk.flight
-    if (s < 1) {
-      // Thrown: a plain arc, tumbling, turning toward the way it will lie.
-      const x = chunk.x0 + (chunk.x1 - chunk.x0) * s
-      const z = chunk.z0 + (chunk.z1 - chunk.z0) * s
-      const y = -half + 1.5 + (chunk.y1 + half - 1.5) * s + 4 * chunk.apex * s * (1 - s)
-      const toRest = quat.slerp(quat.quatIdentity(), chunk.rest, smooth(s))
-      const tumble = quat.angleAxis(TWO_PI * chunk.turns * s, chunk.axis) // whole turns, so it ends where it started
-      chunk.transform.setLocalPosition(new vec3(x, y, z))
-      chunk.transform.setLocalRotation(toRest.multiply(tumble))
-      return
-    }
-    // Landed: one small bounce and a rock back onto its edge.
-    const settle = (t - chunk.flight) / LAND_TIME
-    if (settle < 1) {
-      const bounce = Math.sin(Math.PI * settle) * (1 - settle)
-      chunk.transform.setLocalPosition(new vec3(chunk.x1, chunk.y1 + 2.5 * bounce, chunk.z1))
-      chunk.transform.setLocalRotation(quat.angleAxis(-0.12 * bounce, chunk.leanAxis).multiply(chunk.rest))
-      return
-    }
-    chunk.transform.setLocalPosition(new vec3(chunk.x1, chunk.y1, chunk.z1))
-    chunk.transform.setLocalRotation(chunk.rest)
-    chunk.landed = true
+  // How bright the slabs are. SPECS shows black as nothing.
+  private tint(brightness: number) {
+    const b = Math.min(Math.max(brightness, 0), 1)
+    const c = this.chunkColor
+    this.breakMaterial.mainPass.baseColor = new vec4(c.x * b, c.y * b, c.z * b, b)
   }
 
   // ---- building it, once ----
@@ -602,54 +562,49 @@ export class FloorCrack extends BaseScriptComponent {
 
     const random = seededRandom(Math.round(this.seed) + 1)
     const R = Math.max(this.radius, 10)
+    // One light everywhere: the cracks here glow as the cracks under the steps do.
+    this.light = this.trail ? this.trail.crackColor : this.lineColor
+    const lightHeight = this.trail ? Math.max(this.trail.crackLight, 0) : this.lightHeight
+    this.startCamera()
 
     this.root = this.child(this.getSceneObject(), "FloorCrack")
     this.rootTransform = this.root.getTransform()
 
-    // --- where the disc breaks: two rings of chunks ---
-    const innerCuts = this.cuts(4, random)
-    const outerCuts = this.cuts(7, random)
-    // A cut in the outer ring that nearly meets one in the inner ring meets it.
-    for (let i = 0; i < outerCuts.length; i++) {
-      for (let j = 0; j < innerCuts.length; j++) {
-        if (Math.abs(this.turn(outerCuts[i] - innerCuts[j] + Math.PI) - Math.PI) < 0.2) outerCuts[i] = innerCuts[j]
-      }
-    }
-    // The line between the two rings, and the outer edge: corners at every
-    // cut, and on the outer edge one more between each pair, so it is jagged.
-    const middle: Point[] = []
-    const seen: { [key: string]: boolean } = {}
-    const corners = innerCuts.concat(outerCuts)
-    for (let i = 0; i < corners.length; i++) {
-      const key = corners[i].toFixed(4)
-      if (seen[key]) continue
-      seen[key] = true
-      middle.push(this.polar(corners[i], R * 0.45 * (0.82 + 0.36 * random())))
-    }
-    middle.sort((p, q) => p.a - q.a)
+    // --- where the disc breaks: the lines the bake broke it on ---
+    const S = R / BAKED_RADIUS
     const edge: Point[] = []
-    for (let i = 0; i < outerCuts.length; i++) {
-      const a0 = outerCuts[i]
-      const span = this.turn(outerCuts[(i + 1) % outerCuts.length] - a0)
-      edge.push(this.polar(a0, R * (0.9 + 0.18 * random())))
-      edge.push(this.polar(this.turn(a0 + span * (0.35 + 0.3 * random())), R * (0.96 + 0.2 * random())))
+    for (let i = 0; i + 1 < BREAK_EDGE.length; i += 2) {
+      const x = BREAK_EDGE[i] * S
+      const z = BREAK_EDGE[i + 1] * S
+      edge.push({ x: x, z: z, a: this.turn(Math.atan2(x, z)) })
     }
     edge.sort((p, q) => p.a - q.a)
-    const centre: Point = { x: (random() - 0.5) * R * 0.12, z: (random() - 0.5) * R * 0.12, a: 0 }
 
-    // --- crack lines across the disc ---
+    // --- crack lines across the disc: every line between two slabs, once ---
     const inside: Line[] = []
-    const width = 2.6
-    for (let i = 0; i < innerCuts.length; i++) {
-      const to = this.at(middle, innerCuts[i])
-      inside.push({ nodes: this.jag(centre.x, centre.z, to.x, to.z, width, random), closed: false })
+    const width = 1.5 // thin: a crack, not a beam of light
+    const drawn: number[] = []
+    for (let i = 0; i < BREAK_SLABS.length; i++) {
+      const slab = BREAK_SLABS[i]
+      const count = slab.top.length / 2
+      for (let k = 0; k < count; k++) {
+        const n = (k + 1) % count
+        const x0 = (slab.middle[0] + slab.top[k * 2]) * S
+        const z0 = (slab.middle[1] + slab.top[k * 2 + 1]) * S
+        const x1 = (slab.middle[0] + slab.top[n * 2]) * S
+        const z1 = (slab.middle[1] + slab.top[n * 2 + 1]) * S
+        const mx = (x0 + x1) / 2
+        const mz = (z0 + z1) / 2
+        if (this.onEdge(edge, mx, mz, 1.5 * S)) continue // the rim draws that one
+        let twice = false
+        for (let j = 0; j < drawn.length; j += 2) {
+          if (Math.abs(drawn[j] - mx) < S && Math.abs(drawn[j + 1] - mz) < S) twice = true
+        }
+        if (twice) continue
+        drawn.push(mx, mz)
+        inside.push({ nodes: this.jag(x0, z0, x1, z1, width, random), closed: false })
+      }
     }
-    for (let i = 0; i < outerCuts.length; i++) {
-      const from = this.at(middle, outerCuts[i])
-      const to = this.at(edge, outerCuts[i])
-      inside.push({ nodes: this.jag(from.x, from.z, to.x, to.z, width, random), closed: false })
-    }
-    inside.push({ nodes: middle.map((p) => this.node(p, width, 0)), closed: true })
     this.insideLines = new LineMesh(inside)
     this.insideObject = this.child(this.root, "CracksInside")
     this.insideObject.getTransform().setLocalPosition(new vec3(0, LIFT, 0))
@@ -658,12 +613,12 @@ export class FloorCrack extends BaseScriptComponent {
 
     // --- the broken edge, and cracks running on past it ---
     const rim: Line[] = []
-    rim.push({ nodes: edge.map((p) => this.node(p, 3.4, this.lightHeight * (0.55 + 0.9 * random()))), closed: true })
+    rim.push({ nodes: edge.map((p) => this.node(p, 2, lightHeight * (0.55 + 0.9 * random()))), closed: true })
     for (let i = 0; i < edge.length; i++) {
-      if (random() < 0.45) continue
+      if (random() < 0.55) continue
       const p = edge[i]
       const start = Math.sqrt(p.x * p.x + p.z * p.z)
-      addBranch(rim, random, p.x, p.z, Math.atan2(p.x, p.z) + (random() - 0.5) * 0.9, R * (0.5 + 1.1 * random()), 2.6, this.lightHeight * 0.35, start)
+      addBranch(rim, random, p.x, p.z, Math.atan2(p.x, p.z) + (random() - 0.5) * 0.9, R * (0.3 + 0.6 * random()), 1.5, lightHeight, start)
     }
     this.rimLines = new LineMesh(rim)
     this.rimObject = this.child(this.root, "CracksRim")
@@ -687,32 +642,34 @@ export class FloorCrack extends BaseScriptComponent {
     this.skyMaterial = this.material(this.solidMaterial, skyTexture)
     this.visual(this.child(this.holeObject, "Sky"), this.buildSky(), this.skyMaterial, -2)
 
-    // --- the chunks ---
-    this.chunksObject = this.child(this.root, "Chunks")
-    this.chunkMaterial = this.material(this.solidMaterial, rampTexture)
-    for (let i = 0; i < innerCuts.length; i++) {
-      const outline = [centre].concat(this.between(middle, innerCuts[i], innerCuts[(i + 1) % innerCuts.length]))
-      this.addChunk(outline, true, random)
-    }
-    for (let i = 0; i < outerCuts.length; i++) {
-      const a0 = outerCuts[i]
-      const a1 = outerCuts[(i + 1) % outerCuts.length]
-      const outline = this.between(middle, a0, a1).concat(this.between(edge, a0, a1).reverse())
-      this.addChunk(outline, false, random)
+    // --- the slabs: one mesh, played from the bake by its shader ---
+    this.chunksObject = this.child(this.root, "Slabs")
+    if (!this.buildBreak(S, rampTexture)) {
+      print("FloorCrack: ERROR could not build the baked break")
+      this.failed = true
+      this.root.enabled = false
+      return false
     }
 
     this.root.enabled = false
     this.built = true
-    this.log("built, " + this.chunks.length + " chunks")
+    this.log("built, " + BREAK_SLABS.length + " slabs, " + BREAK_FRAMES + " baked frames")
     return true
   }
 
-  // n angles round the circle, unevenly spaced, in order.
-  private cuts(n: number, random: () => number): number[] {
-    const first = random() * TWO_PI
-    const result: number[] = []
-    for (let i = 0; i < n; i++) result.push(this.turn(first + (i + (random() - 0.5) * 0.5) * (TWO_PI / n)))
-    return result.sort((a, b) => a - b)
+  // True if a point is within `near` of the outline.
+  private onEdge(edge: Point[], x: number, z: number, near: number): boolean {
+    for (let i = 0; i < edge.length; i++) {
+      const a = edge[i]
+      const b = edge[(i + 1) % edge.length]
+      const dx = b.x - a.x
+      const dz = b.z - a.z
+      const along = Math.min(Math.max(((x - a.x) * dx + (z - a.z) * dz) / Math.max(dx * dx + dz * dz, 0.0001), 0), 1)
+      const ox = a.x + dx * along - x
+      const oz = a.z + dz * along - z
+      if (ox * ox + oz * oz < near * near) return true
+    }
+    return false
   }
 
   // An angle brought into 0 to 2π.
@@ -722,23 +679,6 @@ export class FloorCrack extends BaseScriptComponent {
 
   private polar(angle: number, radius: number): Point {
     return { x: Math.sin(angle) * radius, z: Math.cos(angle) * radius, a: angle }
-  }
-
-  // The corner of a ring at exactly this angle.
-  private at(ring: Point[], angle: number): Point {
-    let best = ring[0]
-    for (let i = 1; i < ring.length; i++) {
-      if (Math.abs(ring[i].a - angle) < Math.abs(best.a - angle)) best = ring[i]
-    }
-    return best
-  }
-
-  // The corners of a ring from one angle round to another, in order.
-  private between(ring: Point[], from: number, to: number): Point[] {
-    const span = this.turn(to - from)
-    return ring
-      .filter((p) => this.turn(p.a - from) <= span + 0.0001)
-      .sort((p, q) => this.turn(p.a - from) - this.turn(q.a - from))
   }
 
   private node(p: Point, width: number, light: number): LineNode {
@@ -762,108 +702,238 @@ export class FloorCrack extends BaseScriptComponent {
     return nodes
   }
 
-  // One thick chunk from its outline on the floor, and the throw it will get.
-  private addChunk(outline: Point[], inner: boolean, random: () => number) {
-    if (outline.length < 3) return
-    const R = Math.max(this.radius, 10)
-    const half = this.thickness / 2
-    let cx = 0
-    let cz = 0
-    for (let i = 0; i < outline.length; i++) {
-      cx += outline[i].x / outline.length
-      cz += outline[i].z / outline.length
-    }
-    let size = 0
-    for (let i = 0; i < outline.length; i++) {
-      size += Math.sqrt((outline[i].x - cx) * (outline[i].x - cx) + (outline[i].z - cz) * (outline[i].z - cz)) / outline.length
-    }
+  // ---- the real floor on the slabs ----
 
-    const object = this.child(this.chunksObject, "Chunk")
-    this.visual(object, this.buildChunk(outline, cx, cz, random), this.chunkMaterial, -1)
+  // Asks for the camera's picture. Without it the slabs keep plain tops.
+  private startCamera() {
+    try {
+      const cameraModule = require("LensStudio:CameraModule") as CameraModule
+      const id = global.deviceInfoSystem.isEditor() ? CameraModule.CameraId.Default_Color : CameraModule.CameraId.Right_Color
+      const request = CameraModule.createCameraRequest()
+      request.cameraId = id
+      this.cameraTexture = cameraModule.requestCamera(request)
+      this.deviceCamera = global.deviceInfoSystem.getTrackingCameraForId(id)
+    } catch (e) {
+      this.cameraTexture = null
+      this.log("no camera picture for the slabs (" + e + "), their tops stay plain")
+    }
+  }
 
-    // Thrown outward from the middle of the hole, to land around its edge.
-    const from = Math.sqrt(cx * cx + cz * cz)
-    const flight = inner ? 0.5 + 0.18 * random() : 0.36 + 0.14 * random()
-    const spin = random() * TWO_PI
-    this.chunks.push({
-      object: object,
-      transform: object.getTransform(),
-      x0: cx,
-      z0: cz,
-      size: size,
-      angle: (from > 1 ? Math.atan2(cx, cz) : random() * TWO_PI) + (random() - 0.5) * 0.5,
-      reach: inner ? R * (1.1 + 0.35 * random()) + size * 0.5 : Math.max(from, R * 0.92) + R * 0.2 * random(),
-      lean: (inner ? 20 + 30 * random() : 28 + 30 * random()) * (Math.PI / 180),
-      roll: (random() - 0.5) * 0.4,
-      twist: (random() - 0.5) * 0.7,
-      delay: inner ? 0.05 * random() : 0.07 + 0.12 * random(),
-      flight: flight,
-      apex: ((GRAVITY * flight * flight) / 8) * (0.8 + 0.3 * random()),
-      axis: new vec3(Math.cos(spin), (random() - 0.5) * 0.6, Math.sin(spin)).normalize(),
-      turns: inner && random() < 0.35 ? 2 : 1,
-      x1: 0,
-      y1: 0,
-      z1: 0,
-      rest: quat.quatIdentity(),
-      leanAxis: new vec3(1, 0, 0),
-      landed: false
-    })
+  // Freezes the camera's picture as it is now and lays it on the top of
+  // every slab, each corner taking the part of the picture where that bit of
+  // floor is. So each slab carries the piece of real floor it was. False if
+  // it could not be done this frame: no picture yet, or the wearer is not
+  // looking at the crack.
+  private paintTops(): boolean {
+    if (!this.cameraTexture || !this.deviceCamera || !this.trail || !this.breakBuilder) return false
+    const head = this.trail.getCameraTransform()
+    if (!head) return false
+    try {
+      const toHead = head.getInvertedWorldTransform()
+      const toWorld = this.rootTransform.getWorldTransform()
+      const middle = toHead.multiplyPoint(toWorld.multiplyPoint(new vec3(0, 0, 0)))
+      if (middle.z > -10) return false // beside or behind the wearer
+      const centre = this.deviceCamera.project(middle)
+      if (centre.x < 0 || centre.x > 1 || centre.y < 0 || centre.y > 1) return false
+      const uvs: vec2[] = []
+      for (let i = 0; i < this.breakTops.length; i++) {
+        const c = this.breakTops[i]
+        const seen = toHead.multiplyPoint(toWorld.multiplyPoint(new vec3(c.x, 0, c.z)))
+        if (seen.z > -10) return false
+        uvs.push(this.deviceCamera.project(seen))
+      }
+      const frozen = ProceduralTextureProvider.createFromTexture(this.cameraTexture)
+      for (let i = 0; i < this.breakTops.length; i++) {
+        const c = this.breakTops[i]
+        const uv = uvs[i] // from the top left of the picture; the texture's own v runs upward
+        this.breakBuilder.setVertexInterleaved(c.index, [c.x, c.y, c.z, 0, 1, 0, uv.x, 1 - uv.y, c.column, 2])
+      }
+      this.breakBuilder.updateMesh()
+      const pass = this.breakMaterial.mainPass as any
+      pass.baseTex = frozen
+      pass.picture = 1
+      this.log("the floor's picture is on the slabs")
+      return true
+    } catch (e) {
+      return false
+    }
   }
 
   // ---- meshes ----
 
-  // A slab: the outline on top, a slightly smaller one underneath, and walls
-  // between. It has no lighting, so each face carries its own shade: the top
-  // is lightest, each wall has its own tone, brightest along its top edge.
-  private buildChunk(outline: Point[], cx: number, cz: number, random: () => number): RenderMesh {
-    const builder = this.newBuilder()
-    const half = this.thickness / 2
-    const count = outline.length
-    const under = 0.8
-    let next = 0
-
-    const top = 0.8 + 0.08 * random()
-    builder.appendVerticesInterleaved([0, half, 0, 0, 1, 0, top + 0.06, 0.5])
-    for (let i = 0; i < count; i++) {
-      builder.appendVerticesInterleaved([outline[i].x - cx, half, outline[i].z - cz, 0, 1, 0, top - 0.08 * random(), 0.5])
+  // The slabs, as the talk's vertex animation texture: one mesh of loose
+  // triangles, and a texture with a column for every vertex and two rows for
+  // every baked frame, holding where that vertex is on that frame. The
+  // shader reads its column (the second texture coordinate's x) at the frame
+  // it is given and puts the vertex there.
+  //
+  // Each face has its own vertices, so each can carry its own shade in the
+  // second texture coordinate's y: 2 marks a top, which shows the floor's
+  // picture; anything lower is the shade of a side or an underside.
+  private buildBreak(S: number, plain: Texture): boolean {
+    let source: Material
+    try {
+      source = requireAsset("./Materials/FloorBreak.mat") as Material
+    } catch (e) {
+      print("FloorCrack: ERROR Materials/FloorBreak.mat is missing (" + e + ")")
+      return false
     }
-    for (let i = 0; i < count; i++) builder.appendIndices([0, 1 + i, 1 + ((i + 1) % count)])
-    next += count + 1
-
-    builder.appendVerticesInterleaved([0, -half, 0, 0, -1, 0, 0.3, 0.5])
-    for (let i = 0; i < count; i++) {
-      builder.appendVerticesInterleaved([(outline[i].x - cx) * under, -half, (outline[i].z - cz) * under, 0, -1, 0, 0.3, 0.5])
-    }
-    for (let i = 0; i < count; i++) builder.appendIndices([next, next + 1 + ((i + 1) % count), next + 1 + i])
-    next += count + 1
-
-    for (let i = 0; i < count; i++) {
-      const a = outline[i]
-      const b = outline[(i + 1) % count]
-      let nx = b.z - a.z
-      let nz = -(b.x - a.x)
-      const length = Math.sqrt(nx * nx + nz * nz)
-      if (length < 0.001) continue
-      nx /= length
-      nz /= length
-      if (nx * ((a.x + b.x) / 2 - cx) + nz * ((a.z + b.z) / 2 - cz) < 0) {
-        nx = -nx
-        nz = -nz
-      }
-      const tone = 0.4 + 0.3 * (0.5 + 0.5 * (nx * 0.6 + nz * 0.8))
-      const high = Math.min(1, tone + 0.24)
-      const low = tone - 0.14
-      builder.appendVerticesInterleaved([
-        a.x - cx, half, a.z - cz, nx, 0, nz, high, 0.5,
-        b.x - cx, half, b.z - cz, nx, 0, nz, high, 0.5,
-        (b.x - cx) * under, -half, (b.z - cz) * under, nx, 0, nz, low, 0.5,
-        (a.x - cx) * under, -half, (a.z - cz) * under, nx, 0, nz, low, 0.5
+    try {
+      const builder = new MeshBuilder([
+        { name: "position", components: 3 },
+        { name: "normal", components: 3 },
+        { name: "texture0", components: 2 },
+        { name: "texture1", components: 2 }
       ])
-      builder.appendIndices([next, next + 1, next + 2, next, next + 2, next + 3])
-      next += 4
+      builder.topology = MeshTopology.Triangles
+      builder.indexType = MeshIndexType.UInt16
+
+      // Every vertex: which slab it is part of and where it is in that slab.
+      const slabOf: number[] = []
+      const local: number[] = []
+      const half = BREAK_THICKNESS / 2
+      const add = (slab: number, x: number, y: number, z: number, nx: number, ny: number, nz: number, shade: number): number => {
+        const column = slabOf.length
+        slabOf.push(slab)
+        local.push(x, y, z)
+        const m = BREAK_MOTION[slab] // its first frame: in the unbroken floor
+        const p = this.turned(m[3], m[4], m[5], m[6], x, y, z)
+        const px = (m[0] + p[0]) * S
+        const py = (m[1] + p[1]) * S
+        const pz = (m[2] + p[2]) * S
+        builder.appendVerticesInterleaved([px, py, pz, nx, ny, nz, 0.5, 0.5, column, shade])
+        if (shade > 1.5) this.breakTops.push({ index: column, column: column, x: px, y: py, z: pz })
+        return column
+      }
+      for (let i = 0; i < BREAK_SLABS.length; i++) {
+        const top = BREAK_SLABS[i].top
+        const count = top.length / 2
+        // Top
+        const t0 = slabOf.length
+        for (let k = 0; k < count; k++) add(i, top[k * 2], half, top[k * 2 + 1], 0, 1, 0, 2)
+        for (let k = 1; k + 1 < count; k++) builder.appendIndices([t0, t0 + k, t0 + k + 1])
+        // Underside
+        const b0 = slabOf.length
+        for (let k = 0; k < count; k++) add(i, top[k * 2] * UNDER, -half, top[k * 2 + 1] * UNDER, 0, -1, 0, 0.2)
+        for (let k = 1; k + 1 < count; k++) builder.appendIndices([b0, b0 + k + 1, b0 + k])
+        // Sides: each its own tone, lighter along its top edge, so the slab
+        // reads as thick and solid.
+        for (let k = 0; k < count; k++) {
+          const n = (k + 1) % count
+          const ax = top[k * 2]
+          const az = top[k * 2 + 1]
+          const bx = top[n * 2]
+          const bz = top[n * 2 + 1]
+          let nx = bz - az
+          let nz = -(bx - ax)
+          const length = Math.sqrt(nx * nx + nz * nz)
+          if (length < 0.001) continue
+          nx /= length
+          nz /= length
+          if (nx * (ax + bx) + nz * (az + bz) < 0) {
+            nx = -nx
+            nz = -nz
+          }
+          const tone = 0.34 + 0.26 * (0.5 + 0.5 * (nx * 0.6 + nz * 0.8))
+          const s0 = add(i, ax, half, az, nx, 0, nz, tone + 0.14)
+          add(i, bx, half, bz, nx, 0, nz, tone + 0.14)
+          add(i, bx * UNDER, -half, bz * UNDER, nx, 0, nz, tone - 0.12)
+          add(i, ax * UNDER, -half, az * UNDER, nx, 0, nz, tone - 0.12)
+          builder.appendIndices([s0, s0 + 1, s0 + 2, s0, s0 + 2, s0 + 3])
+        }
+      }
+
+      // Where every vertex is on every frame, and the box that holds it all.
+      const moving = slabOf.length
+      const columns = moving + 2
+      const where = new Float32Array(moving * BREAK_FRAMES * 3)
+      const low = [Infinity, Infinity, Infinity]
+      const high = [-Infinity, -Infinity, -Infinity]
+      for (let c = 0; c < moving; c++) {
+        const m = BREAK_MOTION[slabOf[c]]
+        for (let f = 0; f < BREAK_FRAMES; f++) {
+          const o = f * 7
+          const p = this.turned(m[o + 3], m[o + 4], m[o + 5], m[o + 6], local[c * 3], local[c * 3 + 1], local[c * 3 + 2])
+          for (let axis = 0; axis < 3; axis++) {
+            const value = (m[o + axis] + p[axis]) * S
+            where[(c * BREAK_FRAMES + f) * 3 + axis] = value
+            if (value < low[axis]) low[axis] = value
+            if (value > high[axis]) high[axis] = value
+          }
+        }
+      }
+      for (let axis = 0; axis < 3; axis++) {
+        low[axis] -= 1
+        high[axis] += 1
+      }
+      // One sliver of a triangle from corner to corner of that box. It is
+      // too thin to be seen. It makes the mesh as big as the whole break, so
+      // the slabs are not dropped from view when only the floor they started
+      // in is out of sight.
+      builder.appendVerticesInterleaved([low[0], low[1], low[2], 0, 1, 0, 0.5, 0.5, moving, 0])
+      builder.appendVerticesInterleaved([high[0], high[1], high[2], 0, 1, 0, 0.5, 0.5, moving + 1, 0])
+      builder.appendIndices([moving, moving + 1, moving + 1])
+      builder.updateMesh()
+
+      // The position texture. Sixteen bits for each of x, y and z, as two
+      // bytes: frame f's row holds x's two and y's high one, row
+      // BREAK_FRAMES + f holds y's low one and z's two.
+      const rows = BREAK_FRAMES * 2
+      const data = new Uint8Array(columns * rows * 4)
+      const put = (column: number, f: number, x: number, y: number, z: number) => {
+        const a = (f * columns + column) * 4
+        const b = ((BREAK_FRAMES + f) * columns + column) * 4
+        data[a] = x >> 8
+        data[a + 1] = x & 255
+        data[a + 2] = y >> 8
+        data[a + 3] = 255
+        data[b] = y & 255
+        data[b + 1] = z >> 8
+        data[b + 2] = z & 255
+        data[b + 3] = 255
+      }
+      const packed = (value: number, axis: number): number => {
+        return Math.round(Math.min(Math.max((value - low[axis]) / (high[axis] - low[axis]), 0), 1) * 65535)
+      }
+      for (let f = 0; f < BREAK_FRAMES; f++) {
+        for (let c = 0; c < moving; c++) {
+          const o = (c * BREAK_FRAMES + f) * 3
+          put(c, f, packed(where[o], 0), packed(where[o + 1], 1), packed(where[o + 2], 2))
+        }
+        put(moving, f, 0, 0, 0)
+        put(moving + 1, f, 65535, 65535, 65535)
+      }
+      const positions = ProceduralTextureProvider.createWithFormat(columns, rows, TextureFormat.RGBA8Unorm)
+      ;(positions.control as ProceduralTextureProvider).setPixels(0, 0, columns, rows, data)
+
+      this.breakMaterial = source.clone()
+      const pass = this.breakMaterial.mainPass as any
+      pass.positionMap = positions
+      pass.frame = 0
+      pass.frameCount = BREAK_FRAMES
+      pass.columnCount = columns
+      pass.boundsMin = new vec3(low[0], low[1], low[2])
+      pass.boundsSize = new vec3(high[0] - low[0], high[1] - low[1], high[2] - low[2])
+      pass.baseTex = plain
+      pass.picture = 0
+      pass.twoSided = true
+      this.tint(0)
+      this.breakBuilder = builder
+      this.visual(this.chunksObject, builder.getMesh(), this.breakMaterial, -1)
+      this.log("vertex animation texture: " + moving + " vertices, " + BREAK_FRAMES + " frames, " + columns + "x" + rows + " px")
+      return true
+    } catch (e) {
+      print("FloorCrack: ERROR building the baked break: " + e)
+      return false
     }
-    builder.updateMesh()
-    return builder.getMesh()
+  }
+
+  // A point turned by a rotation given as x, y, z, w.
+  private turned(qx: number, qy: number, qz: number, qw: number, x: number, y: number, z: number): number[] {
+    const tx = 2 * (qy * z - qz * y)
+    const ty = 2 * (qz * x - qx * z)
+    const tz = 2 * (qx * y - qy * x)
+    return [x + qw * tx + (qy * tz - qz * ty), y + qw * ty + (qz * tx - qx * tz), z + qw * tz + (qx * ty - qy * tx)]
   }
 
   // The inside of the hole's edge: the thickness of the floor, light at the
