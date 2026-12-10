@@ -30,6 +30,8 @@ export class CaptureSounds extends BaseScriptComponent {
   @input @allowUndefined cardCatch: AudioTrackAsset
   @input @allowUndefined memoryOpen: AudioTrackAsset
   @input @allowUndefined countdownTick: AudioTrackAsset
+  @input @allowUndefined memoryPull: AudioTrackAsset
+  @input @allowUndefined memoryLand: AudioTrackAsset
 
   private players: { [name: string]: AudioComponent } = {}
   private unsub: (() => void) | null = null
@@ -55,7 +57,9 @@ export class CaptureSounds extends BaseScriptComponent {
       ["card_drop", this.cardDrop],
       ["card_catch", this.cardCatch],
       ["memory_open", this.memoryOpen],
-      ["countdown_tick", this.countdownTick]
+      ["countdown_tick", this.countdownTick],
+      ["memory_pull", this.memoryPull],
+      ["memory_land", this.memoryLand]
     ]
     for (const [name, track] of tracks) {
       if (!track) continue

@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/57a3907e-9b83-4677-9f02-68417afdfcbf>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 049336f2-ca80-42cb-a13f-fb36bff3589b
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 049336f2-ca80-42cb-a13f-fb36bff3589b
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> fc460c8f-f7a8-4062-b2d2-1c76b729588f
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/fc460c8f-f7a8-4062-b2d2-1c76b729588f>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: c9200526-3f1c-4986-9be3-00f2ed5a7219
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    baseMaterial: false
+    cloudRadius: false
+    columns: false
+    floorRadius: false
+    maskTexture: false
+    particleSize: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - baseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      maskTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      columns: !<float> 22.000000
+      particleSize: 1.300000
+      cloudRadius: !<float> 6.000000
+      floorRadius: !<float> 30.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material baseMaterial {"hint":"Unlit material to copy (MagritteBird.mat); the photo becomes its base texture"}'
+    - "// @input Asset.Texture maskTexture {\"hint\":\"Plain white texture (WhiteMask): replaces the material's dove-shape mask\"}"
+    - "// @input float columns = 22 {\"hint\":\"Particles across the photo (rows follow the photo's shape)\", \"widget\":\"slider\", \"min\":8, \"max\":30, \"step\":1}"
+    - '// @input float particleSize = 1.3 {"hint":"Size of one particle, cm"}'
+    - '// @input float cloudRadius = 6 {"hint":"Radius of the swirling cloud around the pinch, cm"}'
+    - '// @input float floorRadius = 30 {"hint":"Radius of the patch the particles cover on the floor, cm"}'
