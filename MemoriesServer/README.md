@@ -11,7 +11,7 @@ Area D turns a photo into a Gaussian splat (a 3D scene made of soft coloured blo
 | `Assets/Memories/Memories.prefab` | The Memories area, slot 3 (D) of the test menu. Child `MemorySplat` has a Gaussian Splatting component; for now it shows the test splat, about 1.1 m to the wearer's left. Scripts will replace it at runtime. | Area D only |
 | `Assets/Memories/Scripts/` | Lens scripts for sending, receiving and showing memories | Area D only |
 | `Assets/Memories/Splats/` | Imported `.ply` splats, including the fallback memory (stored in Git LFS) | Area D only |
-| `MemoriesServer/` | The laptop server that runs the photo-to-splat model. Outside `Assets/`, so Lens Studio ignores it. | Area D only |
+| `MemoriesServer/` | The laptop server that turns a photo into a memory (`server.py`, `splat_pack.py`, `run_server.ps1`, `test_client.py`). Outside `Assets/`, so Lens Studio ignores it. | Area D only |
 
 The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`) spawns a fresh one when D or All together is picked.
 
@@ -46,9 +46,33 @@ Up close, a memory fills the view with many layers of see-through splats, and th
 1. Area C hands over the photo the dove took.
 2. The Lens uploads it over https (`InternetModule.fetch`; plain http forces Experimental mode).
 3. A Cloudflare tunnel forwards it to the server on the laptop.
-4. The server runs Apple ML Sharp (`sharp predict`), then thins the result to 50,000 splats with `sharp_to_specs.py --count 50000 --lens-axes` (2.8 MB, inside the 3 MB budget).
-5. The Lens receives the splats, builds an asset with `GaussianSplattingAsset.createFromBuffers`, and puts it on `MemorySplat`.
+4. The server runs Apple ML Sharp, thins the result to 50,000 splats and packs them into MSP1, about 830 KB.
+5. The Lens downloads the memory, decodes it into the four buffers of `GaussianSplattingAsset.createFromBuffers`, and puts the asset on `MemorySplat`.
 6. If anything fails or takes too long, the Lens shows the prepared fallback memory instead.
+
+## The memories server
+
+`server.py` runs on the laptop with ML Sharp loaded on the graphics card; `splat_pack.py` thins and packs the splats (same thinning as `sharp_to_specs.py`); `test_client.py` sends a photo and checks the memory that comes back.
+
+**Start it** from this folder: `.\run_server.ps1`. The server opens in its own window (about a minute to load), then the Cloudflare tunnel prints an address like `https://some-words.trycloudflare.com`. That address changes every time the tunnel restarts. Close Lens Studio during the demo if you can: sharing the graphics card makes each photo slower.
+
+**Access key.** Every request except `/health` needs the header `X-Memory-Key`. The key is created on first start in `MemoriesServer/local/server-key.txt` (git ignores `local/`) or taken from the environment variable `MEMORY_SERVER_KEY`. It travels inside the Lens, so treat it as a door lock against strangers, not as a real secret; never put it in git, a URL or a chat. To change it, delete the file and restart.
+
+| Request | Answer |
+| --- | --- |
+| `POST /memories` with a JPEG or PNG body (or JSON `{"image": "<base64>"}`), optional `?fov_deg=` | `202 {"id", "status", "position", "eta_seconds"}` |
+| `GET /memories/<id>` | `{"id", "status": "queued" \| "working" \| "done" \| "failed", ...}` |
+| `GET /memories/<id>/splat` | the memory in MSP1 (`application/octet-stream`) |
+| `GET /health` | `{"ok", "ready", "queue"}`, no key needed |
+| `GET /stats` | photos received, converted and failed, per day, with the average time |
+
+Send the photo's horizontal field of view (`fov_deg`) from the glasses: a JPEG made in the Lens has no camera information, and without it ML Sharp guesses 30 mm and makes the memory several times too small.
+
+**MSP1 format** (full layout in `splat_pack.py`): a 48-byte header (magic, count, position bounds, log-scale bounds), then per splat 17 bytes: positions as uint16, scales as log-quantised uint8, rotations as int8 quaternions, colour and opacity as uint8. Packing the cherry memory and unpacking it again moved positions at most 0.02 cm, sizes 0.9%, rotations under 1° and colours 0.2%.
+
+**Measured on 10 December** (RTX 4070 laptop, Lens Studio open): first photo after start-up 25.6 s on the server, later photos about 36 s; through the tunnel from upload to downloaded memory 35 s. The server works on one photo at a time and accepts up to 6 waiting; more get "busy, try again in a minute".
+
+**Privacy and counting.** The photo and the 66 MB raw splats are deleted as soon as the memory is made; finished memories after an hour. `local/stats.jsonl` counts every photo received, converted and failed (no images, no personal data); read it at `GET /stats`.
 
 ## Tools already on this laptop
 

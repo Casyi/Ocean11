@@ -61,3 +61,6 @@ desktop.ini
 node_modules/
 # Local secrets: the Snap token for Remote Service Gateway (see Assets/Memories/Scripts/LocalSnapToken.ts)
 Assets/Local/
+# Memories server: access key, photos in progress, usage log
+MemoriesServer/local/
+__pycache__/
