@@ -32,8 +32,10 @@
     audio: false
     cameraObject: false
     debugColliders: false
+    eggHint: false
     eggLabelHeightCm: false
     eggRowBehindSpotCm: false
+    eggTitle: false
     hatch: false
     hatchedHint: false
     hatchedTextTemplate: false
@@ -47,9 +49,14 @@
     picker: false
     placer: false
     repositionEggsOnRestart: false
+    skyHint: false
+    skyHole: false
+    skyTitle: false
     surfaceHint: false
     surfaceTitle: false
     ui: false
+    walkHint: false
+    walkTitle: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -65,6 +72,7 @@
       hatch: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       audio: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       ui: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      skyHole: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 14.000000
@@ -80,6 +88,12 @@
       onHandTitle: "It's on your hand!"
       onHandHint: Turn your hand over and it hops back down
       palmUpHint: "Turn your palm up, so it can climb on"
+      walkTitle: Something is cracking
+      walkHint: Walk up to the crack.
+      skyTitle: Look into the sky
+      skyHint: Something is coming.
+      eggTitle: An egg!
+      eggHint: Pinch the egg.
   ScriptTypes:
     -
       {}
@@ -90,6 +104,7 @@
     - // @input AssignableType_3 hatch
     - // @input AssignableType_4 audio
     - // @input AssignableType_5 ui
+    - '// @input AssignableType_6 skyHole {"hint":"Walk-up intro: crack, sky hole and the adult dove bringing one egg. Leave empty for the three-egg row."}'
     - '// @input SceneObject cameraObject {"hint":"Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime."}'
     - '// @input bool repositionEggsOnRestart = true {"hint":"Unused: the egg row now always stands on the chosen table"}'
     - '// @input float eggRowBehindSpotCm = 14 {"hint":"How far (cm) behind the chosen spot the egg row stands, as seen from the user"}'
@@ -105,3 +120,9 @@
     - "// @input string onHandTitle = \"It's on your hand!\""
     - '// @input string onHandHint = "Turn your hand over to let it down."'
     - '// @input string palmUpHint = "Turn your palm up." {"hint":"Shown when the user touches the dove with the palm facing down"}'
+    - '// @input string walkTitle = "Something is cracking"'
+    - '// @input string walkHint = "Walk up to the crack."'
+    - '// @input string skyTitle = "Something is coming"'
+    - '// @input string skyHint = "Look up!"'
+    - '// @input string eggTitle = "An egg!"'
+    - '// @input string eggHint = "Pinch the egg."'

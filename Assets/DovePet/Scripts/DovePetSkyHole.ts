@@ -1,15 +1,16 @@
 // DovePetSkyHole.ts
 // Steps 2-4 of the walk-up: a crack and a spotlight on the floor at the hatch spot; when the
 // wearer walks up, the crack opens onto a bright Magritte sky beneath the floor; an adult dove
-// flies through that sky, upside down, and the egg "falls" up through the hole onto the floor.
+// rises out of the hole carrying the egg, flies up over the wearer, drops the egg from above
+// their head onto the floor at the rim, and flies away over them.
 //
 // Owns: every crack / spotlight / hole / sky / adult-bird visual, all created under this
 //   object at runtime (prefab-safe, cleared by reset() and destroyed with the area).
 // API (DovePetMain drives it):
 //   begin(spot, rotation, viewer)  crack + spotlight; opens by itself when the viewer is within
 //                                   openRadiusCm (horizontally) of the spot
-//   deliver(egg, restPos)           the adult bird crosses the sky and the egg rises out of the
-//                                   hole to restPos (world, cm)
+//   deliver(egg, restPos)           the adult bird carries the egg up out of the hole and drops it
+//                                   from above the wearer onto restPos (world, cm)
 //   reset(), isOpen(), isBusy()
 //   events: onOpened, onEggDelivered
 // Must NOT: pick eggs, hatch, touch UI or audio.
@@ -19,8 +20,13 @@ import { sphere } from "./DovePetHatchEffects"
 
 const CRACK_GROW_SEC = 1.4
 const OPEN_SEC = 1.6
-const BIRD_CROSS_SEC = 3.2
-const EGG_RISE_SEC = 1.6
+// Bird: rise out of the hole, glide to above the wearer, then fly off over them.
+const BIRD_RISE_SEC = 1.3
+const BIRD_GLIDE_SEC = 2.0
+const BIRD_EXIT_SEC = 1.8
+// Egg fall: a floatier gravity than real (cm/s^2) so the drop reads, plus a small bounce.
+const EGG_GRAVITY = 620
+const EGG_BOUNCE_SEC = 0.35
 const SKY_DEPTH_CM = 40
 
 const enum Phase {
@@ -84,9 +90,16 @@ export class DovePetSkyHole extends BaseScriptComponent {
   private eggRest: vec3 = vec3.zero()
   private eggBaseScale: vec3 = vec3.one()
   private birdBaseScale: vec3 = vec3.one()
-  private birdFrom: vec3 = vec3.zero()
-  private birdTo: vec3 = vec3.zero()
-  private eggLaunched = false
+  // Flight path: start in the sky, above the hole, the drop point, gone over the wearer.
+  private birdPath: vec3[] = []
+  private birdActive = false
+  private birdStart = 0
+  private birdPrevPos: vec3 = vec3.zero()
+  private eggDropped = false
+  private eggDropTime = 0
+  private eggDropY = 0
+  private eggLanded = false
+  private eggLandTime = 0
 
   onAwake(): void {
     if (this.adultBird && !isNull(this.adultBird)) {
@@ -127,25 +140,43 @@ export class DovePetSkyHole extends BaseScriptComponent {
     }
   }
 
-  /** The adult bird crosses the sky under the floor and the egg rises out of the hole to restPos. */
+  /** The adult bird carries the egg up out of the hole and drops it from above the wearer onto restPos. */
   deliver(egg: SceneObject, restPos: vec3): void {
     if (this.phase < Phase.Open) return
     this.egg = egg
     this.eggRest = restPos
     this.eggBaseScale = egg.getTransform().getLocalScale()
-    this.eggLaunched = false
-    // Hide the egg deep in the sky until the bird lets it go.
-    egg.getTransform().setWorldPosition(this.spot.add(new vec3(0, -SKY_DEPTH_CM + 6, 0)))
-    egg.enabled = false
+    this.eggDropped = false
+    this.eggLanded = false
 
-    // The bird crosses the sky from one side to the other, under the hole, seen through it.
-    const right = this.rotation.multiplyVec3(vec3.right())
-    const depth = new vec3(0, -SKY_DEPTH_CM * 0.65, 0)
-    this.birdFrom = this.spot.add(depth).add(right.uniformScale(-this.holeRadiusCm * 0.75))
-    this.birdTo = this.spot.add(depth).add(right.uniformScale(this.holeRadiusCm * 0.75))
-    if (this.adultBird && !isNull(this.adultBird)) {
-      this.adultBird.enabled = true
+    // Towards the wearer along the floor (falls back to the spot's own front).
+    let toViewer = this.rotation.multiplyVec3(vec3.forward())
+    let headY = this.spot.y + 160
+    if (this.viewer !== null && !isNull(this.viewer)) {
+      const v = this.viewer.getWorldPosition()
+      const flat = new vec3(v.x - this.spot.x, 0, v.z - this.spot.z)
+      if (flat.length > 1) toViewer = flat.normalize()
+      headY = v.y
     }
+    toViewer = new vec3(toViewer.x, 0, toViewer.z).normalize()
+    const side = vec3.up().cross(toViewer).normalize()
+    const dropHeight = Math.max(restPos.y + 70, headY + 35)
+    this.birdPath = [
+      this.spot.add(new vec3(0, -SKY_DEPTH_CM * 0.7, 0)),
+      // Out of the hole and up, drifting a little to one side so the arc reads.
+      this.spot.add(new vec3(0, 95, 0)).add(side.uniformScale(30)),
+      new vec3(restPos.x, dropHeight, restPos.z),
+      // Over the wearer's head and away behind them.
+      new vec3(restPos.x, dropHeight + 90, restPos.z).add(toViewer.uniformScale(320)).add(side.uniformScale(-60))
+    ]
+    egg.enabled = true
+    this.birdActive = this.adultBird !== undefined && this.adultBird !== null && !isNull(this.adultBird)
+    if (this.birdActive) {
+      this.adultBird.enabled = true
+      this.adultBird.getTransform().setLocalScale(this.birdBaseScale)
+    }
+    this.birdStart = getTime()
+    this.birdPrevPos = this.birdPath[0]
     this.phase = Phase.Delivering
     this.phaseStart = getTime()
   }
@@ -154,6 +185,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
   reset(): void {
     this.phase = Phase.Hidden
     this.egg = null
+    this.birdActive = false
     if (this.root !== null) this.setAllEnabled(false)
     if (this.adultBird && !isNull(this.adultBird)) this.adultBird.enabled = false
   }
@@ -206,61 +238,104 @@ export class DovePetSkyHole extends BaseScriptComponent {
         break
       }
       case Phase.Delivering:
-        this.updateDelivery(t)
+        this.updateEgg(now)
         break
     }
+    // The bird keeps flying off after the egg has landed.
+    if (this.birdActive) this.updateBird(now - this.birdStart)
     this.driftClouds(now)
   }
 
-  private updateDelivery(t: number): void {
-    // Bird: crosses the sky upside down (the sky is below), flapping.
-    const u = Math.min(1, t / BIRD_CROSS_SEC)
-    if (this.adultBird && !isNull(this.adultBird)) {
-      const bt = this.adultBird.getTransform()
-      const pos = vec3.lerp(this.birdFrom, this.birdTo, u).add(new vec3(0, 4 * Math.sin(u * Math.PI * 3), 0))
-      const dir = this.birdTo.sub(this.birdFrom).normalize()
-      const yaw = Math.atan2(dir.x, dir.z)
-      const flap = Math.sin(t * 14)
-      const rot = quat
-        .angleAxis(yaw, vec3.up())
-        .multiply(quat.angleAxis(Math.PI, vec3.forward())) // belly up toward the hole
-        .multiply(quat.angleAxis(0.15 * flap, vec3.right()))
-      bt.setWorldPosition(pos)
-      bt.setWorldRotation(rot)
-      const b = this.birdBaseScale
-      bt.setLocalScale(new vec3(b.x * (1 + 0.12 * flap), b.y * (1 - 0.05 * flap), b.z))
-      if (u >= 1) this.adultBird.enabled = false
+  private birdPosition(t: number): vec3 {
+    const p = this.birdPath
+    if (t < BIRD_RISE_SEC) {
+      // Shoots up out of the hole, easing out.
+      const u = t / BIRD_RISE_SEC
+      return vec3.lerp(p[0], p[1], 1 - Math.pow(1 - u, 2.2))
     }
+    t -= BIRD_RISE_SEC
+    if (t < BIRD_GLIDE_SEC) {
+      // Glides over in a gentle arc to above the wearer.
+      const u = t / BIRD_GLIDE_SEC
+      const e = u * u * (3 - 2 * u)
+      const lift = new vec3(0, 25 * Math.sin(e * Math.PI), 0)
+      return vec3.lerp(p[1], p[2], e).add(lift)
+    }
+    t -= BIRD_GLIDE_SEC
+    // Flies off over the wearer, speeding up.
+    const u = Math.min(1, t / BIRD_EXIT_SEC)
+    return vec3.lerp(p[2], p[3], u * u)
+  }
 
-    // Egg: let go as the bird passes under the hole, then "falls" up through it.
-    const dropAt = BIRD_CROSS_SEC * 0.5
+  private updateBird(t: number): void {
+    if (!this.adultBird || isNull(this.adultBird)) {
+      this.birdActive = false
+      return
+    }
+    const bt = this.adultBird.getTransform()
+    const flapRate = t < BIRD_RISE_SEC ? 18 : 11
+    const flap = Math.sin(t * flapRate)
+    const pos = this.birdPosition(t).add(new vec3(0, 2.5 * flap, 0))
+    const vel = pos.sub(this.birdPrevPos)
+    this.birdPrevPos = pos
+    bt.setWorldPosition(pos)
+    if (vel.length > 0.05) {
+      // Face where it flies: yaw from the horizontal motion, nose up or down with the climb.
+      const flat = Math.sqrt(vel.x * vel.x + vel.z * vel.z)
+      const yaw = flat > 0.01 ? Math.atan2(vel.x, vel.z) : 0
+      const pitch = Math.max(-0.6, Math.min(1.0, Math.atan2(vel.y, Math.max(flat, 0.001))))
+      bt.setWorldRotation(
+        quat.angleAxis(yaw, vec3.up()).multiply(quat.angleAxis(-pitch, vec3.right())).multiply(quat.angleAxis(0.12 * flap, vec3.forward()))
+      )
+    }
+    const b = this.birdBaseScale
+    bt.setLocalScale(new vec3(b.x * (1 + 0.1 * flap), b.y * (1 - 0.04 * flap), b.z))
+    if (t >= BIRD_RISE_SEC + BIRD_GLIDE_SEC + BIRD_EXIT_SEC) {
+      this.birdActive = false
+      this.adultBird.enabled = false
+    }
+  }
+
+  private updateEgg(now: number): void {
     if (this.egg === null || isNull(this.egg)) return
     const et = this.egg.getTransform()
-    if (t < dropAt) return
-    if (!this.eggLaunched) {
-      this.eggLaunched = true
-      this.egg.enabled = true
+    const t = now - this.birdStart
+    const dropAt = BIRD_RISE_SEC + BIRD_GLIDE_SEC
+    if (!this.eggDropped) {
+      // Carried under the bird, swinging a little.
+      const carry = this.birdActive ? this.adultBird.getTransform().getWorldPosition() : this.birdPosition(t)
+      et.setWorldPosition(carry.add(new vec3(0, -11, 0)))
+      et.setLocalRotation(quat.angleAxis(0.15 * Math.sin(t * 5), vec3.forward()))
+      et.setLocalScale(this.eggBaseScale)
+      if (t >= dropAt) {
+        this.eggDropped = true
+        this.eggDropTime = now
+        this.eggDropY = et.getWorldPosition().y
+      }
+      return
     }
-    const v = Math.min(1, (t - dropAt) / EGG_RISE_SEC)
-    const start = this.spot.add(new vec3(0, -SKY_DEPTH_CM * 0.55, 0))
-    // Accelerate up, overshoot above the floor, settle onto the rest spot.
-    let y: number
-    if (v < 0.7) {
-      const w = v / 0.7
-      y = start.y + (this.eggRest.y + 14 - start.y) * (w * w)
-    } else {
-      const w = (v - 0.7) / 0.3
-      y = this.eggRest.y + 14 * (1 - w) * (1 - w) + 2.5 * Math.sin(w * Math.PI) * (1 - w)
+    if (!this.eggLanded) {
+      // Falls straight down onto its rest spot, tumbling a little.
+      const ft = now - this.eggDropTime
+      const y = this.eggDropY - 0.5 * EGG_GRAVITY * ft * ft
+      if (y > this.eggRest.y) {
+        et.setWorldPosition(new vec3(this.eggRest.x, y, this.eggRest.z))
+        et.setLocalRotation(quat.angleAxis(ft * 2.5, vec3.right()))
+        return
+      }
+      this.eggLanded = true
+      this.eggLandTime = now
     }
-    const xz = vec3.lerp(start, this.eggRest, Math.min(1, v * 1.4))
-    et.setWorldPosition(new vec3(xz.x, y, xz.z))
-    et.setLocalRotation(quat.angleAxis((1 - v) * 6, vec3.up()))
-    const squash = v > 0.95 ? 1 - 0.12 * Math.sin(((v - 0.95) / 0.05) * Math.PI) : 1
-    et.setLocalScale(new vec3(this.eggBaseScale.x / squash, this.eggBaseScale.y * squash, this.eggBaseScale.z / squash))
-    if (v >= 1 && (u >= 1 || !this.adultBird)) {
+    // Small bounce and squash, then rest.
+    const v = Math.min(1, (now - this.eggLandTime) / EGG_BOUNCE_SEC)
+    const hop = 5 * Math.sin(v * Math.PI) * (1 - v)
+    et.setWorldPosition(this.eggRest.add(new vec3(0, hop, 0)))
+    et.setLocalRotation(quat.quatIdentity())
+    const squash = v < 0.3 ? 1 - 0.18 * Math.sin((v / 0.3) * Math.PI) : 1
+    et.setLocalScale(new vec3(this.eggBaseScale.x / Math.sqrt(squash), this.eggBaseScale.y * squash, this.eggBaseScale.z / Math.sqrt(squash)))
+    if (v >= 1) {
       et.setWorldPosition(this.eggRest)
       et.setLocalScale(this.eggBaseScale)
-      et.setLocalRotation(quat.quatIdentity())
       this.phase = Phase.Delivered
       this.onEggDeliveredEvent.invoke()
     }

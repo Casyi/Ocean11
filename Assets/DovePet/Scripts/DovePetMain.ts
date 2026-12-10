@@ -82,8 +82,8 @@ export class DovePetMain extends BaseScriptComponent {
   palmUpHint: string = "Turn your palm up."
   @input walkTitle: string = "Something is cracking"
   @input walkHint: string = "Walk up to the crack."
-  @input skyTitle: string = "Look into the sky"
-  @input skyHint: string = "Something is coming."
+  @input skyTitle: string = "Something is coming"
+  @input skyHint: string = "Look up!"
   @input eggTitle: string = "An egg!"
   @input eggHint: string = "Pinch the egg."
 
