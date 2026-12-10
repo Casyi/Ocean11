@@ -1007,6 +1007,28 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/29951a69-9adf-4cad-af04-f95ee84a3658>
+  PrefabRemaps:
+    []
+  Name: HandMenu
+  Enabled: true
+  ScriptAsset: !<reference> 41c4b022-4102-43c5-8e20-bd4a18ec77ee
+  ScriptInputsDefault:
+    label: true
+    buttonSizeCm: true
+    offset: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      buttonTemplate: !<reference.SceneObject> b655af19-d839-48aa-84a9-488700fb15e2
+      labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
+      label: Photo
+      buttonSizeCm: !<float> 5.000000
+      offset: !<Vec3> {x: 10.000000, y: 6.000000, z: 2.000000}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/2a9cbb22-65a9-4226-a8de-a5075565391e>
   PrefabRemaps:
     []
@@ -1802,7 +1824,6 @@
   ScriptAsset: !<reference> b4f0dc2d-bbb7-4e9e-ae2c-94a7ce344671
   ScriptInputsDefault:
     cameraObject: true
-    showButton: true
     showHints: true
     stealFrom: true
     flyOffSpeed: true
@@ -1826,7 +1847,7 @@
       trail: !<MappingBased.AssignableType_1> f54fdfa8-c48b-41b2-a30b-912ba3da7bee
       photoCapture: !<MappingBased.AssignableType_2> 0a267e77-f2ef-4fcf-969f-d6fd8befb4b3
       gestureDetector: !<MappingBased.AssignableType_3> fe97783c-c050-4879-a743-fa86e0b1860b
-      showButton: true
+      showButton: false
       demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
       hintText: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
       showHints: true
@@ -2205,6 +2226,7 @@
     - !<own> d4b86997-a55b-480c-ac56-82d1fb1fb699
     - !<own> f1a4dbe5-1be1-4f2c-9192-116ea3d3d797
     - !<own> 6421310e-0c16-4a12-849a-006eff40d808
+    - !<own> 29951a69-9adf-4cad-af04-f95ee84a3658
 - !<ScriptComponent/6d8290d8-36b4-4cae-9771-313636cbb640>
   PrefabRemaps:
     []
@@ -5094,14 +5116,13 @@
   Enabled: true
   ScriptAsset: !<reference> 7b203335-5725-4f3e-a7dd-50c98de0d00c
   ScriptInputsDefault:
-    mode: true
     holdSeconds: true
     cooldownSeconds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      mode: any
+      mode: none
       holdSeconds: 0.800000
       cooldownSeconds: !<float> 2.000000
   ScriptTypes:

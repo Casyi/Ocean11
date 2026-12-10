@@ -25,7 +25,14 @@ const LEAVE_SEC = 3.5
 const GROW_SEC = 0.8
 const FOLD_SEC = 0.8
 // Act 5: the place is a spot of light on the floor this far ahead; reach it and take a picture.
-const PLACE_AHEAD_CM = 300
+// The light goes on open floor: rays look for walls ahead and to the sides (Specs world mesh),
+// and the light lands where there is most room, 1 to 2 m away and 60 cm before any wall.
+const PLACE_MAX_CM = 200
+const PLACE_MIN_CM = 100
+const WALL_GAP_CM = 60
+const PROBE_CM = 280
+const PROBE_DEG = [0, -25, 25, -50, 50]
+const PROBE_EVERY_SEC = 0.5
 const PLACE_REACHED_CM = 70
 const BEAM_HEIGHT_CM = 140
 
@@ -117,6 +124,13 @@ export class PlaceCourier extends BaseScriptComponent {
   private audio: AudioComponent | null = null
   private marker: SceneObject | null = null
   private placeSpot = vec3.zero()
+  private hitSession: HitTestSession | null = null
+  private hitTried = false
+  private free: number[] = PROBE_DEG.map(() => PROBE_CM)
+  private probeFwd = new vec3(0, 0, -1)
+  private probeEye = vec3.zero()
+  private lastProbe = -10
+  private walkHint = ""
   private visits = 0
   private deliveries = 0
   private placeShown = false
@@ -157,6 +171,7 @@ export class PlaceCourier extends BaseScriptComponent {
     else if (this.stage === Stage.Hovering) this.updateHovering(head, now)
     else if (this.stage === Stage.Viewing) this.updateViewing(head, now)
     else this.updateKept(head, now)
+    if (this.stage === Stage.Kept && now - this.lastProbe > PROBE_EVERY_SEC) this.probe(head, now)
     if (this.stage === Stage.Kept && now - this.stageStart > FOLD_SEC + 1.5) this.showPlace(head, now)
     else if (this.stage === Stage.Walking) this.updateWalking(head, now)
     if (this.marker && this.marker.enabled) this.pulseMarker(now)
@@ -274,10 +289,56 @@ export class PlaceCourier extends BaseScriptComponent {
 
   // ---- Act 5: go to the place, take a picture there, the chick grows ----
 
+  /** Rays ahead and to the sides at chest height: how far is free before a wall (cm). */
+  private probe(head: Transform, now: number) {
+    this.lastProbe = now
+    this.probeFwd = this.flatForward(head)
+    this.probeEye = head.getWorldPosition()
+    if (!this.hitTried) {
+      this.hitTried = true
+      try {
+        const wq = require("LensStudio:WorldQueryModule") as WorldQueryModule
+        const o = HitTestSessionOptions.create()
+        o.filter = false
+        this.hitSession = wq.createHitTestSessionWithOptions(o)
+        this.hitSession.start()
+      } catch (e) {
+        this.hitSession = null
+        this.log("no world mesh here (" + e + "), the light goes straight ahead")
+      }
+    }
+    const free = PROBE_DEG.map(() => PROBE_CM)
+    this.free = free
+    if (!this.hitSession) return
+    const start = this.probeEye.add(new vec3(0, -30, 0))
+    PROBE_DEG.forEach((deg, i) => {
+      const dir = quat.angleAxis((deg * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
+      try {
+        this.hitSession!.hitTest(start, start.add(dir.uniformScale(PROBE_CM)), (hit) => {
+          if (hit) free[i] = Math.min(free[i], hit.position.sub(start).length)
+        })
+      } catch (e) {}
+    })
+  }
+
   private showPlace(head: Transform, now: number) {
+    if (now - this.lastProbe > 2) this.probe(head, now)
+    // Most room wins; straight ahead is preferred a little.
+    let best = 0
+    let bestScore = -1e9
+    PROBE_DEG.forEach((deg, i) => {
+      const score = this.free[i] - Math.abs(deg) * 0.6
+      if (score > bestScore) {
+        bestScore = score
+        best = i
+      }
+    })
+    const dist = Math.max(PLACE_MIN_CM, Math.min(PLACE_MAX_CM, this.free[best] - WALL_GAP_CM))
+    const dir = quat.angleAxis((PROBE_DEG[best] * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
     const eye = head.getWorldPosition()
-    const f = this.flatForward(head)
-    this.placeSpot = Floor.below(eye.add(f.uniformScale(PLACE_AHEAD_CM)))
+    this.placeSpot = Floor.below(eye.add(dir.uniformScale(dist)))
+    this.walkHint = ""
+    this.log("free space " + this.free.map((d, i) => PROBE_DEG[i] + "deg:" + d.toFixed(0)).join(" ") + " -> " + PROBE_DEG[best] + "deg, " + dist.toFixed(0) + " cm")
     this.buildMarker()
     if (this.marker) {
       this.marker.getTransform().setWorldPosition(this.placeSpot)
@@ -291,6 +352,20 @@ export class PlaceCourier extends BaseScriptComponent {
 
   private updateWalking(head: Transform, now: number) {
     const eye = head.getWorldPosition()
+    // The prompt follows the wearer; when the light is out of view it says which way to turn.
+    let hint = "walk"
+    if (!Head.sees(this.placeSpot, 35)) {
+      const to = this.placeSpot.sub(eye)
+      const f = this.flatForward(head)
+      const side = f.cross(new vec3(to.x, 0, to.z)).y // > 0: to the left
+      hint = f.dot(new vec3(to.x, 0, to.z).normalize()) < -0.5 ? "behind" : side > 0 ? "left" : "right"
+    }
+    if (hint !== this.walkHint) {
+      this.walkHint = hint
+      if (hint === "walk") Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+      else if (hint === "behind") Prompts.show("Turn around", "The light is behind you.")
+      else Prompts.show("Look " + hint, "The light is to your " + hint + ".")
+    }
     const dx = eye.x - this.placeSpot.x
     const dz = eye.z - this.placeSpot.z
     if (Math.sqrt(dx * dx + dz * dz) > PLACE_REACHED_CM) return

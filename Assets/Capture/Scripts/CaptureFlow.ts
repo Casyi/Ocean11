@@ -494,7 +494,8 @@ export class CaptureFlow extends BaseScriptComponent {
     else if (mode === "any") g = "Frame it with both hands"
     if (g !== "" && this.showButton) return g + "\nor poke the blue button for " + what
     if (g !== "") return g + "\nto take " + what
-    return "Poke the blue button\nto take " + what
+    if (this.showButton) return "Poke the blue button\nto take " + what
+    return "Show your left palm and poke\nthe Photo button for " + what
   }
 
   private onGestureProgress(gesture: string, p: number): void {
