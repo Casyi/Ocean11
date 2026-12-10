@@ -20,6 +20,7 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 64e080a6-0533-4c82-ab34-00f4ecaf8fbd
+    - !<own> e5a584a2-1968-4b84-a438-26eac6369446
   Components:
     - !<own> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
     - !<own> 5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6
@@ -58,9 +59,6 @@
   ScriptInputsDefault:
     hatchForward: true
     hatchHeight: true
-    artForward: true
-    artLeft: true
-    artRadius: true
     eyeHeight: true
     hatchRadius: true
     showMarkers: true
@@ -73,9 +71,6 @@
       material: !<reference.Material> e985f12a-9a73-4212-842f-6f2c6c1bb422
       hatchForward: !<float> 60.000000
       hatchHeight: !<float> 75.000000
-      artForward: !<float> 200.000000
-      artLeft: !<float> 150.000000
-      artRadius: !<float> 100.000000
       eyeHeight: !<float> 160.000000
       hatchRadius: !<float> 20.000000
       showMarkers: true
@@ -130,6 +125,48 @@
       fadeSeconds: !<float> 20.000000
       printColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
       debug: true
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/e5a584a2-1968-4b84-a438-26eac6369446>
+  PrefabRemaps:
+    []
+  Name: StepCounter
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fffb1d3e-13ee-48a7-a803-ee0532f2b97c
+- !<ScriptComponent/fffb1d3e-13ee-48a7-a803-ee0532f2b97c>
+  PrefabRemaps:
+    []
+  Name: StepCounter
+  Enabled: true
+  ScriptAsset: !<reference> eaa0a63e-1833-429b-9479-8069a14316ca
+  ScriptInputsDefault:
+    distance: true
+    below: true
+    textSize: true
+    holdSeconds: true
+    fadeSeconds: true
+    textColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      trail: !<MappingBased.AssignableType_1> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
+      distance: !<float> 110.000000
+      below: !<float> 0.160000
+      textSize: !<float> 120.000000
+      holdSeconds: !<float> 3.000000
+      fadeSeconds: !<float> 0.800000
+      textColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
   ScriptTypes:
     "":
       {}

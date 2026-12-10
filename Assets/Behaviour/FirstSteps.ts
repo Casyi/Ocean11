@@ -7,8 +7,11 @@
 //  2. When the floor is locked, the HatchAnchor ring appears on it a few
 //     steps straight ahead and the prompt becomes "Walk to the circle".
 //     Footprints start here, so the walk is the first test of the trail.
-//  3. Inside the ring: onArrived listeners fire. The egg will spawn here
-//     (not part of this script).
+//  3. Inside the ring: onArrived listeners fire.
+//
+// The ring marks where the dove hatches. When the dove area (A Dove) is
+// running too, its table search is switched off and its eggs are stood on the
+// floor inside the ring, so "Walk to the circle" leads to the eggs.
 //
 // In the Lens Studio Preview only: if no floor is found within editorWait
 // seconds, the flow moves on with the trail's eyeHeight guess.
@@ -17,10 +20,11 @@
 
 import { FootstepTrail } from "./FootstepTrail"
 import { SpaceAnchors } from "./SpaceAnchors"
+import { DovePetMain } from "../DovePet/Scripts/DovePetMain"
 
 const UP = new vec3(0, 1, 0)
 const HATCH = "HatchAnchor"
-const ART = "ArtArea"
+const DOVE_SEARCH_EVERY = 1 // seconds between looks for the dove area
 const LOCK_WAIT = 8 // seconds to wait for the floor to lock after it is first seen
 const PROMPT_DELAY = 1.5 // seconds without a floor before the wearer is asked to look at it
 
@@ -47,6 +51,10 @@ export class FirstSteps extends BaseScriptComponent {
   arriveRadius: number = 45
 
   @input
+  @hint("Arrival distance in cm when the eggs stand in the ring, so the wearer stops short of them")
+  arriveRadiusAtEggs: number = 90
+
+  @input
   @hint("Distance in cm from the eyes to the prompt text")
   textDistance: number = 90
 
@@ -71,6 +79,9 @@ export class FirstSteps extends BaseScriptComponent {
   private hideTextAt = -1
   private floorSeenAt = -1
 
+  private dove: DovePetMain | null = null
+  private eggsPlaced = false
+  private nextDoveSearch = 0
 
   private hatchPosition: vec3 | null = null
   private hatchRotation: quat = quat.quatIdentity()
@@ -105,7 +116,6 @@ export class FirstSteps extends BaseScriptComponent {
 
     this.trail.printsEnabled = false
     this.anchors.setMarkerVisible(HATCH, false)
-    this.anchors.setMarkerVisible(ART, false)
 
     this.createText()
     this.textObject.enabled = false // only shown if the floor takes a while
@@ -125,8 +135,51 @@ export class FirstSteps extends BaseScriptComponent {
       this.hideTextAt = -1
     }
 
+    this.findDove(now)
+
     if (this.stage === Stage.LookDown) this.updateLookDown(head, now)
     else if (this.stage === Stage.Walk) this.updateWalk(head, now)
+  }
+
+  // ---- the dove area's eggs ----
+
+  // The dove area is a separate prefab, so it is found in the scene while it
+  // is running. It is told not to look for a table; the eggs go in the ring.
+  private findDove(now: number) {
+    if (this.dove !== null) {
+      if (!isNull(this.dove)) return
+      this.dove = null // the dove area was closed
+      this.eggsPlaced = false
+    }
+    if (now < this.nextDoveSearch) return
+    this.nextDoveSearch = now + DOVE_SEARCH_EVERY
+
+    const typeName = DovePetMain.getTypeName()
+    const search = (object: SceneObject): DovePetMain | null => {
+      if (!object.enabled) return null
+      const found = object.getComponent(typeName) as DovePetMain
+      if (found) return found
+      for (let i = 0; i < object.getChildrenCount(); i++) {
+        const inChild = search(object.getChild(i))
+        if (inChild) return inChild
+      }
+      return null
+    }
+    for (let i = 0; i < global.scene.getRootObjectsCount() && !this.dove; i++) {
+      this.dove = search(global.scene.getRootObject(i))
+    }
+    if (!this.dove) return
+
+    this.dove.useExternalSpot()
+    this.log("dove area found, its eggs will stand in the ring")
+    if (this.hatchPosition !== null) this.placeEggs()
+  }
+
+  private placeEggs() {
+    if (this.dove === null || isNull(this.dove) || this.hatchPosition === null) return
+    this.dove.placeEggsAt(this.hatchPosition, this.hatchRotation)
+    this.eggsPlaced = true
+    this.log("eggs placed in the ring at " + this.hatchPosition.toString())
   }
 
   // ---- stage 1: find the floor ----
@@ -156,6 +209,7 @@ export class FirstSteps extends BaseScriptComponent {
     if (floorY === null) return
 
     this.placeHatch(head, floorY)
+    this.placeEggs()
     this.trail.printsEnabled = true
     this.setText("Walk to the circle")
     this.hideTextAt = now + 6
@@ -190,14 +244,15 @@ export class FirstSteps extends BaseScriptComponent {
     if (floorY !== null && Math.abs(floorY - this.hatchPosition.y) >= 0.5) {
       this.hatchPosition = new vec3(this.hatchPosition.x, floorY, this.hatchPosition.z)
       this.anchors.setAnchorPose(HATCH, this.hatchPosition, this.hatchRotation)
+      this.placeEggs() // only moves them while the wearer is still picking
     }
 
     const dx = head.x - this.hatchPosition.x
     const dz = head.z - this.hatchPosition.z
-    if (Math.sqrt(dx * dx + dz * dz) > this.arriveRadius) return
+    const radius = this.eggsPlaced ? Math.max(this.arriveRadius, this.arriveRadiusAtEggs) : this.arriveRadius
+    if (Math.sqrt(dx * dx + dz * dz) > radius) return
 
     this.stage = Stage.Arrived
-    this.anchors.setMarkerVisible(ART, true)
     this.setText("You made it")
     this.hideTextAt = now + 3
     this.log("arrived at the hatch ring after " + this.trail.stepCount + " prints")
