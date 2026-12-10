@@ -4,8 +4,8 @@
     - !<own> 00000000-0000-0065-0000-000000000064
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> d029bf48-19f5-41ef-add6-c6cc721f8ad4
-    - !<own> 1a4d4242-2632-4de9-8a11-f1854e6fbfdf
     - !<own> 52ad2c73-14a1-4aec-9e21-b66ef05ad64f
+    - !<own> 1375ad37-b4c7-45eb-a481-a535fe7c4784
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -338,33 +338,6 @@
     - !<own> fec649a8-9bf8-4262-afcc-31e4466a91a4
   Components:
     []
-- !<ScriptComponent/0cd6d716-faac-4ffe-a9c3-cc88bfd6ba9d>
-  PrefabRemaps:
-    []
-  Name: FootstepTrail
-  Enabled: true
-  ScriptAsset: !<reference> 1eb32171-dca1-434d-83ac-e174a63aec29
-  ScriptInputsDefault:
-    strideLength: true
-    footSpacing: true
-    maxPrints: true
-    eyeHeight: true
-    printColor: true
-    debug: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      printMaterial: !<reference.Material> e985f12a-9a73-4212-842f-6f2c6c1bb422
-      strideLength: !<float> 65.000000
-      footSpacing: !<float> 9.000000
-      maxPrints: !<float> 80.000000
-      eyeHeight: !<float> 160.000000
-      printColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
-      debug: true
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/0ce5d0f4-a027-4da1-8632-4503ffa157e4>
   PrefabRemaps:
     []
@@ -410,6 +383,22 @@
     - !<own> 75f8edd3-c83d-4d64-a512-e976b9f93b38
   Components:
     []
+- !<SceneObject/1375ad37-b4c7-45eb-a481-a535fe7c4784>
+  PrefabRemaps:
+    []
+  Name: RemoteServiceGatewayCredentials
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e297be48-db68-40f2-a492-b5c9bce65984
+    - !<own> ed8b4ec9-073e-41dd-98e7-3b9fe34eb2d6
 - !<ScriptComponent/13ab7ec3-7367-4847-acb2-fcfd4f52cdf0>
   PrefabRemaps:
     []
@@ -456,22 +445,6 @@
     []
   Components:
     - !<own> 7ffb6f19-5353-4527-bb34-8dcc0f9f1d1d
-- !<SceneObject/1a4d4242-2632-4de9-8a11-f1854e6fbfdf>
-  PrefabRemaps:
-    []
-  Name: Footsteps
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 0cd6d716-faac-4ffe-a9c3-cc88bfd6ba9d
-    - !<own> c27fd25d-5e6e-4e74-9c15-d464303ddea4
 - !<RenderMeshVisual/1b8a9061-2559-4c53-937e-4871e81d5634>
   PrefabRemaps:
     []
@@ -1653,7 +1626,6 @@
   Enabled: true
   ScriptAsset: !<reference> 0a0c31ab-da22-42d4-bc3f-bd4f3b7446c5
   ScriptInputsDefault:
-    areaNames: true
     testMode: true
     startArea: true
     alignToWearer: true
@@ -1668,12 +1640,14 @@
         - C  Capture
         - D  Memories
         - E  Onboarding
+        - D  Spatial Image
       areaPrefabs: !<reference.ObjectPrefab[]>
         - !<reference> 00000000-0000-0000-0000-000000000000
-        - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> c9830180-2676-409a-b134-47722f36a902
         - !<reference> 943bcf6b-b214-4df1-bd90-546f6b9cb3f3
-        - !<reference> 1a975d90-b41e-4c45-98a3-84587d27db34
+        - !<reference> da2ef9df-f1d6-48e5-966b-c25274eb545c
         - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> 3f9b30df-bcac-4b7f-a9c4-509007cdba48
       testMode: true
       startArea: !<float> -1.000000
       alignToWearer: true
@@ -1956,38 +1930,6 @@
     []
   Components:
     - !<own> 204eb1fc-b579-4179-bd73-6789b75e083b
-- !<ScriptComponent/c27fd25d-5e6e-4e74-9c15-d464303ddea4>
-  PrefabRemaps:
-    []
-  Name: SpaceAnchors
-  Enabled: true
-  ScriptAsset: !<reference> ec892e53-aa4a-4a31-becf-6502598705e8
-  ScriptInputsDefault:
-    hatchForward: true
-    hatchHeight: true
-    artForward: true
-    artLeft: true
-    artRadius: true
-    eyeHeight: true
-    showMarkers: true
-    debug: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      trail: !<MappingBased.AssignableType_1> 0cd6d716-faac-4ffe-a9c3-cc88bfd6ba9d
-      material: !<reference.Material> e985f12a-9a73-4212-842f-6f2c6c1bb422
-      hatchForward: !<float> 60.000000
-      hatchHeight: !<float> 75.000000
-      artForward: !<float> 200.000000
-      artLeft: !<float> 150.000000
-      artRadius: !<float> 100.000000
-      eyeHeight: !<float> 160.000000
-      showMarkers: true
-      debug: true
-  ScriptTypes:
-    "":
-      {}
 - !<RenderMeshVisual/c3d3be8a-9441-4bb7-aa8e-e982eb947a3f>
   PrefabRemaps:
     []
@@ -2329,6 +2271,30 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/e297be48-db68-40f2-a492-b5c9bce65984>
+  PrefabRemaps:
+    []
+  Name: RemoteServiceGatewayCredentials
+  Enabled: true
+  ScriptAsset: !<reference> 37976aca-6847-44c8-88d9-5edb6aadbbf2
+  ScriptInputsDefault:
+    openAIToken: true
+    googleToken: true
+    snapToken: true
+    enableLogging: true
+    enableLoggingLifecycle: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      openAIToken: "[INSERT OPENAI TOKEN HERE]"
+      googleToken: "[INSERT GOOGLE TOKEN HERE]"
+      snapToken: "[INSERT SNAP TOKEN HERE]"
+      enableLogging: false
+      enableLoggingLifecycle: false
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/e3bbbf2f-a282-4eca-8af0-81543df8ddf5>
   PrefabRemaps:
     []
@@ -2414,6 +2380,22 @@
     - !<own> 633a2c02-330e-4df5-a2d7-92c9a7f9e2ed
   Components:
     []
+- !<ScriptComponent/ed8b4ec9-073e-41dd-98e7-3b9fe34eb2d6>
+  PrefabRemaps:
+    []
+  Name: LocalSnapToken
+  Enabled: true
+  ScriptAsset: !<reference> 07a84df6-44ed-4ed3-807e-c639be0eb8c4
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f0ecdf3f-6a48-49d6-8d84-01e77771e7fa>
   PrefabRemaps:
     []

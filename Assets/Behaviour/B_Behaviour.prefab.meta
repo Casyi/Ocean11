@@ -1,0 +1,106 @@
+- !<AssetImportMetadata/b439dc8f-da3a-4f57-8442-3363f85a8aca>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> c9830180-2676-409a-b134-47722f36a902
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> c9830180-2676-409a-b134-47722f36a902
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> 952c10ba-11b7-4f9d-ae8b-5c41fc4f4513
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/076de4c3-9eac-4e25-6994-ca1e3d962f4d>
+  PrefabRemaps:
+    []
+  Name: B_Behaviour
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c654f479-5901-460a-6422-3d3283f1d2d5
+    - !<own> 5ce93fe2-6f7f-4582-503a-0b1192e09c19
+- !<ScriptComponent/5ce93fe2-6f7f-4582-503a-0b1192e09c19>
+  PrefabRemaps:
+    []
+  Name: SpaceAnchors
+  Enabled: true
+  ScriptAsset: !<reference> ec892e53-aa4a-4a31-becf-6502598705e8
+  ScriptInputsDefault:
+    hatchForward: true
+    hatchHeight: true
+    artForward: true
+    artLeft: true
+    artRadius: true
+    eyeHeight: true
+    hatchRadius: true
+    showMarkers: true
+    debug: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      trail: !<MappingBased.AssignableType_1> c654f479-5901-460a-6422-3d3283f1d2d5
+      material: !<reference.Material> e985f12a-9a73-4212-842f-6f2c6c1bb422
+      hatchForward: !<float> 60.000000
+      hatchHeight: !<float> 75.000000
+      artForward: !<float> 200.000000
+      artLeft: !<float> 150.000000
+      artRadius: !<float> 100.000000
+      eyeHeight: !<float> 160.000000
+      hatchRadius: !<float> 20.000000
+      showMarkers: true
+      debug: true
+  ScriptTypes:
+    "":
+      {}
+- !<ObjectPrefabAssetData/952c10ba-11b7-4f9d-ae8b-5c41fc4f4513>
+  Prototype: !<ObjectOwner/1e693bec-18dd-4e2a-9153-a53e0e23913f>
+    PackagePath: ""
+    objects:
+      - !<own> 076de4c3-9eac-4e25-6994-ca1e3d962f4d
+- !<ScriptComponent/c654f479-5901-460a-6422-3d3283f1d2d5>
+  PrefabRemaps:
+    []
+  Name: FootstepTrail
+  Enabled: true
+  ScriptAsset: !<reference> 1eb32171-dca1-434d-83ac-e174a63aec29
+  ScriptInputsDefault:
+    strideLength: true
+    footSpacing: true
+    maxPrints: true
+    eyeHeight: true
+    fadeStart: true
+    fadeEnd: true
+    holdSeconds: true
+    fadeSeconds: true
+    printColor: true
+    debug: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      printMaterial: !<reference.Material> e985f12a-9a73-4212-842f-6f2c6c1bb422
+      strideLength: !<float> 65.000000
+      footSpacing: !<float> 9.000000
+      maxPrints: !<float> 80.000000
+      eyeHeight: !<float> 160.000000
+      fadeStart: !<float> 250.000000
+      fadeEnd: !<float> 400.000000
+      holdSeconds: !<float> 30.000000
+      fadeSeconds: !<float> 20.000000
+      printColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+      debug: true
+  ScriptTypes:
+    "":
+      {}

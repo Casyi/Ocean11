@@ -15,14 +15,38 @@ Area D turns a photo into a Gaussian splat (a 3D scene made of soft coloured blo
 
 The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`) spawns a fresh one when D or All together is picked.
 
-`Assets/Memories/Splats/test_cherry_100k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
+`Assets/Memories/Splats/test_cherry_50k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
+
+**Budget: at most 3 MB per memory.** A thinned `.ply` stores 56 bytes per splat, so a memory has at most 50,000 splats (2.8 MB). This holds for memories bundled in the Lens and for every memory the server sends.
+
+## Moving and resizing a memory
+
+In the prefab, `MemoryGrab` is the memory's handle, placed at its centre. It has a box collider (42 × 20 × 58 cm), Interaction Kit's Interactable and InteractableManipulation, and `Assets/Memories/Scripts/MemoryHandle.ts`. Pinch with one hand from a distance to move the memory anywhere (Interaction Kit does not rotate on a one-hand far pinch). Pinch with both hands, for example on two corners: pull apart or together to resize it from 0.25× to 20×, and turn your hands to rotate it in any direction. Four glowing corner markers show where to pinch; they keep their size while the memory grows and brighten while it is hovered or held. `MemorySplat` sits under `MemoryGrab`, offset so the splat is centred on it.
+
+## Snap Spatial Image, for comparison
+
+Test menu slot 5, **D Spatial Image**, shows the same cherry photo turned into a 3D image by Snap's Spatial Image service (through Remote Service Gateway). It stands about 1.2 m to the wearer's right; **All together** shows it next to the splat on the left. It only becomes 3D on SPECS with internet and a Snap token; otherwise the photo stays flat.
+
+The Snap token must never be committed (Snap's own rule, and ours). The scene's `RemoteServiceGatewayCredentials` keeps its placeholder text. Instead, on the machine that sends the Lens to SPECS:
+
+1. Sign in to Lens Studio, then open Window > Remote Service Gateway Token and generate a Snap token.
+2. Create `Assets/Local/rsg-token.json` with `{"snapToken": "<the token>"}`. Git ignores `Assets/Local/`.
+3. Send to SPECS and pick **D Spatial Image** or **All together**. The log says "LocalSnapToken: Snap token loaded".
+
+Machines without that file log "Failed to resolve dependency ../../Local/rsg-token.json". That is expected and harmless. Without a token, Snap's package also logs a promise warning after its "Bad Request".
+
+A published Lens carries the token and works for every user; revoking the token breaks every published Lens that uses it.
+
+## Keeping close-ups light
+
+Up close, a memory fills the view with many layers of see-through splats, and the Lens slows down. `MemorySplat` uses the material `Assets/Memories/Materials/SplatNearFade.mat`. Its shader shrinks splats as they near the eyes and leaves out any within 12 cm. Closer than 50 cm it draws only a share of the splats, falling with the square of the distance, so the approach stays light. It also stops any single splat from looking larger than 0.8° from the eyes. Far away nothing changes. The four values are on the material: Fade Start, Hidden Within, Max Splat Size and Thin Start. Every memory shown on `MemorySplat` gets this automatically, including the ones the server sends.
 
 ## The pipeline
 
 1. Area C hands over the photo the dove took.
 2. The Lens uploads it over https (`InternetModule.fetch`; plain http forces Experimental mode).
 3. A Cloudflare tunnel forwards it to the server on the laptop.
-4. The server runs Apple ML Sharp (`sharp predict`), then thins the result to 50,000 to 100,000 splats with `sharp_to_specs.py --lens-axes`.
+4. The server runs Apple ML Sharp (`sharp predict`), then thins the result to 50,000 splats with `sharp_to_specs.py --count 50000 --lens-axes` (2.8 MB, inside the 3 MB budget).
 5. The Lens receives the splats, builds an asset with `GaussianSplattingAsset.createFromBuffers`, and puts it on `MemorySplat`.
 6. If anything fails or takes too long, the Lens shows the prepared fallback memory instead.
 
@@ -40,7 +64,7 @@ The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`)
 - A Gaussian Splatting component created from a script draws nothing. Add it in the editor (done in the prefab) and let the script set its asset.
 - An imported `.ply` has the import setting flipXY on by default, which turns it upside down and mirrored. Switch it off.
 - `createFromBuffers` uses centimetres, colours from 0 to 1, and rotation as w, x, y, z.
-- ML Sharp gives about 1.18 million splats per photo (66 MB). Thinned: 50,000 is about 2.8 MB, 100,000 about 5.6 MB.
+- ML Sharp gives about 1.18 million splats per photo (66 MB). Thinned: 50,000 is about 2.8 MB, 100,000 about 5.6 MB (over budget).
 - One photo took 79 to 230 seconds on this laptop. It is slower while Lens Studio shares the graphics card.
 - A pale sky becomes haze through the whole scene. Use `--drop-sky`, or `--max-depth-m 30` when the photo has white things worth keeping.
 - Rewriting all splats in one frame stalls the Lens. Spread the work over frames (about 4 ms per frame).

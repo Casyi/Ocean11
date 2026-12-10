@@ -1,0 +1,47 @@
+- !<AssetImportMetadata/0442753d-b4cc-495f-979a-6899198a8c9e>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 0b20ad66-c306-4e05-ac57-ab1086fe26fd
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 0b20ad66-c306-4e05-ac57-ab1086fe26fd
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 0ea4b155-dcce-4a55-8eb2-cfd1684360a9
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/0ea4b155-dcce-4a55-8eb2-cfd1684360a9>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 61bf96c2-c196-4b0a-b678-33784f3c6be5
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    spatialImage: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - spatialImage: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject spatialImage {"hint":"The child object that holds the Spatial Image components"}'

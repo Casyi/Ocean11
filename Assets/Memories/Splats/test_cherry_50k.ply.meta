@@ -1,14 +1,14 @@
-- !<AssetImportMetadata/29d708ac-d5f4-486f-b04f-c0bbbdbb3d4d>
+- !<AssetImportMetadata/bed11d53-8385-40c5-ad73-59b77d3e3f29>
   ImportedAssetIds:
-    test_cherry_100k: !<reference> a821aaad-86cd-425d-9a7a-2f45cf29c566
+    test_cherry_50k: !<reference> 6195af9d-c0d2-455c-a12d-b537fa46892c
   ImporterName: GaussianSplattingAssetImporter
-  PrimaryAsset: !<reference> a821aaad-86cd-425d-9a7a-2f45cf29c566
+  PrimaryAsset: !<reference> 6195af9d-c0d2-455c-a12d-b537fa46892c
   PackageType: NotAPackage
   LegacyPackagePolicy: ~
   ExtraData:
     {}
   AssetDataMap:
-    test_cherry_100k: !<own> 9e1c2cce-cba6-420e-be4e-be6400215cdd
+    test_cherry_50k: !<own> 7d788ded-2187-4134-b2ab-aff3d41025b5
   DependentFiles:
     []
   ImporterSettings: !<GaussianSplattingImporterSettings>
@@ -21,7 +21,7 @@
     PreserveOrder: false
     MinimumOpacity: 0.000000
   CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
-- !<GaussianSplattingAssetData/9e1c2cce-cba6-420e-be4e-be6400215cdd>
+- !<GaussianSplattingAssetData/7d788ded-2187-4134-b2ab-aff3d41025b5>
   Recenter: false
   Pivot: {x: 0.000000, y: 0.000000, z: 0.000000}
   FlipXY: false

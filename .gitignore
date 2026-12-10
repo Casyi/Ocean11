@@ -59,3 +59,5 @@ desktop.ini
 *.log
 *.tmp
 node_modules/
+# Local secrets: the Snap token for Remote Service Gateway (see Assets/Memories/Scripts/LocalSnapToken.ts)
+Assets/Local/

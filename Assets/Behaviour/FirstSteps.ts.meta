@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/54c4e21c-7bcc-409f-8d17-10d5eade0ef5>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> c76b25a1-021f-493b-af0d-d673c3228165
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> c76b25a1-021f-493b-af0d-d673c3228165
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> fd5a1f2b-3f85-4eee-a0a1-96ae261b1500
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/fd5a1f2b-3f85-4eee-a0a1-96ae261b1500>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 436ad281-7e0a-4d5a-bc23-2b3e591dccbc
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    anchors: false
+    arriveRadius: false
+    debug: false
+    editorWait: false
+    hatchDistance: false
+    textDistance: false
+    textSize: false
+    trail: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - trail: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      anchors: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      hatchDistance: !<float> 200.000000
+      arriveRadius: !<float> 45.000000
+      textDistance: !<float> 90.000000
+      textSize: !<float> 48.000000
+      editorWait: 2.500000
+      debug: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 trail
+    - // @input AssignableType_2 anchors
+    - '// @input float hatchDistance = 200 {"hint":"How far ahead of the wearer the hatch ring appears, in cm"}'
+    - "// @input float arriveRadius = 45 {\"hint\":\"The wearer has arrived when their head is within this many cm of the ring's centre\"}"
+    - '// @input float textDistance = 90 {"hint":"Distance in cm from the eyes to the prompt text"}'
+    - '// @input float textSize = 160 {"hint":"Size of the prompt text"}'
+    - '// @input float editorWait = 4 {"hint":"In the Lens Studio Preview only: seconds to wait for the floor before moving on without it"}'
+    - // @input bool debug = true
