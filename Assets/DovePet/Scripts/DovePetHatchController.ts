@@ -109,12 +109,12 @@ export class DovePetHatchController extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Material the pigeon is drawn with on Spectacles: a skinning glTF material, e.g. the old dove's geometry_0_baked. Its own shader comes out black, which is see-through on the glasses.")
+  @hint("Optional: draw the pigeon with this material instead of its own (leave empty to keep its own shader)")
   pigeonMaterial: Material
 
   @input
   @allowUndefined
-  @hint("The pigeon's colour texture (Pigeon_BaseColor)")
+  @hint("Optional: texture for that material (only used with Pigeon Material)")
   pigeonTexture: Texture
 
   @input
