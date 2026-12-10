@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/10cd710a-5a5b-48e2-b29d-ab86d37604a0>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 8485eec0-4e90-4148-acfc-650d3e4763d4
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 8485eec0-4e90-4148-acfc-650d3e4763d4
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> f7145b13-d7d1-4485-bd3d-f62aea366c26
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/f7145b13-d7d1-4485-bd3d-f62aea366c26>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 14c0b11d-8334-4b5e-99d0-b3ad3c8c7a31
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cloudMaterial: false
+    cloudScale: false
+    driftCm: false
+    driftSpeed: false
+    picker: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - picker: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      cloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cloudScale: !<float> 1.000000
+      driftCm: 0.400000
+      driftSpeed: 0.800000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 picker {"hint":"The egg row; one cloud stands under each of its eggs"}'
+    - '// @input Asset.Material cloudMaterial {"hint":"Soft white lit material for the clouds (DovePet/Materials/MagritteCloud)"}'
+    - '// @input float cloudScale = 1 {"hint":"Cloud size; 1 = about 22 cm wide and 8 cm tall"}'
+    - '// @input float driftCm = 0.4 {"hint":"How far (cm) the clouds rise and sink as they drift"}'
+    - '// @input float driftSpeed = 0.8 {"hint":"Drift speed (radians per second)"}'

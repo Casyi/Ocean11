@@ -1,0 +1,161 @@
+- !<AssetImportMetadata/63924cc6-16b4-4053-89d5-0728150e9cca>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 669cd307-9e3d-45e1-95bd-91f544cf0003
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/669cd307-9e3d-45e1-95bd-91f544cf0003>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 0846b68f-f0c4-4de6-8ab8-07ed30d9fcab
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    audio: false
+    cameraObject: false
+    debugColliders: false
+    eggHint: false
+    eggLabelHeightCm: false
+    eggRowBehindSpotCm: false
+    eggTitle: false
+    fedHint: false
+    fedTitle: false
+    feedHint: false
+    feedTitle: false
+    fullGrownHint: false
+    grewTitle: false
+    handSeeds: false
+    hatch: false
+    hatchedHint: false
+    hatchedTextTemplate: false
+    hatchingHint: false
+    hatchingTitle: false
+    holdSeedsHint: false
+    holdSeedsTitle: false
+    onHandHint: false
+    onHandTitle: false
+    palmUpHint: false
+    pickHint: false
+    pickTitle: false
+    picker: false
+    placer: false
+    repositionEggsOnRestart: false
+    seedsHint: false
+    skyHint: false
+    skyHole: false
+    skyTitle: false
+    surfaceHint: false
+    surfaceTitle: false
+    treatTrail: false
+    ui: false
+    walkHint: false
+    walkTitle: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - debugColliders: false
+      picker: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      placer: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      hatch: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      audio: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      ui: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      skyHole: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      handSeeds: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      treatTrail: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      repositionEggsOnRestart: true
+      eggRowBehindSpotCm: !<float> 14.000000
+      eggLabelHeightCm: !<float> 11.000000
+      pickTitle: Pick an egg
+      pickHint: "Choose grass, fire or water"
+      surfaceTitle: Find a table
+      surfaceHint: Aim at a table and pinch where your egg should hatch
+      hatchingTitle: Hatching...
+      hatchingHint: Watch closely!
+      hatchedTextTemplate: "Your {element} dove has hatched!"
+      hatchedHint: Tap Start Over to try another egg
+      onHandTitle: "It's on your hand!"
+      onHandHint: Turn your hand over and it hops back down
+      palmUpHint: "Turn your palm up, so it can climb on"
+      walkTitle: Something is cracking
+      walkHint: Walk up to the crack.
+      skyTitle: Look into the sky
+      skyHint: Something is coming.
+      eggTitle: An egg!
+      eggHint: Pinch the egg.
+      feedTitle: Take a walk
+      feedHint: "It eats the treats in your steps. {left} steps to grow."
+      seedsHint: Pinch the glowing seeds to pick them up.
+      holdSeedsTitle: Hold out your hand
+      holdSeedsHint: Your dove is coming to eat.
+      fedTitle: It loves you!
+      fedHint: "Take a walk, it follows your steps."
+      grewTitle: Your dove grew!
+      fullGrownHint: "It's fully grown."
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input bool debugColliders {"hint":"Flip ON to wireframe every collider under A_Dove (takes effect on preview restart)"}'
+    - // @input AssignableType_1 picker
+    - // @input AssignableType_2 placer
+    - // @input AssignableType_3 hatch
+    - // @input AssignableType_4 audio
+    - // @input AssignableType_5 ui
+    - '// @input AssignableType_6 skyHole {"hint":"Walk-up intro: crack, sky hole and the adult dove bringing one egg. Leave empty for the three-egg row."}'
+    - '// @input AssignableType_7 handSeeds {"hint":"First feeding: glowing seeds to pick up and hold out to the dove. Leave empty to skip."}'
+    - "// @input AssignableType_8 treatTrail {\"hint\":\"After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.\"}"
+    - '// @input SceneObject cameraObject {"hint":"Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime."}'
+    - '// @input bool repositionEggsOnRestart = true {"hint":"Unused: the egg row now always stands on the chosen table"}'
+    - '// @input float eggRowBehindSpotCm = 14 {"hint":"How far (cm) behind the chosen spot the egg row stands, as seen from the user"}'
+    - '// @input float eggLabelHeightCm = 11 {"hint":"Height (cm) of the egg labels above the table"}'
+    - '// @input string pickTitle = "Pick an egg"'
+    - '// @input string pickHint = "Pinch an egg to choose it."'
+    - '// @input string surfaceTitle = "Find a floor or table"'
+    - '// @input string surfaceHint = "Look at it until a ring appears, then pinch." {"hint":"First step: what to look at and how to go on"}'
+    - '// @input string hatchingTitle = "Hatching..."'
+    - '// @input string hatchingHint = "Watch closely!"'
+    - '// @input string hatchedTextTemplate = "Your {element} dove has hatched!" {"hint":"{element} is replaced with grass / fire / water"}'
+    - '// @input string hatchedHint = "Hold out your hand, palm up."'
+    - "// @input string onHandTitle = \"It's on your hand!\""
+    - '// @input string onHandHint = "Turn your hand over to let it down."'
+    - '// @input string palmUpHint = "Turn your palm up." {"hint":"Shown when the user touches the dove with the palm facing down"}'
+    - '// @input string walkTitle = "Something is cracking"'
+    - '// @input string walkHint = "Walk up to the crack."'
+    - '// @input string skyTitle = "Something is coming"'
+    - '// @input string skyHint = "Look up!"'
+    - '// @input string eggTitle = "An egg!"'
+    - '// @input string eggHint = "Pinch the egg."'
+    - '// @input string feedTitle = "Take a walk"'
+    - '// @input string feedHint = "It eats the treats in your steps. {left} steps to grow." {"hint":"{left} is replaced with the steps still needed to grow"}'
+    - '// @input string seedsHint = "Pinch the glowing seeds to pick them up."'
+    - '// @input string holdSeedsTitle = "Hold out your hand"'
+    - '// @input string holdSeedsHint = "Your dove is coming to eat."'
+    - '// @input string fedTitle = "It loves you!"'
+    - '// @input string fedHint = "Take a walk, it follows your steps."'
+    - '// @input string grewTitle = "Your dove grew!"'
+    - "// @input string fullGrownHint = \"It's fully grown.\""

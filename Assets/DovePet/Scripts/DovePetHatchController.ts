@@ -1,0 +1,1578 @@
+// DovePetHatchController.ts
+// Owns: the hatch sequence (egg hops to the spot -> wobble -> crack -> shell bursts -> baby dove
+// pops out -> lively idle), the per-element dove tint (one cloned material shared by every
+// RenderMeshVisual under babyDove), the dove's smile, and the events other modules use for audio
+// and prompts (onEggLanded, onCrack, onBurst, onHatched, onChirp).
+// Cute beats: the egg hops from wherever the hand let it go, wobbles with little jumps, stretches,
+// squashes and bursts into tumbling shell pieces and sparkles. The dove pops out with a spin and a
+// jump, smiles, and floats hearts. Then it keeps moving - hops, waddles, head tilts - and always
+// turns to face the user (setViewer). Hearts float up whenever the user comes close.
+// Effects are built by DovePetHatchEffects (procedural meshes, no assets).
+// @inputs: babyDove, doveMaterial (optional), effectMaterial (optional), grassTint, fireTint,
+//          waterTint, wobbleCount, hatchDelaySec, dropHeightCm, proceduralIdle, doveFrontIsPlusZ,
+//          wanderRadiusCm, smile, smileOffset, smileWidth, blush, blushOffset, blushSize,
+//          heartsNearCm.
+// Produces: onEggLanded, onCrack, onBurst, onHatched(EggElement), onChirp, playHatch(), resetAll(),
+//           isPlaying(), setViewer().
+// Must NOT: import UIKit or *UI.ts, create Text, play audio (emit events instead), or restore
+// egg transforms (DovePetEggPicker.resetEggs does that).
+// Lifecycle: onAwake touches only own inputs (validate, capture dove base scale, build the face,
+// disable dove, bind events). Everything else runs when playHatch() is called by a sibling.
+
+import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
+import { EggElement } from "./DovePetSceneContracts"
+import { DovePetHatchEffects, easeOutBack } from "./DovePetHatchEffects"
+import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData"
+
+const enum Stage {
+  Idle = 0,
+  Drop = 1,
+  Wobble = 2,
+  Crack = 3,
+  Pop = 4,
+  DoveIdle = 5
+}
+
+const enum Move {
+  Rest = 0,
+  Hop = 1,
+  Waddle = 2,
+  Tilt = 3,
+  Pet = 4
+}
+
+const DROP_SEC = 0.55
+const SQUASH_SEC = 0.14
+const CRACK_STRETCH_SEC = 0.5 // shake and stretch up
+const CRACK_SQUASH_SEC = 0.14 // gather down, then burst
+const POP_SEC = 0.6
+const POP_JUMP_CM = 4
+const WOBBLE_ACTIVE_FRACTION = 0.7 // rest of each pulse slot is a pause
+const WOBBLE_MIN_DEG = 10
+const WOBBLE_MAX_DEG = 18
+const WOBBLE_HOP_CM = 1.2
+const CRACK_SHAKE_DEG = 4
+const CRACK_JITTER_CM = 0.35
+const SHELL_PIECES = 9
+const SPARKLES = 18
+const HOP_SEC = 0.5
+const HOP_CM = 2.6
+const WADDLE_SEC = 1.0
+const TILT_SEC = 0.9
+const TURN_SPEED = 5 // how fast the dove turns toward the user (1/s)
+const HEART_EVERY_SEC = 1.4
+const PET_SEC = 0.9 // one happy reaction to a touch
+const PET_HEART_EVERY_SEC = 0.45 // hearts while the hand stays on the dove
+const DOVE_CENTER_CM = 4.5 // the dove's body centre above its feet
+const PERCH_HOP_ON_SEC = 0.6 // hop from the table onto the palm
+const PERCH_HOP_OFF_SEC = 0.7 // hop from the palm back to its spot
+const PALM_UP_ON = 0.55 // palm normal . up needed to count as "palm up"
+const PALM_UP_OFF = 0.25 // below this the palm has turned over: hop off
+const PALM_LOST_SEC = 0.4 // hand not seen this long: hop off
+const PALM_WALK_CM = 2.2 // how far the dove strolls from the palm centre
+const ASK_PALM_UP_EVERY_SEC = 4
+const PECK_SEC = 0.75 // two quick pecks at a treat
+const CHASE_MIN_SPEED = 22 // cm/s when the treat is close
+const CHASE_MAX_SPEED = 110 // cm/s when it has fallen far behind
+const GROW_SEC = 1.1 // the grow-up bounce
+const FEED_FLY_UP_SEC = 0.9 // flutter up to the seeds in the hand
+const FEED_PECK_SEC = 1.8 // three pecks at the seeds
+const FEED_FLY_DOWN_SEC = 0.8 // flutter back down to the floor
+
+const enum Perch {
+  None = 0,
+  HopOn = 1,
+  OnHand = 2,
+  HopOff = 3
+}
+
+type Palm = { hand: "left" | "right"; center: vec3; normal: vec3 }
+
+@component
+export class DovePetHatchController extends BaseScriptComponent {
+  @input
+  @hint("Baby dove root (disabled until hatch). Its origin is at the feet.")
+  babyDove: SceneObject
+
+  @input
+  @allowUndefined
+  @hint("Animated pigeon (Pigeon_v2 prefab with PigeonGrowth). Spawned inside babyDove at start and used instead of its mesh: starts as a baby and grows into the adult form. Leave empty to keep the old mesh.")
+  pigeonPrefab: ObjectPrefab
+
+  @input
+  @hint("Size of the pigeon (its adult size; the baby is half of it)")
+  pigeonScale: number = 1
+
+  @input
+  @hint("Turns the pigeon around the vertical axis (degrees) so its beak points where the dove faces")
+  pigeonYawDeg: number = 0
+
+  @input
+  @allowUndefined
+  @hint("Optional: draw the pigeon with this material instead of its own (leave empty to keep its own shader)")
+  pigeonMaterial: Material
+
+  @input
+  @allowUndefined
+  @hint("Optional: texture for that material (only used with Pigeon Material)")
+  pigeonTexture: Texture
+
+  @input
+  @widget(new ColorWidget())
+  @hint("Tint of the newly hatched chick; it fades to the texture's own colours as it grows up")
+  chickTint: vec4 = new vec4(1.0, 0.92, 0.62, 1)
+
+  @input
+  @allowUndefined
+  @hint("Optional dove material. If empty, the first RenderMeshVisual material under babyDove is used.")
+  doveMaterial: Material
+
+  @input
+  @allowUndefined
+  @hint("Optional material for sparkles, hearts and the smile (an Unlit material gives the brightest colours). If empty, the egg's material is cloned.")
+  effectMaterial: Material
+
+  @input
+  @widget(new ColorWidget())
+  grassTint: vec4 = new vec4(0.62, 0.9, 0.55, 1)
+
+  @input
+  @widget(new ColorWidget())
+  fireTint: vec4 = new vec4(1.0, 0.62, 0.42, 1)
+
+  @input
+  @widget(new ColorWidget())
+  waterTint: vec4 = new vec4(0.55, 0.82, 1.0, 1)
+
+  @input
+  @hint("Number of wobble pulses before the crack")
+  wobbleCount: number = 3
+
+  @input
+  @hint("Total wobble duration (seconds) before the egg cracks")
+  hatchDelaySec: number = 2.5
+
+  @input
+  @hint("Height (cm) of the hop that carries the egg onto the spot")
+  dropHeightCm: number = 15
+
+  @input
+  @hint("Keep the hatched dove moving: hops, waddles and head tilts")
+  proceduralIdle: boolean = true
+
+  @input
+  @hint("The dove model's beak points along +Z (BabyDove.glb does). Turn off for a model that faces -Z.")
+  doveFrontIsPlusZ: boolean = true
+
+  @input
+  @hint("How far (cm) the dove may waddle from where it hatched")
+  wanderRadiusCm: number = 4
+
+  @input
+  @hint("Give the dove a smile")
+  smile: boolean = true
+
+  @input
+  @hint("Smile position in the dove mesh's own units (BabyDove.glb spans -0.5..0.5; beak at +Z)")
+  smileOffset: vec3 = new vec3(0, 0.05, 0.47)
+
+  @input
+  @hint("Smile width in the dove mesh's own units")
+  smileWidth: number = 0.16
+
+  @input
+  @hint("Pink blush cheeks next to the smile")
+  blush: boolean = true
+
+  @input
+  @hint("Right cheek position in mesh units (the left one is mirrored)")
+  blushOffset: vec3 = new vec3(0.19, 0.2, 0.36)
+
+  @input
+  @hint("Cheek radius in mesh units")
+  blushSize: number = 0.05
+
+  @input
+  @hint("Hearts float up while the user is closer than this (cm) to the dove (0 = only at hatch)")
+  heartsNearCm: number = 45
+
+  @input
+  @hint("A hand (fingertips or palm) closer than this (cm) to the dove's body pets it")
+  petRadiusCm: number = 8
+
+  @input
+  @hint("Flames (fire), bubbles (water) or leaves (grass) around the hatched dove")
+  elementAura: boolean = true
+
+  @input
+  @hint("Hold a hand palm up this close (cm, measured along the table) and the dove hops onto it")
+  palmReachCm: number = 30
+
+  private onEggLandedEvent = new Event<void>()
+  readonly onEggLanded: PublicApi<void> = this.onEggLandedEvent.publicApi()
+
+  private onCrackEvent = new Event<void>()
+  readonly onCrack: PublicApi<void> = this.onCrackEvent.publicApi()
+
+  private onBurstEvent = new Event<void>()
+  /** The shell bursts open (play the hatch sound here). */
+  readonly onBurst: PublicApi<void> = this.onBurstEvent.publicApi()
+
+  private onHatchedEvent = new Event<EggElement>()
+  readonly onHatched: PublicApi<EggElement> = this.onHatchedEvent.publicApi()
+
+  private onPettedEvent = new Event<void>()
+  /** A hand touched the dove (play a happy sound here). */
+  readonly onPetted: PublicApi<void> = this.onPettedEvent.publicApi()
+
+  private onPerchChangedEvent = new Event<boolean>()
+  /** true: the dove hopped onto the user's palm; false: it hopped back down. */
+  readonly onPerchChanged: PublicApi<boolean> = this.onPerchChangedEvent.publicApi()
+
+  private onAskPalmUpEvent = new Event<void>()
+  /** The user touched the dove with the palm facing down: ask them to turn it up. */
+  readonly onAskPalmUp: PublicApi<void> = this.onAskPalmUpEvent.publicApi()
+
+  private onChirpEvent = new Event<void>()
+  /** The hatched dove chirps now and then (after some hops). */
+  readonly onChirp: PublicApi<void> = this.onChirpEvent.publicApi()
+  private onAteEvent = new Event<void>()
+  /** The dove reached the treat set with setFoodTarget and pecked it up. */
+  readonly onAte: PublicApi<void> = this.onAteEvent.publicApi()
+  private onHandFedEvent = new Event<void>()
+  /** The dove has pecked up the seeds held in the wearer's hand (it then flies back down). */
+  readonly onHandFed: PublicApi<void> = this.onHandFedEvent.publicApi()
+
+  private wired = false
+  private stage: Stage = Stage.Idle
+  private stageStart = 0
+
+  private doveTransform: Transform = null
+  private doveBaseScale: vec3 = vec3.one()
+  private doveVisuals: RenderMeshVisual[] = []
+  private doveMat: Material = null
+  private materialPrepared = false
+  private tintWarned = false
+  private effects: DovePetHatchEffects = null
+  private smileObject: SceneObject = null
+  private smileBaseScale: vec3 = vec3.one()
+  private viewer: Transform = null
+
+  // Current sequence state
+  private egg: SceneObject = null
+  private eggTransform: Transform = null
+  private eggBaseScale: vec3 = vec3.zero()
+  private element: EggElement = "grass"
+  private targetPos: vec3 = vec3.zero()
+  private hopStart: vec3 = vec3.zero()
+  private eggYaw: quat = quat.quatIdentity()
+  private landTime = -1
+
+  // Dove motion state
+  private doveYawAngle = 0
+  private doveHome: vec3 = vec3.zero()
+  private dovePos: vec3 = vec3.zero()
+  private move: Move = Move.Rest
+  private moveStart = 0
+  private moveDuration = 1
+  private waddleFrom: vec3 = vec3.zero()
+  private waddleTo: vec3 = vec3.zero()
+  private tiltSide = 1
+  private hopsSinceChirp = 0
+  private lastHeartTime = 0
+  private touching = false
+  private lastPetTime = -10
+  private lastPetHeartTime = 0
+  private auraTimer = 0
+  private perch: Perch = Perch.None
+  private perchHand: "left" | "right" = "right"
+  private perchStart = 0
+  private perchFrom: vec3 = vec3.zero()
+  private palmPos: vec3 = vec3.zero()
+  private palmNormal: vec3 = vec3.up()
+  private palmLostTime = 0
+  private walkFrom: vec3 = vec3.zero()
+  private walkTo: vec3 = vec3.zero()
+  private walkStart = 0
+  private walkDuration = 1
+  private lastAskPalmUp = -10
+  // Treat following and growing up (DovePetTreatTrail drives these).
+  private foodTarget: vec3 | null = null
+  private peckStart = -1
+  private doveOrigScale: vec3 = vec3.one()
+  private growFrom = 1
+  private growTo = 1
+  private growStart = -10
+  // Feeding from the hand: 0 none, 1 flying up, 2 pecking, 3 flying down.
+  private feedPhase = 0
+  private feedStart = 0
+  private feedFrom: vec3 = vec3.zero()
+  private feedTarget: (() => vec3 | null) | null = null
+  private feedLast: vec3 = vec3.zero()
+  // After eating from the hand it does not hop straight back onto it: the palm must go away first.
+  private perchBlocked = false
+  // The animated pigeon, when pigeonPrefab is set.
+  private pigeon: SceneObject | null = null
+  private pigeonAnim: AnimationPlayer | null = null
+  private pigeonGrowth: any = null
+  private pigeonClip = ""
+  private pigeonMat: Material | null = null
+  private growthFrom = 0
+  private growthTo = 0
+  private lastAnimPos: vec3 = vec3.zero()
+
+  onAwake(): void {
+    if (isNull(this.babyDove)) {
+      print("[DovePetHatchController] babyDove input not wired - hatch sequence disabled.")
+      return
+    }
+    this.wired = true
+    this.doveTransform = this.babyDove.getTransform()
+    this.doveBaseScale = this.doveTransform.getLocalScale()
+    this.doveOrigScale = this.doveBaseScale
+    this.spawnPigeon()
+    this.collectVisuals(this.babyDove)
+    this.effects = new DovePetHatchEffects(
+      this.getSceneObject(),
+      isNull(this.effectMaterial) ? null : this.effectMaterial
+    )
+    if (this.smile && this.pigeon === null) {
+      this.buildFace()
+    }
+    this.babyDove.enabled = false
+    this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    this.createEvent("OnDestroyEvent").bind(() => this.effects.clear())
+  }
+
+  /** The user's head (camera). The hatched dove keeps turning toward it. */
+  setViewer(viewer: Transform | null): void {
+    this.viewer = viewer
+  }
+
+  /** Runs hop -> wobble -> crack -> burst -> pop (-> idle). Cancels any running sequence first. */
+  playHatch(egg: SceneObject, element: EggElement, position: vec3, viewerPosition: vec3): void {
+    if (!this.wired) {
+      print("[DovePetHatchController] playHatch ignored - babyDove not wired.")
+      return
+    }
+    if (isNull(egg)) {
+      print("[DovePetHatchController] playHatch ignored - egg is null.")
+      return
+    }
+    this.cancelSequence()
+    this.effects.clear()
+
+    this.egg = egg
+    this.eggTransform = egg.getTransform()
+    this.eggBaseScale = this.eggTransform.getLocalScale()
+    this.element = element
+    this.targetPos = new vec3(position.x, position.y, position.z)
+
+    // Egg: treat its front as +Z. Rotating +Z by θ about +Y gives (sinθ, 0, cosθ) => θ = atan2(dx, dz).
+    this.eggYaw = quat.angleAxis(this.yawToward(position, viewerPosition, true), vec3.up())
+    this.doveYawAngle = this.yawToward(position, viewerPosition, this.doveFrontIsPlusZ)
+
+    // Make sure the dove is hidden and reset before the egg starts.
+    this.babyDove.enabled = false
+    this.doveTransform.setLocalScale(this.doveBaseScale)
+
+    // The egg hops from wherever it is now (the hand may have carried it) onto the spot.
+    egg.enabled = true
+    this.hopStart = this.eggTransform.getWorldPosition()
+    this.landTime = -1
+    this.enterStage(Stage.Drop)
+  }
+
+  /** Cancel the sequence, clear effects, hide the dove, restore its base scale. Does not touch the egg. */
+  resetAll(): void {
+    this.cancelSequence()
+    if (!this.wired) {
+      return
+    }
+    this.effects.clear()
+    this.babyDove.enabled = false
+    this.foodTarget = null
+    this.peckStart = -1
+    this.feedPhase = 0
+    this.feedTarget = null
+    this.perchBlocked = false
+    this.growthFrom = 0
+    this.growthTo = 0
+    this.setPigeonGrowth(0)
+    this.growFrom = 1
+    this.growTo = 1
+    this.growStart = -10
+    this.doveBaseScale = this.doveOrigScale
+    this.doveTransform.setLocalScale(this.doveBaseScale)
+  }
+
+  isPlaying(): boolean {
+    return this.stage === Stage.Drop || this.stage === Stage.Wobble || this.stage === Stage.Crack || this.stage === Stage.Pop
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private cancelSequence(): void {
+    if (this.perch !== Perch.None) {
+      this.perch = Perch.None
+      this.onPerchChangedEvent.invoke(false)
+    }
+    if (!isNull(this.eggTransform) && this.eggBaseScale.length > 0) {
+      this.eggTransform.setLocalScale(this.eggBaseScale)
+    }
+    this.stage = Stage.Idle
+    this.egg = null
+    this.eggTransform = null
+    this.landTime = -1
+  }
+
+  private enterStage(s: Stage): void {
+    this.stage = s
+    this.stageStart = getTime()
+  }
+
+  /** Yaw (radians) that turns a model's front (+Z, or -Z) at `from` toward `to`. */
+  private yawToward(from: vec3, to: vec3, frontIsPlusZ: boolean): number {
+    const dx = to.x - from.x
+    const dz = to.z - from.z
+    if (dx * dx + dz * dz < 1e-6) {
+      return 0
+    }
+    // Rotating +Z by θ about +Y gives (sinθ, 0, cosθ); rotating -Z gives (-sinθ, 0, -cosθ).
+    return frontIsPlusZ ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz)
+  }
+
+  // --- Treats and growing up ------------------------------------------------------
+
+  /** The hatched dove runs to this point and pecks; onAte fires when it is eaten. null = stop. */
+  setFoodTarget(target: vec3 | null): void {
+    this.foodTarget = target
+    if (target === null) this.peckStart = -1
+  }
+
+  /**
+   * The dove flutters up to the seeds held in the wearer's hand (getTarget gives where they are
+   * each frame), pecks them up, fires onHandFed, and flutters back down to the floor.
+   */
+  startHandFeed(getTarget: () => vec3 | null): void {
+    if (!this.wired || this.stage !== Stage.DoveIdle) return
+    if (this.perch !== Perch.None) {
+      this.perch = Perch.None
+      this.onPerchChangedEvent.invoke(false)
+    }
+    this.foodTarget = null
+    this.feedTarget = getTarget
+    const first = getTarget()
+    this.feedLast = first !== null ? first : this.dovePos
+    this.feedFrom = this.dovePos
+    this.feedPhase = 1
+    this.feedStart = getTime()
+    this.onChirpEvent.invoke()
+  }
+
+  isHandFeeding(): boolean {
+    return this.feedPhase !== 0
+  }
+
+  /** Where the dove's feet go to reach the seeds: just past them, a little lower. */
+  private feedPerch(seeds: vec3): vec3 {
+    const k = this.doveBaseScale.x / Math.max(0.0001, this.doveOrigScale.x)
+    const viewer = this.viewerPos()
+    let away = new vec3(0, 0, -1)
+    if (viewer !== null) {
+      const d = new vec3(seeds.x - viewer.x, 0, seeds.z - viewer.z)
+      if (d.length > 0.5) away = d.normalize()
+    }
+    return seeds.add(away.uniformScale(5 * k)).add(new vec3(0, -4 * k, 0))
+  }
+
+  private updateHandFeed(now: number, dt: number, growLift: number): void {
+    const live = this.feedTarget !== null ? this.feedTarget() : null
+    if (live !== null) this.feedLast = live
+    const seeds = this.feedLast
+    const t = now - this.feedStart
+    const b = this.doveBaseScale
+    let pos = this.dovePos
+    let pitch = 0
+    let roll = 0
+    let sx = 1
+    let sy = 1
+    let faceYaw = this.doveYawAngle
+
+    if (this.feedPhase === 1) {
+      const u = Math.min(1, t / FEED_FLY_UP_SEC)
+      const e = u * u * (3 - 2 * u)
+      const to = this.feedPerch(seeds)
+      pos = vec3.lerp(this.feedFrom, to, e).add(new vec3(0, 12 * Math.sin(u * Math.PI), 0))
+      roll = 10 * Math.sin(now * 30)
+      sx = 1 + 0.08 * Math.sin(now * 40)
+      pitch = -12
+      faceYaw = this.yawToward(pos, seeds, this.doveFrontIsPlusZ)
+      if (u >= 1) {
+        this.feedPhase = 2
+        this.feedStart = now
+      }
+    } else if (this.feedPhase === 2) {
+      const u = Math.min(1, t / FEED_PECK_SEC)
+      pos = this.feedPerch(seeds).add(new vec3(0, 0.6 * Math.sin(now * 18), 0))
+      pitch = 36 * Math.abs(Math.sin(u * Math.PI * 3))
+      sx = 1 + 0.05 * Math.sin(now * 40)
+      faceYaw = this.yawToward(pos, seeds, this.doveFrontIsPlusZ)
+      if (u >= 1) {
+        this.onHandFedEvent.invoke()
+        this.onChirpEvent.invoke()
+        for (let i = 0; i < 6; i++) {
+          this.effects.spawnHeart(pos.add(new vec3((i - 2.5) * 2.2, 7, 0)), 1.4)
+        }
+        this.feedPhase = 3
+        this.feedStart = now
+        this.feedFrom = pos
+      }
+    } else {
+      const u = Math.min(1, t / FEED_FLY_DOWN_SEC)
+      const e = u * u * (3 - 2 * u)
+      const floor = new vec3(this.feedFrom.x, this.doveHome.y, this.feedFrom.z)
+      pos = vec3.lerp(this.feedFrom, floor, e).add(new vec3(0, 6 * Math.sin(u * Math.PI), 0))
+      roll = 8 * Math.sin(now * 28)
+      sx = 1 + 0.06 * Math.sin(now * 36)
+      const viewer = this.viewerPos()
+      if (viewer !== null) faceYaw = this.yawToward(pos, viewer, this.doveFrontIsPlusZ)
+      if (u >= 1) {
+        pos = floor
+        this.doveHome = floor
+        this.feedPhase = 0
+        this.feedTarget = null
+        this.perchBlocked = true
+        this.startMove(Move.Hop, now)
+      }
+    }
+    this.dovePos = pos
+    this.doveYawAngle += wrapAngle(faceYaw - this.doveYawAngle) * Math.min(1, dt * TURN_SPEED * 2)
+    const rot = quat
+      .angleAxis(this.doveYawAngle, vec3.up())
+      .multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward()))
+      .multiply(quat.angleAxis(pitch * MathUtils.DegToRad, vec3.right()))
+    this.doveTransform.setWorldRotation(rot)
+    this.doveTransform.setWorldPosition(pos.add(new vec3(0, growLift, 0)))
+    this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
+    this.setSmile(this.feedPhase === 2 ? 1.2 : 1)
+  }
+
+  /** True while it is running to, or pecking at, a treat. */
+  isChasingFood(): boolean {
+    return this.foodTarget !== null
+  }
+
+  /** True once the dove is out and free to walk (not hatching, not on a hand). */
+  canWalk(): boolean {
+    return this.wired && this.stage === Stage.DoveIdle && this.perch === Perch.None && this.feedPhase === 0
+  }
+
+  /** Feet position of the dove (world, cm). */
+  getDovePosition(): vec3 {
+    return this.dovePos
+  }
+
+  /** Grow to (1 + growthPerStage * stage) times the hatchling size, with a happy bounce. */
+  growUp(stage: number, growthPerStage: number, maxStages: number = 0): void {
+    if (!this.wired) return
+    if (this.pigeon !== null) {
+      // The pigeon changes shape, size and colour itself: 0 = baby, 1 = adult at the last stage.
+      this.growthFrom = this.currentGrowth()
+      this.growthTo = maxStages > 0 ? Math.min(1, stage / maxStages) : Math.min(1, stage * growthPerStage)
+      this.growFrom = 1
+      this.growTo = 1
+    } else {
+      this.growFrom = this.doveBaseScale.x / Math.max(0.0001, this.doveOrigScale.x)
+      this.growTo = 1 + growthPerStage * stage
+    }
+    this.growStart = getTime()
+    this.onChirpEvent.invoke()
+    for (let i = 0; i < 5; i++) {
+      this.effects.spawnHeart(this.dovePos.add(new vec3((i - 2) * 2.5, 8 * this.growTo, 0)), 1.6)
+    }
+    this.effects.burstSparkles(this.dovePos.add(new vec3(0, 5 * this.growTo, 0)), new vec4(1, 0.9, 0.5, 1), 14)
+  }
+
+  /** Eases the size toward the latest stage (called every frame while the dove is out). */
+  private updateGrowth(now: number): number {
+    const t = now - this.growStart
+    if (t < 0 || t > GROW_SEC) {
+      this.setPigeonGrowth(this.growthTo)
+      const k = this.growTo
+      this.doveBaseScale = this.doveOrigScale.uniformScale(k)
+      return 0
+    }
+    const u = t / GROW_SEC
+    const e = 1 - Math.pow(1 - u, 3)
+    this.setPigeonGrowth(this.growthFrom + (this.growthTo - this.growthFrom) * e)
+    const k = this.growFrom + (this.growTo - this.growFrom) * e
+    this.doveBaseScale = this.doveOrigScale.uniformScale(k)
+    // A bounce on top: returns an extra lift in cm.
+    return 3 * Math.sin(u * Math.PI)
+  }
+
+  /** Run (hop-run) to the treat, facing where it goes, then two pecks, then onAte. */
+  private updateChase(now: number, dt: number, growLift: number): void {
+    const target = this.foodTarget!
+    const to = new vec3(target.x - this.dovePos.x, 0, target.z - this.dovePos.z)
+    const dist = to.length
+    const b = this.doveBaseScale
+    let lift = growLift
+    let pitch = 0
+    let roll = 0
+    let sx = 1
+    let sy = 1
+    let faceYaw = this.doveYawAngle
+
+    if (dist > 2.5 && this.peckStart < 0) {
+      const speed = Math.max(CHASE_MIN_SPEED, Math.min(CHASE_MAX_SPEED, dist * 1.4))
+      const step = Math.min(dist, speed * dt)
+      const dir = to.uniformScale(1 / dist)
+      this.dovePos = new vec3(this.dovePos.x + dir.x * step, target.y, this.dovePos.z + dir.z * step)
+      this.doveHome = this.dovePos
+      // Little hop-run: bob, lean in, rock.
+      const hz = 9 + speed * 0.05
+      lift += 1.4 * Math.abs(Math.sin(now * hz))
+      pitch = 8
+      roll = 6 * Math.sin(now * hz)
+      sy = 1 + 0.05 * Math.sin(now * hz * 2)
+      faceYaw = this.yawToward(this.dovePos, target, this.doveFrontIsPlusZ)
+    } else {
+      if (this.peckStart < 0) this.peckStart = now
+      const u = Math.min(1, (now - this.peckStart) / PECK_SEC)
+      // Two pecks: tip forward, back, forward, back.
+      pitch = 38 * Math.abs(Math.sin(u * Math.PI * 2))
+      sy = 1 - 0.06 * Math.abs(Math.sin(u * Math.PI * 2))
+      faceYaw = dist > 0.3 ? this.yawToward(this.dovePos, target, this.doveFrontIsPlusZ) : this.doveYawAngle
+      if (u >= 1) {
+        this.peckStart = -1
+        this.foodTarget = null
+        this.onAteEvent.invoke()
+        this.startMove(Move.Rest, now)
+      }
+    }
+    this.doveYawAngle += wrapAngle(faceYaw - this.doveYawAngle) * Math.min(1, dt * TURN_SPEED * 2)
+
+    const rot = quat
+      .angleAxis(this.doveYawAngle, vec3.up())
+      .multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward()))
+      .multiply(quat.angleAxis(pitch * MathUtils.DegToRad, vec3.right()))
+    this.doveTransform.setWorldRotation(rot)
+    this.doveTransform.setWorldPosition(this.dovePos.add(new vec3(0, lift, 0)))
+    this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
+  }
+
+  /** Where the egg or the dove is right now (for spatial sound); null when neither is out. */
+  getSoundPosition(): vec3 | null {
+    if (!isNull(this.eggTransform)) {
+      return this.eggTransform.getWorldPosition()
+    }
+    if (this.wired && this.babyDove.enabled) {
+      return this.doveTransform.getWorldPosition().add(new vec3(0, DOVE_CENTER_CM, 0))
+    }
+    return null
+  }
+
+  private viewerPos(): vec3 | null {
+    return this.viewer && !isNull(this.viewer) ? this.viewer.getWorldPosition() : null
+  }
+
+  private onUpdate(): void {
+    this.updateFrame()
+    this.updatePigeonAnim()
+  }
+
+  private updateFrame(): void {
+    const dt = getDeltaTime()
+    if (this.effects) {
+      this.effects.update(dt, this.viewerPos())
+    }
+    if (this.stage === Stage.Idle) {
+      return
+    }
+    // A sibling may have destroyed the egg mid-sequence.
+    if ((this.stage === Stage.Drop || this.stage === Stage.Wobble || this.stage === Stage.Crack) &&
+        (isNull(this.egg) || isNull(this.eggTransform))) {
+      this.cancelSequence()
+      return
+    }
+    const now = getTime()
+    const t = now - this.stageStart
+
+    switch (this.stage) {
+      case Stage.Drop:
+        this.updateDrop(t)
+        break
+      case Stage.Wobble:
+        this.updateWobble(t, now)
+        break
+      case Stage.Crack:
+        this.updateCrack(t)
+        break
+      case Stage.Pop:
+        this.updatePop(t)
+        break
+      case Stage.DoveIdle:
+        this.updateIdle(now, dt)
+        break
+    }
+  }
+
+  // --- Egg -------------------------------------------------------------------
+
+  private updateDrop(t: number): void {
+    const u = Math.min(1, t / DROP_SEC)
+    // Arc from where the egg was to the spot, with a spin of joy on the way.
+    const e = u * u * (3 - 2 * u)
+    const peak = Math.max(this.dropHeightCm * 0.5, this.hopStart.y - this.targetPos.y + 4)
+    const arc = 4 * u * (1 - u) * peak
+    const p = vec3.lerp(this.hopStart, this.targetPos, e)
+    const y = this.hopStart.y + (this.targetPos.y - this.hopStart.y) * (u * u) + arc
+    this.eggTransform.setWorldPosition(new vec3(p.x, y, p.z))
+    const spin = quat.angleAxis((1 - e) * Math.PI * 2, vec3.up())
+    this.eggTransform.setWorldRotation(this.eggYaw.multiply(spin))
+    if (u >= 1) {
+      this.eggTransform.setWorldPosition(this.targetPos)
+      this.eggTransform.setWorldRotation(this.eggYaw)
+      this.landTime = getTime()
+      this.enterStage(Stage.Wobble)
+      this.onEggLandedEvent.invoke()
+    }
+  }
+
+  private applyLandingSquash(now: number): boolean {
+    if (this.landTime < 0) {
+      return false
+    }
+    const st = now - this.landTime
+    if (st >= SQUASH_SEC) {
+      this.eggTransform.setLocalScale(this.eggBaseScale)
+      this.landTime = -1
+      return false
+    }
+    // 0 -> 1 -> 0 over the squash window
+    const k = Math.sin((st / SQUASH_SEC) * Math.PI)
+    this.setEggSquash(1 + 0.1 * k, 1 - 0.18 * k)
+    return true
+  }
+
+  private setEggSquash(xz: number, y: number): void {
+    const b = this.eggBaseScale
+    this.eggTransform.setLocalScale(new vec3(b.x * xz, b.y * y, b.z * xz))
+  }
+
+  private updateWobble(t: number, now: number): void {
+    const squashing = this.applyLandingSquash(now)
+
+    const total = Math.max(0.01, this.hatchDelaySec)
+    const pulses = Math.max(1, Math.round(this.wobbleCount))
+    const slot = total / pulses
+    let angleDeg = 0
+    let hop = 0
+    if (t < total) {
+      const idx = Math.min(pulses - 1, Math.floor(t / slot))
+      const local = t - idx * slot
+      const active = slot * WOBBLE_ACTIVE_FRACTION
+      if (local < active) {
+        const u = local / active
+        const grow = pulses > 1 ? idx / (pulses - 1) : 1
+        const amp = WOBBLE_MIN_DEG + (WOBBLE_MAX_DEG - WOBBLE_MIN_DEG) * grow
+        // Damped rocking: two full swings decaying to rest.
+        angleDeg = amp * Math.sin(u * Math.PI * 4) * (1 - u)
+        // A little jump at the start of each pulse, as if something inside kicks.
+        if (u < 0.25) {
+          hop = WOBBLE_HOP_CM * (0.6 + 0.4 * grow) * Math.sin((u / 0.25) * Math.PI)
+          if (!squashing) {
+            const k = Math.sin((u / 0.25) * Math.PI)
+            this.setEggSquash(1 - 0.05 * k, 1 + 0.08 * k)
+          }
+        } else if (!squashing) {
+          this.eggTransform.setLocalScale(this.eggBaseScale)
+        }
+      }
+    }
+    this.eggTransform.setWorldPosition(this.targetPos.add(new vec3(0, hop, 0)))
+    // Egg origin sits at its base, so rolling about local Z rocks around the base.
+    this.eggTransform.setWorldRotation(
+      this.eggYaw.multiply(quat.angleAxis(angleDeg * MathUtils.DegToRad, vec3.forward()))
+    )
+
+    if (t >= total) {
+      this.eggTransform.setWorldPosition(this.targetPos)
+      this.eggTransform.setWorldRotation(this.eggYaw)
+      this.eggTransform.setLocalScale(this.eggBaseScale)
+      this.landTime = -1
+      this.enterStage(Stage.Crack)
+      this.onCrackEvent.invoke()
+    }
+  }
+
+  private updateCrack(t: number): void {
+    if (t < CRACK_STRETCH_SEC) {
+      // Faster and faster shaking while the egg stretches up.
+      const u = t / CRACK_STRETCH_SEC
+      const shake = CRACK_SHAKE_DEG * (0.4 + 0.6 * u)
+      const roll = shake * Math.sin(t * (50 + 40 * u)) * MathUtils.DegToRad
+      this.eggTransform.setWorldRotation(this.eggYaw.multiply(quat.angleAxis(roll, vec3.forward())))
+      const jitter = CRACK_JITTER_CM * Math.sin(t * 53)
+      const right = this.eggYaw.multiplyVec3(vec3.right())
+      this.eggTransform.setWorldPosition(this.targetPos.add(right.uniformScale(jitter)))
+      this.setEggSquash(1 - 0.06 * u, 1 + 0.14 * u)
+      return
+    }
+    const s = t - CRACK_STRETCH_SEC
+    if (s < CRACK_SQUASH_SEC) {
+      // Gather down before the burst.
+      const u = s / CRACK_SQUASH_SEC
+      this.eggTransform.setWorldPosition(this.targetPos)
+      this.eggTransform.setWorldRotation(this.eggYaw)
+      this.setEggSquash(0.94 + 0.2 * u, 1.14 - 0.3 * u)
+      return
+    }
+    this.burst()
+  }
+
+  /** The shell bursts: hide the egg, throw shell pieces and sparkles, pop the dove out. */
+  private burst(): void {
+    const eggVisual = this.findVisual(this.egg)
+    this.effects.setFallbackMaterial(eggVisual ? eggVisual.mainMaterial : null)
+    const center = this.targetPos.add(new vec3(0, 3, 0))
+    this.effects.burstShell(eggVisual, center, this.targetPos.y, SHELL_PIECES)
+    this.effects.burstSparkles(center, this.tintFor(this.element), SPARKLES)
+    this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 1)
+
+    this.eggTransform.setWorldPosition(this.targetPos)
+    this.eggTransform.setWorldRotation(this.eggYaw)
+    this.eggTransform.setLocalScale(this.eggBaseScale)
+    this.egg.enabled = false
+    this.onBurstEvent.invoke()
+    this.startPop()
+  }
+
+  // --- Dove ------------------------------------------------------------------
+
+  private startPop(): void {
+    this.egg = null
+    this.eggTransform = null
+    this.applyTint(this.element)
+    this.doveHome = this.targetPos
+    this.dovePos = this.targetPos
+    this.doveTransform.setLocalScale(this.doveBaseScale.uniformScale(0.001))
+    this.doveTransform.setWorldPosition(this.targetPos)
+    this.doveTransform.setWorldRotation(quat.angleAxis(this.doveYawAngle, vec3.up()))
+    this.setSmile(0)
+    this.babyDove.enabled = true
+    this.enterStage(Stage.Pop)
+  }
+
+  private updatePop(t: number): void {
+    const u = Math.min(1, t / POP_SEC)
+    const s = Math.max(0.001, easeOutBack(u))
+    // Squash-stretch while it pops: tall in the air, wide on landing.
+    const stretch = 1 + 0.15 * Math.sin(u * Math.PI)
+    const b = this.doveBaseScale
+    this.doveTransform.setLocalScale(new vec3(b.x * s / Math.sqrt(stretch), b.y * s * stretch, b.z * s / Math.sqrt(stretch)))
+    // A jump and a full happy spin that ends facing the user.
+    const jump = 4 * u * (1 - u) * POP_JUMP_CM
+    this.doveTransform.setWorldPosition(this.targetPos.add(new vec3(0, jump, 0)))
+    const spin = (1 - easeOutCubic(u)) * Math.PI * 2
+    this.doveTransform.setWorldRotation(quat.angleAxis(this.doveYawAngle + spin, vec3.up()))
+    // The smile grows in during the second half.
+    this.setSmile(u < 0.5 ? 0 : easeOutBack((u - 0.5) / 0.5))
+    if (u >= 1) {
+      this.doveTransform.setLocalScale(this.doveBaseScale)
+      this.doveTransform.setWorldPosition(this.targetPos)
+      this.setSmile(1)
+      // A small splash as it lands from the pop-out jump.
+      this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 0.5)
+      for (let i = 0; i < 3; i++) {
+        this.effects.spawnHeart(this.targetPos.add(new vec3(0, 7 + i * 1.5, 0)), 1.6 - i * 0.2)
+      }
+      this.lastHeartTime = getTime()
+      this.hopsSinceChirp = 0
+      this.startMove(Move.Hop, getTime())
+      if (this.proceduralIdle) {
+        this.enterStage(Stage.DoveIdle)
+      } else {
+        this.stage = Stage.Idle
+      }
+      this.onHatchedEvent.invoke(this.element)
+    }
+  }
+
+  private startMove(move: Move, now: number): void {
+    this.move = move
+    this.moveStart = now
+    switch (move) {
+      case Move.Hop:
+        this.moveDuration = HOP_SEC
+        break
+      case Move.Waddle: {
+        this.moveDuration = WADDLE_SEC
+        this.waddleFrom = this.dovePos
+        const a = Math.random() * Math.PI * 2
+        const r = this.wanderRadiusCm * (0.4 + 0.6 * Math.random())
+        this.waddleTo = this.doveHome.add(new vec3(Math.sin(a) * r, 0, Math.cos(a) * r))
+        break
+      }
+      case Move.Tilt:
+        this.moveDuration = TILT_SEC
+        this.tiltSide = Math.random() < 0.5 ? -1 : 1
+        break
+      case Move.Pet:
+        this.moveDuration = PET_SEC
+        break
+      default:
+        this.moveDuration = 0.6 + Math.random() * 0.9
+    }
+  }
+
+  private pickNextMove(now: number): void {
+    const r = Math.random()
+    const next = r < 0.35 ? Move.Hop : r < 0.6 ? Move.Waddle : r < 0.8 ? Move.Tilt : Move.Rest
+    this.startMove(next, now)
+  }
+
+  /** Lively idle: hops, waddles, head tilts and rests, always turning to face the user. */
+  private updateIdle(now: number, dt: number): void {
+    this.updatePetting(now)
+    this.updateAura(dt)
+    const growLift = this.updateGrowth(now)
+    if (this.feedPhase !== 0) {
+      this.updateHandFeed(now, dt, growLift)
+      return
+    }
+    if (this.updatePerch(now, dt)) {
+      return
+    }
+    if (this.foodTarget !== null && this.move !== Move.Pet) {
+      this.updateChase(now, dt, growLift)
+      return
+    }
+    const t = now - this.moveStart
+    const u = Math.min(1, t / this.moveDuration)
+    const b = this.doveBaseScale
+    let lift = 0
+    let roll = 0
+    let pitch = 0
+    let sx = 1
+    let sy = 1
+
+    switch (this.move) {
+      case Move.Hop: {
+        // Crouch, jump, land with a squash.
+        if (u < 0.2) {
+          const k = Math.sin((u / 0.2) * Math.PI)
+          sx = 1 + 0.12 * k
+          sy = 1 - 0.16 * k
+        } else if (u < 0.8) {
+          const a = (u - 0.2) / 0.6
+          lift = 4 * a * (1 - a) * HOP_CM
+          sx = 0.94
+          sy = 1.1
+          pitch = -8 * Math.sin(a * Math.PI)
+        } else {
+          const k = Math.sin(((u - 0.8) / 0.2) * Math.PI)
+          sx = 1 + 0.1 * k
+          sy = 1 - 0.14 * k
+        }
+        break
+      }
+      case Move.Waddle: {
+        const e = u * u * (3 - 2 * u)
+        this.dovePos = vec3.lerp(this.waddleFrom, this.waddleTo, e)
+        // Side-to-side rocking with tiny steps.
+        roll = 9 * Math.sin(u * Math.PI * 6)
+        lift = 0.5 * Math.abs(Math.sin(u * Math.PI * 6))
+        break
+      }
+      case Move.Tilt: {
+        // Curious head tilt: lean, hold, come back.
+        roll = 14 * this.tiltSide * Math.sin(u * Math.PI)
+        break
+      }
+      case Move.Pet: {
+        // Happy wiggle: squish down into the hand, a little bounce, a shake from side to side.
+        const k = Math.sin(u * Math.PI)
+        sx = 1 + 0.12 * k * (0.6 + 0.4 * Math.sin(u * Math.PI * 6))
+        sy = 1 - 0.14 * k * (0.6 + 0.4 * Math.sin(u * Math.PI * 6))
+        lift = 1.2 * Math.abs(Math.sin(u * Math.PI * 3)) * k
+        roll = 12 * Math.sin(u * Math.PI * 5) * k
+        pitch = -10 * k
+        break
+      }
+      default: {
+        // Breathing.
+        sy = 1 + 0.03 * Math.sin(t * 3)
+      }
+    }
+
+    // Always turn toward the user, smoothly.
+    const viewer = this.viewerPos()
+    if (viewer !== null) {
+      const want = this.yawToward(this.dovePos, viewer, this.doveFrontIsPlusZ)
+      this.doveYawAngle += wrapAngle(want - this.doveYawAngle) * Math.min(1, dt * TURN_SPEED)
+    }
+
+    const fwd = vec3.forward()
+    const right = vec3.right()
+    const rot = quat
+      .angleAxis(this.doveYawAngle, vec3.up())
+      .multiply(quat.angleAxis(roll * MathUtils.DegToRad, fwd))
+      .multiply(quat.angleAxis(pitch * MathUtils.DegToRad, right))
+    this.doveTransform.setWorldRotation(rot)
+    this.doveTransform.setWorldPosition(this.dovePos.add(new vec3(0, lift + growLift, 0)))
+    this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
+    // Big smile on every hop.
+    this.setSmile(this.move === Move.Hop ? 1 + 0.25 * Math.sin(u * Math.PI)
+      : this.move === Move.Pet ? 1 + 0.4 * Math.sin(u * Math.PI) : 1)
+
+    // Hearts while the user is close.
+    if (viewer !== null && this.heartsNearCm > 0 && viewer.distance(this.dovePos) < this.heartsNearCm &&
+        now - this.lastHeartTime > HEART_EVERY_SEC) {
+      this.lastHeartTime = now
+      this.effects.spawnHeart(this.dovePos.add(new vec3(0, 8, 0)), 1.3)
+    }
+
+    if (u >= 1) {
+      if (this.move === Move.Hop) {
+        this.hopsSinceChirp++
+        if (this.hopsSinceChirp >= 2 || Math.random() < 0.4) {
+          this.hopsSinceChirp = 0
+          this.onChirpEvent.invoke()
+        }
+      }
+      this.pickNextMove(now)
+    }
+  }
+
+  // --- Petting ---------------------------------------------------------------
+
+  /** Is a tracked hand (fingertips or palm) touching the dove's body? */
+  private handTouchesDove(): boolean {
+    let hands: HandInputData
+    try {
+      hands = HandInputData.getInstance()
+    } catch (e) {
+      return false
+    }
+    if (!hands) return false
+    const center = this.dovePos.add(new vec3(0, DOVE_CENTER_CM, 0))
+    const types: ("left" | "right")[] = ["left", "right"]
+    for (let i = 0; i < types.length; i++) {
+      if (this.perch !== Perch.None && types[i] === this.perchHand) continue
+      const hand = hands.getHand(types[i])
+      if (!hand || !hand.isTracked()) continue
+      const points: (vec3 | null)[] = [
+        hand.indexTip ? hand.indexTip.position : null,
+        hand.middleTip ? hand.middleTip.position : null,
+        hand.thumbTip ? hand.thumbTip.position : null,
+        hand.getPalmCenter()
+      ]
+      for (let k = 0; k < points.length; k++) {
+        const pt = points[k]
+        if (pt && pt.distance(center) < this.petRadiusCm) return true
+      }
+    }
+    return false
+  }
+
+  /** A new touch starts a happy reaction; a hand that stays keeps hearts coming. */
+  private updatePetting(now: number): void {
+    const touching = this.handTouchesDove()
+    if (touching && !this.touching && now - this.lastPetTime > PET_SEC * 0.6) {
+      this.lastPetTime = now
+      this.lastPetHeartTime = now
+      this.startMove(Move.Pet, now)
+      const top = this.dovePos.add(new vec3(0, 9, 0))
+      for (let i = 0; i < 3; i++) {
+        this.effects.spawnHeart(top.add(new vec3(0, i * 1.5, 0)), 1.5 - i * 0.2)
+      }
+      this.effects.burstSparkles(this.dovePos.add(new vec3(0, DOVE_CENTER_CM, 0)), this.splashColorFor(this.element), 8)
+      print("[DovePetHatchController] Petted")
+      this.onPettedEvent.invoke()
+      // Touched with the back of the hand up: tell the user to turn the palm over.
+      if (this.perch === Perch.None && this.findPalmUp(PALM_UP_ON, false) === null &&
+          now - this.lastAskPalmUp > ASK_PALM_UP_EVERY_SEC) {
+        this.lastAskPalmUp = now
+        this.onAskPalmUpEvent.invoke()
+      }
+    } else if (touching && now - this.lastPetHeartTime > PET_HEART_EVERY_SEC) {
+      this.lastPetHeartTime = now
+      this.effects.spawnHeart(this.dovePos.add(new vec3(0, 9, 0)), 1.3)
+      if (this.move !== Move.Pet) this.startMove(Move.Pet, now)
+    }
+    this.touching = touching
+  }
+
+  // --- Perching on the palm ------------------------------------------------------
+
+  /**
+   * The palm of a tracked hand, if it faces up at least `minUp` (normal . world up).
+   * The palm normal comes from the wrist and the index and pinky knuckles; it points out of
+   * the palm, so it is up for a palm held flat and face up. With `onlyPerchHand`, only the
+   * hand the dove stands on is checked.
+   */
+  private findPalmUp(minUp: number, onlyPerchHand: boolean): Palm | null {
+    let hands: HandInputData
+    try {
+      hands = HandInputData.getInstance()
+    } catch (e) {
+      return null
+    }
+    if (!hands) return null
+    const types: ("left" | "right")[] = onlyPerchHand ? [this.perchHand] : ["right", "left"]
+    for (let i = 0; i < types.length; i++) {
+      const hand = hands.getHand(types[i])
+      if (!hand || !hand.isTracked() || !hand.wrist || !hand.indexKnuckle || !hand.pinkyKnuckle) continue
+      const wrist = hand.wrist.position
+      const toIndex = hand.indexKnuckle.position.sub(wrist)
+      const toPinky = hand.pinkyKnuckle.position.sub(wrist)
+      let normal = types[i] === "right" ? toIndex.cross(toPinky) : toPinky.cross(toIndex)
+      if (normal.length < 1e-4) continue
+      normal = normal.normalize()
+      if (normal.dot(vec3.up()) < minUp) continue
+      const center = hand.getPalmCenter()
+      if (!center) continue
+      return { hand: types[i], center, normal }
+    }
+    return null
+  }
+
+  /** Feet position on the palm: a little out of the palm along its normal. */
+  private palmFeet(): vec3 {
+    return this.palmPos.add(this.palmNormal.uniformScale(1.0))
+  }
+
+  /**
+   * Hopping onto an upturned palm, strolling on it and hopping back down.
+   * Returns true while the perch drives the dove (the normal idle then waits).
+   */
+  private updatePerch(now: number, dt: number): boolean {
+    if (this.perch === Perch.None) {
+      const palm = this.findPalmUp(PALM_UP_ON, false)
+      if (this.perchBlocked) {
+        // Wait until the feeding hand is lowered or turned over before perching again.
+        if (palm === null) this.perchBlocked = false
+        return false
+      }
+      if (palm === null) return false
+      const flat = new vec3(palm.center.x - this.dovePos.x, 0, palm.center.z - this.dovePos.z)
+      if (flat.length > this.palmReachCm || palm.center.y < this.dovePos.y - 2) return false
+      this.perch = Perch.HopOn
+      this.perchHand = palm.hand
+      this.perchStart = now
+      this.perchFrom = this.dovePos
+      this.palmPos = palm.center
+      this.palmNormal = palm.normal
+      this.palmLostTime = 0
+      this.onChirpEvent.invoke()
+      print("[DovePetHatchController] Hopping onto the " + palm.hand + " palm")
+    }
+
+    // Follow the palm smoothly; notice when it turns over or goes away.
+    const palm = this.findPalmUp(this.perch === Perch.HopOff ? -2 : PALM_UP_OFF, true)
+    if (palm !== null) {
+      const k = 1 - Math.exp(-dt * 18)
+      this.palmPos = vec3.lerp(this.palmPos, palm.center, k)
+      this.palmNormal = vec3.lerp(this.palmNormal, palm.normal, k).normalize()
+      this.palmLostTime = 0
+    } else {
+      this.palmLostTime += dt
+    }
+    if ((this.perch === Perch.HopOn || this.perch === Perch.OnHand) && palm === null && this.palmLostTime > PALM_LOST_SEC) {
+      this.startHopOff(now)
+    }
+
+    const t = now - this.perchStart
+    const b = this.doveBaseScale
+    let feet = this.dovePos
+    let up = vec3.up()
+    let roll = 0
+    let sx = 1
+    let sy = 1
+
+    if (this.perch === Perch.HopOn || this.perch === Perch.HopOff) {
+      const dur = this.perch === Perch.HopOn ? PERCH_HOP_ON_SEC : PERCH_HOP_OFF_SEC
+      const u = Math.min(1, t / dur)
+      const e = u * u * (3 - 2 * u)
+      const to = this.perch === Perch.HopOn ? this.palmFeet() : this.doveHome
+      const arc = 4 * u * (1 - u) * (6 + Math.max(0, to.y - this.perchFrom.y) * 0.3)
+      feet = vec3.lerp(this.perchFrom, to, e).add(new vec3(0, arc, 0))
+      sy = 1 + 0.12 * Math.sin(u * Math.PI)
+      sx = 1 - 0.06 * Math.sin(u * Math.PI)
+      if (u >= 1) {
+        if (this.perch === Perch.HopOn) {
+          this.perch = Perch.OnHand
+          this.walkFrom = vec3.zero()
+          this.walkTo = vec3.zero()
+          this.walkStart = now
+          this.walkDuration = 0.8
+          for (let i = 0; i < 3; i++) {
+            this.effects.spawnHeart(this.palmFeet().add(new vec3(0, 9 + i * 1.5, 0)), 1.5 - i * 0.2)
+          }
+          this.onPerchChangedEvent.invoke(true)
+        } else {
+          this.perch = Perch.None
+          this.dovePos = this.doveHome
+          this.startMove(Move.Hop, now)
+          this.onPerchChangedEvent.invoke(false)
+          print("[DovePetHatchController] Hopped back down")
+        }
+      }
+    } else {
+      // On the palm: stroll to a nearby spot now and then, rocking as it walks.
+      let wu = Math.min(1, (now - this.walkStart) / this.walkDuration)
+      if (wu >= 1) {
+        this.walkFrom = this.walkTo
+        const a = Math.random() * Math.PI * 2
+        const r = Math.random() < 0.35 ? 0 : PALM_WALK_CM * (0.4 + 0.6 * Math.random())
+        this.walkTo = new vec3(Math.sin(a) * r, 0, Math.cos(a) * r)
+        this.walkStart = now
+        this.walkDuration = this.walkFrom.distance(this.walkTo) < 0.3 ? 0.8 + Math.random() : 0.9 + Math.random() * 0.5
+        wu = 0
+        if (Math.random() < 0.25) this.onChirpEvent.invoke()
+      }
+      const walking = this.walkFrom.distance(this.walkTo) >= 0.3
+      const e = wu * wu * (3 - 2 * wu)
+      const local = vec3.lerp(this.walkFrom, this.walkTo, e)
+      // Lay the stroll offset in the palm's plane.
+      const tilt = quat.rotationFromTo(vec3.up(), this.palmNormal)
+      feet = this.palmFeet().add(tilt.multiplyVec3(local))
+      up = this.palmNormal
+      if (walking) {
+        roll = 9 * Math.sin(wu * Math.PI * 6)
+        feet = feet.add(up.uniformScale(0.4 * Math.abs(Math.sin(wu * Math.PI * 6))))
+      } else {
+        sy = 1 + 0.03 * Math.sin(now * 3)
+      }
+      if (now - this.lastHeartTime > HEART_EVERY_SEC) {
+        this.lastHeartTime = now
+        this.effects.spawnHeart(feet.add(new vec3(0, 9, 0)), 1.3)
+      }
+    }
+
+    this.dovePos = feet
+    const viewer = this.viewerPos()
+    if (viewer !== null) {
+      const want = this.yawToward(feet, viewer, this.doveFrontIsPlusZ)
+      this.doveYawAngle += wrapAngle(want - this.doveYawAngle) * Math.min(1, dt * TURN_SPEED)
+    }
+    const rot = quat
+      .rotationFromTo(vec3.up(), up)
+      .multiply(quat.angleAxis(this.doveYawAngle, vec3.up()))
+      .multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward()))
+    this.doveTransform.setWorldRotation(rot)
+    this.doveTransform.setWorldPosition(feet)
+    this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
+    this.setSmile(this.perch === Perch.OnHand ? 1.15 : 1)
+    return true
+  }
+
+  private startHopOff(now: number): void {
+    this.perch = Perch.HopOff
+    this.perchStart = now
+    this.perchFrom = this.dovePos
+  }
+
+  // --- Element aura ------------------------------------------------------------
+
+  private updateAura(dt: number): void {
+    if (!this.elementAura) return
+    // Flames flicker densely; bubbles and leaves come more gently.
+    const every = this.element === "fire" ? 0.045 : this.element === "water" ? 0.14 : 0.2
+    this.auraTimer += dt
+    while (this.auraTimer >= every) {
+      this.auraTimer -= every
+      this.effects.spawnAura(this.element, this.dovePos)
+    }
+  }
+
+  // --- Pigeon ----------------------------------------------------------------
+
+  /** Spawns the animated pigeon inside babyDove and hides the old mesh. */
+  private spawnPigeon(): void {
+    if (isNull(this.pigeonPrefab)) return
+    try {
+      const n = this.babyDove.getChildrenCount()
+      for (let i = 0; i < n; i++) this.babyDove.getChild(i).enabled = false
+      // A holder takes size and turn; the pigeon's own root is scaled by its growth script.
+      const holder = global.scene.createSceneObject("PigeonHolder")
+      holder.setParent(this.babyDove)
+      const ht = holder.getTransform()
+      ht.setLocalPosition(vec3.zero())
+      ht.setLocalRotation(quat.angleAxis(this.pigeonYawDeg * MathUtils.DegToRad, vec3.up()))
+      ht.setLocalScale(vec3.one().uniformScale(this.pigeonScale))
+      const inst = this.pigeonPrefab.instantiate(holder)
+      inst.getTransform().setLocalPosition(vec3.zero())
+      inst.getTransform().setLocalRotation(quat.quatIdentity())
+      this.pigeon = inst
+      this.pigeonAnim = this.findComponentBelow(inst, "Component.AnimationPlayer") as AnimationPlayer
+      this.applyPigeonMaterial(inst)
+      const scripts = inst.getComponents("Component.ScriptComponent") as any[]
+      for (const sc of scripts) {
+        if (sc && typeof sc.setGrowth === "function") this.pigeonGrowth = sc
+      }
+      this.setPigeonGrowth(0)
+      this.playPigeon("Idle")
+      print("[DovePetHatchController] Using the animated pigeon" +
+        (this.pigeonAnim ? "" : " (no AnimationPlayer found)") + (this.pigeonGrowth ? "" : " (no PigeonGrowth found)"))
+    } catch (e) {
+      print("[DovePetHatchController] Could not spawn the pigeon: " + e)
+      this.pigeon = null
+    }
+  }
+
+  private findComponentBelow(obj: SceneObject, type: string): Component | null {
+    const own = obj.getComponent(type as any) as Component
+    if (own) return own
+    const n = obj.getChildrenCount()
+    for (let i = 0; i < n; i++) {
+      const found = this.findComponentBelow(obj.getChild(i), type)
+      if (found) return found
+    }
+    return null
+  }
+
+  /** Swaps in a material that shows on the glasses, with the pigeon's texture. */
+  private applyPigeonMaterial(inst: SceneObject): void {
+    if (isNull(this.pigeonMaterial)) return
+    const rmv = this.findComponentBelow(inst, "Component.RenderMeshVisual") as RenderMeshVisual
+    if (!rmv) return
+    const mat = this.pigeonMaterial.clone()
+    const pass = mat.mainPass as any
+    if (!isNull(this.pigeonTexture)) {
+      // glTF materials call it baseColorTexture, Lens Studio's own ones baseTex.
+      try { pass.baseColorTexture = this.pigeonTexture } catch (e) { /* not a glTF material */ }
+      try { pass.baseTex = this.pigeonTexture } catch (e) { /* not a Lens Studio material */ }
+      // The borrowed material's metal/roughness map belongs to another model: keep the pigeon matte.
+      try { pass.metallicFactor = 0 } catch (e) { /* no such slot */ }
+      try { pass.roughnessFactor = 0.85 } catch (e) { /* no such slot */ }
+    }
+    this.pigeonMat = mat
+    rmv.mainMaterial = mat
+    this.tintPigeon(0)
+  }
+
+  /** Chick tint at 0, the texture's own colours at 1. */
+  private tintPigeon(g: number): void {
+    if (this.pigeonMat === null) return
+    const k = Math.min(1, g / 0.6)
+    const c = this.chickTint
+    const tint = new vec4(c.x + (1 - c.x) * k, c.y + (1 - c.y) * k, c.z + (1 - c.z) * k, 1)
+    const pass = this.pigeonMat.mainPass as any
+    try {
+      if (pass.baseColorFactor !== undefined) pass.baseColorFactor = tint
+      else pass.baseColor = tint
+    } catch (e) {
+      // No tint slot: keep the texture as it is.
+    }
+  }
+
+  private currentGrowth(): number {
+    return this.pigeonGrowth ? Number(this.pigeonGrowth.growth) || 0 : 0
+  }
+
+  private setPigeonGrowth(g: number): void {
+    const v = Math.max(0, Math.min(1, g))
+    if (this.pigeonGrowth) this.pigeonGrowth.setGrowth(v)
+    this.tintPigeon(v)
+  }
+
+  /** Plays one of the pigeon's clips (Idle, Walk, Hop, Flap), looping, and stops the others. */
+  private playPigeon(name: string): void {
+    const player = this.pigeonAnim
+    if (!player || this.pigeonClip === name) return
+    let target = ""
+    const clips = player.clips
+    for (let i = 0; i < clips.length; i++) {
+      if (clips[i].name.endsWith("_" + name) || clips[i].name.endsWith("|" + name) || clips[i].name === name) {
+        target = clips[i].name
+      }
+    }
+    if (target === "") return
+    for (let i = 0; i < clips.length; i++) {
+      const c = clips[i].name
+      if (c !== target) {
+        player.stopClip(c)
+        player.setClipEnabled(c, false)
+      }
+    }
+    player.setClipEnabled(target, true)
+    player.playClip(target)
+    this.pigeonClip = name
+  }
+
+  /** Picks the clip from what the dove is doing this frame. */
+  private updatePigeonAnim(): void {
+    if (this.pigeon === null || !this.wired || !this.babyDove.enabled) return
+    const dt = Math.max(1e-3, getDeltaTime())
+    const d = this.dovePos.sub(this.lastAnimPos)
+    this.lastAnimPos = this.dovePos
+    const flat = Math.sqrt(d.x * d.x + d.z * d.z) / dt
+    const up = Math.abs(d.y) / dt
+    let clip = "Idle"
+    if (this.feedPhase === 1 || this.feedPhase === 3 || this.perch === Perch.HopOn || this.perch === Perch.HopOff ||
+        this.stage === Stage.Pop) {
+      clip = "Flap"
+    } else if (up > 40 && flat < 20) {
+      clip = "Hop"
+    } else if (flat > 60) {
+      clip = "Hop"
+    } else if (flat > 6) {
+      clip = "Walk"
+    }
+    this.playPigeon(clip)
+  }
+
+  // --- Face ------------------------------------------------------------------
+
+  private buildFace(): void {
+    const meshVisual = this.findVisual(this.babyDove)
+    if (!meshVisual) {
+      print("[DovePetHatchController] No dove mesh found - smile skipped.")
+      return
+    }
+    const fallback = isNull(this.doveMaterial) ? meshVisual.mainMaterial : this.doveMaterial
+    this.effects.setFallbackMaterial(fallback)
+    this.smileObject = this.effects.buildFace(
+      meshVisual.getSceneObject(), this.smileOffset, this.smileWidth, this.blush, this.blushOffset, this.blushSize
+    )
+    this.smileBaseScale = this.smileObject.getTransform().getLocalScale()
+  }
+
+  /** 0 = no smile, 1 = normal smile, above 1 = a wider, happier smile. */
+  private setSmile(k: number): void {
+    if (isNull(this.smileObject)) {
+      return
+    }
+    const s = this.smileBaseScale
+    const w = Math.max(0.001, k)
+    this.smileObject.getTransform().setLocalScale(new vec3(s.x * w, s.y * Math.max(0.001, Math.min(k, 1)), s.z))
+  }
+
+  // --- Tint ------------------------------------------------------------------
+
+  /** First RenderMeshVisual on obj or below it. */
+  private findVisual(obj: SceneObject): RenderMeshVisual | null {
+    if (isNull(obj)) {
+      return null
+    }
+    const own = obj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (own && !isNull(own.mesh)) {
+      return own
+    }
+    const n = obj.getChildrenCount()
+    for (let i = 0; i < n; i++) {
+      const found = this.findVisual(obj.getChild(i))
+      if (found) {
+        return found
+      }
+    }
+    return null
+  }
+
+  private collectVisuals(obj: SceneObject): void {
+    const comps = obj.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+    for (let i = 0; i < comps.length; i++) {
+      this.doveVisuals.push(comps[i])
+    }
+    const n = obj.getChildrenCount()
+    for (let i = 0; i < n; i++) {
+      this.collectVisuals(obj.getChild(i))
+    }
+  }
+
+  private prepareMaterial(): void {
+    if (this.materialPrepared) {
+      return
+    }
+    this.materialPrepared = true
+    try {
+      let source: Material = this.doveMaterial
+      if (isNull(source)) {
+        for (let i = 0; i < this.doveVisuals.length; i++) {
+          const v = this.doveVisuals[i]
+          if (!isNull(v) && !isNull(v.mainMaterial)) {
+            source = v.mainMaterial
+            break
+          }
+        }
+      }
+      if (isNull(source)) {
+        print("[DovePetHatchController] No dove material found - tint disabled.")
+        return
+      }
+      this.doveMat = source.clone()
+      for (let i = 0; i < this.doveVisuals.length; i++) {
+        const v = this.doveVisuals[i]
+        if (!isNull(v)) {
+          v.mainMaterial = this.doveMat
+        }
+      }
+    } catch (e) {
+      print("[DovePetHatchController] Could not prepare dove material: " + e)
+      this.doveMat = null
+    }
+  }
+
+  private tintFor(element: EggElement): vec4 {
+    switch (element) {
+      case "fire":
+        return this.fireTint
+      case "water":
+        return this.waterTint
+      default:
+        return this.grassTint
+    }
+  }
+
+  /** Strong colour for the hatch splash (the tints above are pale on purpose, for the dove). */
+  private splashColorFor(element: EggElement): vec4 {
+    switch (element) {
+      // A little over 1 so the drops stay bright under soft room lighting.
+      case "fire":
+        return new vec4(1.3, 0.55, 0.18, 1)
+      case "water":
+        return new vec4(0.35, 0.85, 1.3, 1)
+      default:
+        return new vec4(0.45, 1.1, 0.38, 1)
+    }
+  }
+
+  private applyTint(element: EggElement): void {
+    if (this.pigeon !== null) return
+    this.prepareMaterial()
+    if (isNull(this.doveMat)) {
+      return
+    }
+    try {
+      // Materials imported from glTF (BabyDove.glb) colour with baseColorFactor; others use baseColor.
+      const pass = this.doveMat.mainPass as any
+      const tint = this.tintFor(element)
+      if (pass.baseColorFactor !== undefined) {
+        pass.baseColorFactor = tint
+      } else {
+        pass.baseColor = tint
+      }
+    } catch (e) {
+      if (!this.tintWarned) {
+        this.tintWarned = true
+        print("[DovePetHatchController] Dove material has no baseColor - tint skipped: " + e)
+      }
+    }
+  }
+}
+
+function easeOutCubic(x: number): number {
+  const p = 1 - x
+  return 1 - p * p * p
+}
+
+/** Wraps an angle difference into -PI..PI so the dove turns the short way round. */
+function wrapAngle(a: number): number {
+  while (a > Math.PI) a -= Math.PI * 2
+  while (a < -Math.PI) a += Math.PI * 2
+  return a
+}

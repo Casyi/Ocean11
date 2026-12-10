@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/d6e34efc-3168-4f31-97ea-f9896f8998c2>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 15fed898-254f-4e08-840b-eb0eb3816d40
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 15fed898-254f-4e08-840b-eb0eb3816d40
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 3d37434f-dd52-48a8-831b-15e76065ccb7
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/3d37434f-dd52-48a8-831b-15e76065ccb7>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 026fddd0-5095-40b3-9912-783b16a448e3
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    adultBird: false
+    baseMaterial: false
+    cloudMaterial: false
+    holeRadiusCm: false
+    openRadiusCm: false
+    spotlightHeightCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - baseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      adultBird: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      holeRadiusCm: !<float> 22.000000
+      openRadiusCm: !<float> 75.000000
+      spotlightHeightCm: !<float> 230.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material baseMaterial {"hint":"Plain white material to tint (e.g. DoveEffects); cloned per part"}'
+    - '// @input Asset.Material cloudMaterial {"hint":"Magritte cloud material for the clouds drifting in the sky (optional; baseMaterial otherwise)"}'
+    - '// @input SceneObject adultBird {"hint":"The adult dove (child of this object, disabled). Its front faces +Z."}'
+    - '// @input float holeRadiusCm = 35 {"hint":"Hole radius (cm)"}'
+    - "// @input float openRadiusCm = 95 {\"hint\":\"The crack opens when the wearer's head is this close to it, measured along the floor (cm)\"}"
+    - '// @input float spotlightHeightCm = 230 {"hint":"Spotlight height above the floor (cm)"}'

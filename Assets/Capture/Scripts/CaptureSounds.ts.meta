@@ -1,0 +1,89 @@
+- !<AssetImportMetadata/cfa54cbf-1530-45a5-84ef-be2f4c1d494c>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 1336133c-3219-487f-b8c9-97d621b320cb
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 1336133c-3219-487f-b8c9-97d621b320cb
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 00a8b9e3-5f87-4813-b1fc-5b855f962f49
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/00a8b9e3-5f87-4813-b1fc-5b855f962f49>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 2efc566f-3e21-4e47-bb0f-5118e254425f
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cardAppear: false
+    cardCatch: false
+    cardDrop: false
+    cardToHand: false
+    countdownTick: false
+    doveArrive: false
+    doveDepart: false
+    doveSteal: false
+    flockReturn: false
+    memoryLand: false
+    memoryOpen: false
+    memoryPull: false
+    playSounds: false
+    shutter: false
+    volume: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - playSounds: true
+      volume: 0.800000
+      shutter: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      cardAppear: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      cardToHand: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      doveArrive: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      doveSteal: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      doveDepart: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      flockReturn: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      cardDrop: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      cardCatch: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      memoryOpen: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      countdownTick: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      memoryPull: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      memoryLand: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - "// @input bool playSounds = true {\"hint\":\"Play area C's own placeholder sounds. Untick once E plays the onSfx sounds.\"}"
+    - '// @input float volume = 0.8 {"widget":"slider", "min":0, "max":1, "step":0.05}'
+    - // @input Asset.AudioTrackAsset shutter
+    - // @input Asset.AudioTrackAsset cardAppear
+    - // @input Asset.AudioTrackAsset cardToHand
+    - // @input Asset.AudioTrackAsset doveArrive
+    - // @input Asset.AudioTrackAsset doveSteal
+    - // @input Asset.AudioTrackAsset doveDepart
+    - // @input Asset.AudioTrackAsset flockReturn
+    - // @input Asset.AudioTrackAsset cardDrop
+    - // @input Asset.AudioTrackAsset cardCatch
+    - // @input Asset.AudioTrackAsset memoryOpen
+    - // @input Asset.AudioTrackAsset countdownTick
+    - // @input Asset.AudioTrackAsset memoryPull
+    - // @input Asset.AudioTrackAsset memoryLand

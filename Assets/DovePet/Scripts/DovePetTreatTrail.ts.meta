@@ -1,0 +1,65 @@
+- !<AssetImportMetadata/9251e4a8-aef0-40ad-a7e1-5e1eea4a23dd>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> f71cc443-90ad-483c-aee7-5bbda4bc7a23
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> f71cc443-90ad-483c-aee7-5bbda4bc7a23
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 624f389d-5849-4954-9167-815adfb87ba8
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/624f389d-5849-4954-9167-815adfb87ba8>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: ef9d8be5-e344-4e3b-8d17-ef8a8b41a3e3
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    baseMaterial: false
+    growthPerStage: false
+    maxStages: false
+    maxTreats: false
+    seedColor: false
+    stepsPerStage: false
+    strideCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - baseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      stepsPerStage: !<float> 3000.000000
+      maxStages: !<float> 3.000000
+      growthPerStage: 0.350000
+      maxTreats: !<float> 8.000000
+      strideCm: !<float> 65.000000
+      seedColor: !<Vec4> {x: 0.950000, y: 0.720000, z: 0.320000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material baseMaterial {"hint":"Plain white material to tint for the seeds (e.g. DoveEffects); cloned once"}'
+    - '// @input float stepsPerStage = 3000 {"hint":"Steps the wearer walks for the dove to grow one stage. 3000 for the real thing; 10 for a demo."}'
+    - '// @input float maxStages = 3 {"hint":"How many times the dove can grow"}'
+    - '// @input float growthPerStage = 0.35 {"hint":"Size added per stage, as a fraction of the hatchling (0.35 = 35% bigger each stage)"}'
+    - '// @input float maxTreats = 8 {"hint":"Treats waiting on the floor at most; the oldest uneaten one is dropped beyond this"}'
+    - "// @input float strideCm = 65 {\"hint\":\"Without B Behaviour's footprints: head travel (cm) that counts as one step\"}"
+    - '// @input vec4 seedColor = {1,0.72,0.1,1} {"widget":"color"}'

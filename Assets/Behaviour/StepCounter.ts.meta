@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/c1ea51ec-3bed-4233-bdab-333a486b7cf4>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> eaa0a63e-1833-429b-9479-8069a14316ca
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> eaa0a63e-1833-429b-9479-8069a14316ca
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> b206a5f6-7ee2-4caa-8e85-f1a59cb248ca
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/b206a5f6-7ee2-4caa-8e85-f1a59cb248ca>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 1562832d-4040-4af0-8f4c-1e2a73992042
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    below: false
+    distance: false
+    fadeSeconds: false
+    hideWhenStill: false
+    holdSeconds: false
+    textColor: false
+    textSize: false
+    trail: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - trail: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      distance: !<float> 110.000000
+      below: 0.160000
+      textSize: !<float> 120.000000
+      hideWhenStill: false
+      holdSeconds: !<float> 3.000000
+      fadeSeconds: 0.800000
+      textColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 trail
+    - '// @input float distance = 110 {"hint":"Distance in cm from the eyes to the counter"}'
+    - '// @input float below = 0.16 {"hint":"How far below the centre of the view the counter sits, as a fraction of the distance"}'
+    - '// @input float textSize = 120 {"hint":"Size of the counter text"}'
+    - '// @input bool hideWhenStill {"hint":"Off: the counter is always on. On: it shows only while walking and fades when the wearer stops"}'
+    - '// @input float holdSeconds = 3 {"hint":"With hideWhenStill: seconds without a new step before the counter starts to fade"}'
+    - '// @input float fadeSeconds = 0.8 {"hint":"Seconds the fade in and the fade out take"}'
+    - '// @input vec4 textColor = {1,0.72,0.1,1} {"widget":"color"}'

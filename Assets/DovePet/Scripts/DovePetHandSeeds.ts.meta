@@ -1,0 +1,50 @@
+- !<AssetImportMetadata/ef48c325-1d0e-44f2-8751-a0697b7ade75>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 7db56414-9b48-442a-8f25-85a03967c83d
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 7db56414-9b48-442a-8f25-85a03967c83d
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 1d629caa-eb07-4f1c-b7a6-b8eff18aaa10
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/1d629caa-eb07-4f1c-b7a6-b8eff18aaa10>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: d27f4d7a-828d-45e8-aa7b-2e61fc459501
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    baseMaterial: false
+    glowColor: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - baseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      glowColor: !<Vec4> {x: 1.600000, y: 1.250000, z: 0.450000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material baseMaterial {"hint":"Plain white material to tint (e.g. DoveEffects); cloned and made to glow"}'
+    - "// @input vec4 glowColor = {1,0.72,0.1,1} {\"hint\":\"Same gold as B Behaviour's footprints, so the glows match\", \"widget\":\"color\"}"

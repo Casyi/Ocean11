@@ -1,0 +1,128 @@
+- !<AssetImportMetadata/24284c42-eee8-4857-801c-dca7f322dbb9>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> c4f62a3b-35ee-4384-8937-a66b8432ca8b
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> c4f62a3b-35ee-4384-8937-a66b8432ca8b
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 25ddf2cc-7341-4b6e-afa5-cb4577e62948
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/25ddf2cc-7341-4b6e-afa5-cb4577e62948>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 1a6c4271-c73b-45c5-9bde-8627a6ceece3
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    babyDove: false
+    blush: false
+    blushOffset: false
+    blushSize: false
+    chickTint: false
+    doveFrontIsPlusZ: false
+    doveMaterial: false
+    dropHeightCm: false
+    effectMaterial: false
+    elementAura: false
+    fireTint: false
+    grassTint: false
+    hatchDelaySec: false
+    heartsNearCm: false
+    palmReachCm: false
+    petRadiusCm: false
+    pigeonMaterial: false
+    pigeonPrefab: false
+    pigeonScale: false
+    pigeonTexture: false
+    pigeonYawDeg: false
+    proceduralIdle: false
+    smile: false
+    smileOffset: false
+    smileWidth: false
+    wanderRadiusCm: false
+    waterTint: false
+    wobbleCount: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - babyDove: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      pigeonPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      pigeonScale: !<float> 1.000000
+      pigeonYawDeg: !<float> 0.000000
+      pigeonMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      pigeonTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      chickTint: !<Vec4> {x: 1.000000, y: 0.920000, z: 0.620000, w: 1.000000}
+      doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      effectMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      grassTint: !<Vec4> {x: 0.620000, y: 0.900000, z: 0.550000, w: 1.000000}
+      fireTint: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.420000, w: 1.000000}
+      waterTint: !<Vec4> {x: 0.550000, y: 0.820000, z: 1.000000, w: 1.000000}
+      wobbleCount: !<float> 3.000000
+      hatchDelaySec: 2.500000
+      dropHeightCm: !<float> 15.000000
+      proceduralIdle: true
+      doveFrontIsPlusZ: true
+      wanderRadiusCm: !<float> 4.000000
+      smile: true
+      smileOffset: !<Vec3> {x: 0.000000, y: 0.050000, z: 0.470000}
+      smileWidth: 0.160000
+      blush: true
+      blushOffset: !<Vec3> {x: 0.190000, y: 0.200000, z: 0.360000}
+      blushSize: 0.050000
+      heartsNearCm: !<float> 45.000000
+      petRadiusCm: !<float> 8.000000
+      elementAura: true
+      palmReachCm: !<float> 30.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject babyDove {"hint":"Baby dove root (disabled until hatch). Its origin is at the feet."}'
+    - '// @input Asset.ObjectPrefab pigeonPrefab {"hint":"Animated pigeon (Pigeon_v2 prefab with PigeonGrowth). Spawned inside babyDove at start and used instead of its mesh: starts as a baby and grows into the adult form. Leave empty to keep the old mesh."}'
+    - '// @input float pigeonScale = 1 {"hint":"Size of the pigeon (its adult size; the baby is half of it)"}'
+    - '// @input float pigeonYawDeg {"hint":"Turns the pigeon around the vertical axis (degrees) so its beak points where the dove faces"}'
+    - "// @input Asset.Material pigeonMaterial {\"hint\":\"Material the pigeon is drawn with on Spectacles: a skinning glTF material, e.g. the old dove's geometry_0_baked. Its own shader comes out black, which is see-through on the glasses.\"}"
+    - "// @input Asset.Texture pigeonTexture {\"hint\":\"The pigeon's colour texture (Pigeon_BaseColor)\"}"
+    - "// @input vec4 chickTint = {1,0.92,0.62,1} {\"hint\":\"Tint of the newly hatched chick; it fades to the texture's own colours as it grows up\", \"widget\":\"color\"}"
+    - '// @input Asset.Material doveMaterial {"hint":"Optional dove material. If empty, the first RenderMeshVisual material under babyDove is used."}'
+    - "// @input Asset.Material effectMaterial {\"hint\":\"Optional material for sparkles, hearts and the smile (an Unlit material gives the brightest colours). If empty, the egg's material is cloned.\"}"
+    - '// @input vec4 grassTint = {0.62,0.9,0.55,1} {"widget":"color"}'
+    - '// @input vec4 fireTint = {1,0.62,0.42,1} {"widget":"color"}'
+    - '// @input vec4 waterTint = {0.55,0.82,1,1} {"widget":"color"}'
+    - '// @input float wobbleCount = 3 {"hint":"Number of wobble pulses before the crack"}'
+    - '// @input float hatchDelaySec = 2.5 {"hint":"Total wobble duration (seconds) before the egg cracks"}'
+    - '// @input float dropHeightCm = 15 {"hint":"Height (cm) of the hop that carries the egg onto the spot"}'
+    - '// @input bool proceduralIdle = true {"hint":"Keep the hatched dove moving: hops, waddles and head tilts"}'
+    - "// @input bool doveFrontIsPlusZ = true {\"hint\":\"The dove model's beak points along +Z (BabyDove.glb does). Turn off for a model that faces -Z.\"}"
+    - '// @input float wanderRadiusCm = 4 {"hint":"How far (cm) the dove may waddle from where it hatched"}'
+    - '// @input bool smile = true {"hint":"Give the dove a smile"}'
+    - "// @input vec3 smileOffset = {0,0.05,0.47} {\"hint\":\"Smile position in the dove mesh's own units (BabyDove.glb spans -0.5..0.5; beak at +Z)\"}"
+    - "// @input float smileWidth = 0.16 {\"hint\":\"Smile width in the dove mesh's own units\"}"
+    - '// @input bool blush = true {"hint":"Pink blush cheeks next to the smile"}'
+    - '// @input vec3 blushOffset = {0.19,0.2,0.36} {"hint":"Right cheek position in mesh units (the left one is mirrored)"}'
+    - '// @input float blushSize = 0.05 {"hint":"Cheek radius in mesh units"}'
+    - '// @input float heartsNearCm = 45 {"hint":"Hearts float up while the user is closer than this (cm) to the dove (0 = only at hatch)"}'
+    - "// @input float petRadiusCm = 8 {\"hint\":\"A hand (fingertips or palm) closer than this (cm) to the dove's body pets it\"}"
+    - '// @input bool elementAura = true {"hint":"Flames (fire), bubbles (water) or leaves (grass) around the hatched dove"}'
+    - '// @input float palmReachCm = 30 {"hint":"Hold a hand palm up this close (cm, measured along the table) and the dove hops onto it"}'

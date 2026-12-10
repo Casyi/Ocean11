@@ -1,0 +1,77 @@
+- !<AssetImportMetadata/6f0f84d4-5f30-453c-b655-c8cee7d3e17b>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 4513b8a7-3243-4758-bb9c-b944172849bc
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 4513b8a7-3243-4758-bb9c-b944172849bc
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> de7897af-24c3-4c19-a11c-2a60f4d208b5
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/de7897af-24c3-4c19-a11c-2a60f4d208b5>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 01890c0f-499e-42d0-badc-492a105ec738
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    birds: false
+    circleDistance: false
+    floorBelowHead: false
+    landing: false
+    maxAway: false
+    maxMemoryWait: false
+    minAwaySeconds: false
+    palette: false
+    particles: false
+    splatDrop: false
+    testMemory: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - birds: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      palette: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      particles: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      splatDrop: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      maxAway: !<float> 5.000000
+      minAwaySeconds: !<float> 6.000000
+      maxMemoryWait: !<float> 120.000000
+      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
+      landing: floor
+      floorBelowHead: !<float> 150.000000
+      circleDistance: !<float> 70.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input AssignableType_1 birds
+    - // @input AssignableType_2 palette
+    - // @input AssignableType_3 particles
+    - // @input AssignableType_4 splatDrop
+    - '// @input float maxAway = 5 {"hint":"Most photos away at once (waiting for their memory); capture waits when full"}'
+    - '// @input float minAwaySeconds = 6 {"hint":"A bird never comes back sooner than this (s), even if the memory is quick"}'
+    - '// @input float maxMemoryWait = 120 {"hint":"Longest wait for a memory (s); then the bird comes back with just the photo"}'
+    - '// @input Asset.GaussianSplattingAsset testMemory {"hint":"TEST ONLY: stand-in memory used when the server gives none (Preview). Leave empty for builds."}'
+    - '// @input string landing = "floor" {"hint":"Where a memory goes when you let go of the particles", "widget":"combobox", "values":[{"label":"Falls to the floor", "value":"floor"}, {"label":"Stays where you let go", "value":"hand"}]}'
+    - '// @input float floorBelowHead = 150 {"hint":"Floor height below the eyes, cm"}'
+    - "// @input float circleDistance = 70 {\"hint\":\"Distance of the birds' circle in front of the user, cm\"}"
