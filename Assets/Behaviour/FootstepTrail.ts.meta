@@ -89,13 +89,13 @@
     - '// @input float fadeEnd = 400 {"hint":"Prints fade out between fadeStart and this distance in cm, and are hidden beyond it"}'
     - '// @input float holdSeconds = 30 {"hint":"Seconds a print stays at full brightness"}'
     - '// @input float fadeSeconds = 20 {"hint":"Seconds a print then takes to fade to nothing"}'
-    - '// @input vec4 printColor = {1,0.72,0.1,1} {"widget":"color"}'
+    - '// @input vec4 printColor = {1,0.96,0.9,1} {"widget":"color"}'
     - "// @input bool distanceOnly {\"hint\":\"On: ignore the head's rise and fall and drop a print every strideLength, as the first version did\"}"
     - '// @input float bodyOffset = 10 {"hint":"How far in cm the glasses sit in front of the middle of the body"}'
     - '// @input float footLead = 18 {"hint":"How far in cm ahead of the body the landing foot is when its print appears"}'
     - '// @input float toeOut = 6 {"hint":"Degrees each foot turns outward"}'
     - '// @input bool stepCracks = true {"hint":"On: the floor cracks under each step, with light in the cracks"}'
-    - '// @input vec4 crackColor = {0.6,0.88,1,1} {"hint":"Colour of the light in the cracks", "widget":"color"}'
+    - '// @input vec4 crackColor = {1,0.96,0.9,1} {"hint":"Colour of the light in the cracks", "widget":"color"}'
     - '// @input float crackReach = 30 {"hint":"How far in cm the cracks run out from each step"}'
     - '// @input float crackLight = 9 {"hint":"How high in cm the light stands up out of the cracks. 0 for flat cracks only."}'
     - // @input bool debug = true

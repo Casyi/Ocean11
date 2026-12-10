@@ -56,6 +56,8 @@ const CRACK_GROW = 0.5 // seconds a step's crack takes to run out to its full le
 const CRACK_EDGE = 6 // cm of a growing crack that is still opening
 const CRACK_REST = 0.6 // brightness of a settled crack; it flashes at 1 when the foot lands
 const CRACK_LINK = 140 // cm: a step farther than this from the last one is not joined to it
+const SOLE_X = 4.6 // cm from the middle of a print to the edge of its sole, sideways
+const SOLE_Z = 12 // and along the foot
 
 // Step detection from the head's rise and fall.
 const BOB_SLOW = 0.8 // seconds: average head height
@@ -165,7 +167,7 @@ export class FootstepTrail extends BaseScriptComponent {
 
   @input
   @widget(new ColorWidget())
-  printColor: vec4 = new vec4(1.0, 0.72, 0.1, 1.0)
+  printColor: vec4 = new vec4(1.0, 0.96, 0.9, 1.0)
 
   @input
   @hint("On: ignore the head's rise and fall and drop a print every strideLength, as the first version did")
@@ -190,7 +192,7 @@ export class FootstepTrail extends BaseScriptComponent {
   @input
   @widget(new ColorWidget())
   @hint("Colour of the light in the cracks")
-  crackColor: vec4 = new vec4(0.6, 0.88, 1.0, 1.0)
+  crackColor: vec4 = new vec4(1.0, 0.96, 0.9, 1.0)
 
   @input
   @hint("How far in cm the cracks run out from each step")
@@ -323,6 +325,11 @@ export class FootstepTrail extends BaseScriptComponent {
   /** Floor positions of the prints that currently exist, oldest first. */
   getPrintPositions(): vec3[] {
     return this.getFootprints().map((p) => p.position)
+  }
+
+  /** The wearer's head: the camera's transform. Null until this has started. */
+  getCameraTransform(): Transform | null {
+    return this.cameraTransform
   }
 
   /** Floor height in world space: found by AutoFloorFinder if possible, otherwise the eyeHeight guess. Null before the first frame. */
@@ -735,13 +742,18 @@ export class FootstepTrail extends BaseScriptComponent {
       let localX = dx * Math.cos(yaw) - dz * Math.sin(yaw)
       const localZ = dx * Math.sin(yaw) + dz * Math.cos(yaw)
       if (!p.left) localX = -localX
-      addLink(lines, Math.random, 0, 0, localX, localZ, 3.2, light)
+      // From the edge of this sole to the edge of the last one.
+      const toward = Math.atan2(localX, localZ)
+      const near = 11 / gap
+      addLink(lines, Math.random, Math.sin(toward) * SOLE_X, Math.cos(toward) * SOLE_Z, localX * (1 - near), localZ * (1 - near), 1.8, light)
       branches = 3
     }
+    // The cracks start at the edge of the sole and run out from it, so the
+    // print is what broke the floor and not something laid over a crack.
     const first = Math.random() * Math.PI * 2
     for (let i = 0; i < branches; i++) {
       const angle = first + (i + (Math.random() - 0.5) * 0.6) * ((Math.PI * 2) / branches)
-      addBranch(lines, Math.random, 0, 0, angle, reach * (0.6 + 0.7 * Math.random()), 2.4, light)
+      addBranch(lines, Math.random, Math.sin(angle) * SOLE_X, Math.cos(angle) * SOLE_Z, angle, reach * (0.6 + 0.7 * Math.random()), 1.5, light)
     }
 
     crack.lines = new LineMesh(lines)
