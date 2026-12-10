@@ -78,6 +78,8 @@ export class DovePetMain extends BaseScriptComponent {
   @hint("{left} is replaced with the steps still needed to grow")
   feedHint: string = "It eats the treats in your steps. {left} steps to grow."
   @input seedsHint: string = "Pinch the glowing seeds to pick them up."
+  @input cloudTitle: string = "A cloud brings a treat"
+  @input cloudHint: string = "Put your hand below the cloud."
   @input holdSeedsTitle: string = "Hold out your hand"
   @input holdSeedsHint: string = "Your dove is coming to eat."
   @input fedTitle: string = "It loves you!"
@@ -245,10 +247,11 @@ export class DovePetMain extends BaseScriptComponent {
       const viewer = this.viewerPosition()
       const toViewer = new vec3(viewer.x - dove.x, 0, viewer.z - dove.z)
       const dir = toViewer.length > 1 ? toViewer.normalize() : vec3.forward()
-      const side = vec3.up().cross(dir)
-      this.handSeeds.show(dove.add(dir.uniformScale(14)).add(side.uniformScale(8)))
+      // A small cloud brings the treat from above the chick to hang in front of the wearer;
+      // a hand held under it gets the seeds (storyboard 8).
+      this.handSeeds.showCloud(dove.add(new vec3(0, 45, 0)).add(dir.uniformScale(-20)), () => this.cloudSpot())
       this.seedStage = 1
-      Prompts.show(this.hatchedTitle(), this.seedsHint)
+      Prompts.show(this.cloudTitle, this.cloudHint)
       return
     }
     this.startFollowing()
@@ -414,6 +417,17 @@ export class DovePetMain extends BaseScriptComponent {
       if (Math.abs(back.x) + Math.abs(back.z) > 0.05) flat = new vec3(back.x, 0, back.z).normalize()
     }
     return v.add(flat.uniformScale(EGG_AHEAD_CM)).add(new vec3(0, -EGG_BELOW_EYES_CM, 0))
+  }
+
+  /** Where the treat cloud hangs: in front of the wearer, a little below the eyes, so a hand fits under it. */
+  private cloudSpot(): vec3 {
+    const v = this.viewerPosition()
+    let flat = new vec3(0, 0, -1)
+    if (!isNull(this.cameraObject)) {
+      const back = this.cameraObject.getTransform().back
+      if (Math.abs(back.x) + Math.abs(back.z) > 0.05) flat = new vec3(back.x, 0, back.z).normalize()
+    }
+    return v.add(flat.uniformScale(50)).add(new vec3(0, -8, 0))
   }
 
   /** Until it is picked, the egg glides back in front of the wearer when they turn or walk away. */
