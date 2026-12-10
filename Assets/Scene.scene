@@ -1642,7 +1642,7 @@
         - E  Onboarding
         - D  Spatial Image
       areaPrefabs: !<reference.ObjectPrefab[]>
-        - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> 24a89588-82d6-4d55-8d6a-6e44bc0bf8c6
         - !<reference> c9830180-2676-409a-b134-47722f36a902
         - !<reference> 943bcf6b-b214-4df1-bd90-546f6b9cb3f3
         - !<reference> da2ef9df-f1d6-48e5-966b-c25274eb545c

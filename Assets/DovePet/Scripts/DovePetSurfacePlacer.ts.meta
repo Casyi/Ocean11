@@ -1,0 +1,83 @@
+- !<AssetImportMetadata/06bd4b7d-efe2-42e0-94e6-6bc59801d753>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> c4c6a1e5-f51b-4421-a94f-826f4f4c0a9d
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> c4c6a1e5-f51b-4421-a94f-826f4f4c0a9d
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> fd47e48b-271a-4999-b55e-efad9a605c63
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/fd47e48b-271a-4999-b55e-efad9a605c63>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: be86f19c-e745-4cbf-8036-3f198cfa805d
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    acceptFloors: false
+    acceptWalls: false
+    armDelaySec: false
+    cursorSmoothing: false
+    dwellRadiusCm: false
+    dwellSeconds: false
+    fallbackSurfaceY: false
+    horizontalDotThreshold: false
+    maxRayDistanceCm: false
+    reticle: false
+    useClassification: false
+    useEditorFallbackSurface: false
+    wallDotThreshold: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - reticle: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      horizontalDotThreshold: 0.900000
+      cursorSmoothing: 0.300000
+      maxRayDistanceCm: !<float> 300.000000
+      wallDotThreshold: 0.300000
+      acceptFloors: true
+      acceptWalls: true
+      useClassification: false
+      dwellSeconds: 1.500000
+      dwellRadiusCm: !<float> 4.000000
+      useEditorFallbackSurface: true
+      fallbackSurfaceY: !<float> -75.000000
+      armDelaySec: 0.350000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject reticle {"hint":"PlacementReticle mesh object (flat ring, origin at center, lies on XZ)"}'
+    - '// @input float horizontalDotThreshold = 0.9 {"hint":"dot(surfaceNormal, up) must be >= this for a surface to count as horizontal"}'
+    - '// @input float cursorSmoothing = 0.3 {"hint":"0 = snap, higher = smoother reticle follow"}'
+    - '// @input float maxRayDistanceCm = 300 {"hint":"Maximum hand-ray length in cm"}'
+    - '// @input float wallDotThreshold = 0.3 {"hint":"abs(dot(surfaceNormal, up)) must be <= this for a surface to count as a wall"}'
+    - '// @input bool acceptFloors = true {"hint":"Accept floors"}'
+    - '// @input bool acceptWalls = true {"hint":"Accept walls (vertical surfaces)"}'
+    - '// @input bool useClassification {"hint":"Ask SPECS to label surfaces (table, floor, wall). Needs Experimental APIs on in Project Settings; not needed to accept floors and walls."}'
+    - '// @input float dwellSeconds = 1.5 {"hint":"Seconds of looking at one spot that also confirm it (0 = pinch only)"}'
+    - '// @input float dwellRadiusCm = 4 {"hint":"How far (cm) the spot may drift and still count as looking at one spot"}'
+    - '// @input bool useEditorFallbackSurface = true {"hint":"Editor Preview only: virtual horizontal plane when World Query has no hits"}'
+    - '// @input float fallbackSurfaceY = -75 {"hint":"World Y (cm) of the Editor Preview virtual plane"}'
+    - '// @input float armDelaySec = 0.35 {"hint":"Ignore pinches for this long (s) after startPlacement"}'

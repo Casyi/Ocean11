@@ -1,0 +1,98 @@
+- !<AssetImportMetadata/63924cc6-16b4-4053-89d5-0728150e9cca>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 669cd307-9e3d-45e1-95bd-91f544cf0003
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/669cd307-9e3d-45e1-95bd-91f544cf0003>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 0846b68f-f0c4-4de6-8ab8-07ed30d9fcab
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    audio: false
+    cameraObject: false
+    debugColliders: false
+    eggLabelHeightCm: false
+    eggRowBehindSpotCm: false
+    hatch: false
+    hatchedHint: false
+    hatchedTextTemplate: false
+    hatchingHint: false
+    hatchingTitle: false
+    pickHint: false
+    pickTitle: false
+    picker: false
+    placer: false
+    repositionEggsOnRestart: false
+    surfaceHint: false
+    surfaceTitle: false
+    ui: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - debugColliders: false
+      picker: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      placer: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      hatch: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      audio: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      ui: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      repositionEggsOnRestart: true
+      eggRowBehindSpotCm: !<float> 14.000000
+      eggLabelHeightCm: !<float> 11.000000
+      pickTitle: Pick an egg
+      pickHint: "Choose grass, fire or water"
+      surfaceTitle: Find a table
+      surfaceHint: Aim at a table and pinch where your egg should hatch
+      hatchingTitle: Hatching...
+      hatchingHint: Watch closely!
+      hatchedTextTemplate: "Your {element} dove has hatched!"
+      hatchedHint: Tap Start Over to try another egg
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input bool debugColliders {"hint":"Flip ON to wireframe every collider under A_Dove (takes effect on preview restart)"}'
+    - // @input AssignableType_1 picker
+    - // @input AssignableType_2 placer
+    - // @input AssignableType_3 hatch
+    - // @input AssignableType_4 audio
+    - // @input AssignableType_5 ui
+    - '// @input SceneObject cameraObject {"hint":"Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime."}'
+    - '// @input bool repositionEggsOnRestart = true {"hint":"Unused: the egg row now always stands on the chosen table"}'
+    - '// @input float eggRowBehindSpotCm = 14 {"hint":"How far (cm) behind the chosen spot the egg row stands, as seen from the user"}'
+    - '// @input float eggLabelHeightCm = 11 {"hint":"Height (cm) of the egg labels above the table"}'
+    - '// @input string pickTitle = "Pick an egg"'
+    - '// @input string pickHint = "Walk up to an egg and pinch it to pick it up"'
+    - '// @input string surfaceTitle = "Find a table"'
+    - '// @input string surfaceHint = "Look at a table, then pinch or keep looking to choose the spot"'
+    - '// @input string hatchingTitle = "Hatching..."'
+    - '// @input string hatchingHint = "Watch closely!"'
+    - '// @input string hatchedTextTemplate = "Your {element} dove has hatched!" {"hint":"{element} is replaced with grass / fire / water"}'
+    - '// @input string hatchedHint = "Tap Start Over to hatch another egg here"'

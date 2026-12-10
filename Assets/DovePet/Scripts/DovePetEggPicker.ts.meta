@@ -1,0 +1,80 @@
+- !<AssetImportMetadata/562efe12-e43e-416d-89fe-621caae7a7ff>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 245c781c-f070-4e56-9c12-7c1375e31cca
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 245c781c-f070-4e56-9c12-7c1375e31cca
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 383e792e-f535-480a-90c0-9ac04ceecce7
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/383e792e-f535-480a-90c0-9ac04ceecce7>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: bbdcd427-ce8d-45f4-a1f9-e45773c9d686
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    bobAmplitudeCm: false
+    bobSpeed: false
+    carryWhilePinched: false
+    directPinchOnly: false
+    distanceCm: false
+    eggHeightOffsetCm: false
+    eggSpacingCm: false
+    fireEgg: false
+    grassEgg: false
+    hoverScale: false
+    rayPinchInPreview: false
+    waterEgg: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - grassEgg: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      fireEgg: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      waterEgg: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      eggSpacingCm: !<float> 12.000000
+      distanceCm: !<float> 55.000000
+      eggHeightOffsetCm: !<float> -14.000000
+      hoverScale: 1.150000
+      bobAmplitudeCm: 0.600000
+      bobSpeed: !<float> 2.000000
+      directPinchOnly: false
+      rayPinchInPreview: true
+      carryWhilePinched: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject grassEgg {"hint":"Grass egg slot (mesh + collider + Interactable)"}'
+    - '// @input SceneObject fireEgg {"hint":"Fire egg slot (mesh + collider + Interactable)"}'
+    - '// @input SceneObject waterEgg {"hint":"Water egg slot (mesh + collider + Interactable)"}'
+    - '// @input float eggSpacingCm = 12 {"hint":"X spacing between eggs when re-posed"}'
+    - '// @input float distanceCm = 55 {"hint":"distance in front of the camera on re-pose"}'
+    - '// @input float eggHeightOffsetCm = -14 {"hint":"egg row height relative to eye level on re-pose"}'
+    - '// @input float hoverScale = 1.15 {"hint":"Scale multiplier while an egg is hovered"}'
+    - '// @input float bobAmplitudeCm = 0.6 {"hint":"Idle bob amplitude (cm)"}'
+    - '// @input float bobSpeed = 2 {"hint":"Idle bob speed (radians per second)"}'
+    - '// @input bool directPinchOnly {"hint":"OFF (default): pick an egg by aiming at it from afar OR by pinching right on it. ON: only by pinching right on it."}'
+    - '// @input bool rayPinchInPreview = true {"hint":"Lens Studio Preview only: still allow the mouse ray, which has no hand to pinch with"}'
+    - '// @input bool carryWhilePinched = true {"hint":"The pinched egg follows the hand while held; letting go chooses it"}'

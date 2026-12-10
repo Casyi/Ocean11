@@ -1,0 +1,782 @@
+// DovePetHatchController.ts
+// Owns: the hatch sequence (egg hops to the spot -> wobble -> crack -> shell bursts -> baby dove
+// pops out -> lively idle), the per-element dove tint (one cloned material shared by every
+// RenderMeshVisual under babyDove), the dove's smile, and the events other modules use for audio
+// and prompts (onEggLanded, onCrack, onBurst, onHatched, onChirp).
+// Cute beats: the egg hops from wherever the hand let it go, wobbles with little jumps, stretches,
+// squashes and bursts into tumbling shell pieces and sparkles. The dove pops out with a spin and a
+// jump, smiles, and floats hearts. Then it keeps moving - hops, waddles, head tilts - and always
+// turns to face the user (setViewer). Hearts float up whenever the user comes close.
+// Effects are built by DovePetHatchEffects (procedural meshes, no assets).
+// @inputs: babyDove, doveMaterial (optional), effectMaterial (optional), grassTint, fireTint,
+//          waterTint, wobbleCount, hatchDelaySec, dropHeightCm, proceduralIdle, doveFrontIsPlusZ,
+//          wanderRadiusCm, smile, smileOffset, smileWidth, blush, blushOffset, blushSize,
+//          heartsNearCm.
+// Produces: onEggLanded, onCrack, onBurst, onHatched(EggElement), onChirp, playHatch(), resetAll(),
+//           isPlaying(), setViewer().
+// Must NOT: import UIKit or *UI.ts, create Text, play audio (emit events instead), or restore
+// egg transforms (DovePetEggPicker.resetEggs does that).
+// Lifecycle: onAwake touches only own inputs (validate, capture dove base scale, build the face,
+// disable dove, bind events). Everything else runs when playHatch() is called by a sibling.
+
+import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
+import { EggElement } from "./DovePetSceneContracts"
+import { DovePetHatchEffects, easeOutBack } from "./DovePetHatchEffects"
+
+const enum Stage {
+  Idle = 0,
+  Drop = 1,
+  Wobble = 2,
+  Crack = 3,
+  Pop = 4,
+  DoveIdle = 5
+}
+
+const enum Move {
+  Rest = 0,
+  Hop = 1,
+  Waddle = 2,
+  Tilt = 3
+}
+
+const DROP_SEC = 0.55
+const SQUASH_SEC = 0.14
+const CRACK_STRETCH_SEC = 0.5 // shake and stretch up
+const CRACK_SQUASH_SEC = 0.14 // gather down, then burst
+const POP_SEC = 0.6
+const POP_JUMP_CM = 4
+const WOBBLE_ACTIVE_FRACTION = 0.7 // rest of each pulse slot is a pause
+const WOBBLE_MIN_DEG = 10
+const WOBBLE_MAX_DEG = 18
+const WOBBLE_HOP_CM = 1.2
+const CRACK_SHAKE_DEG = 4
+const CRACK_JITTER_CM = 0.35
+const SHELL_PIECES = 9
+const SPARKLES = 18
+const HOP_SEC = 0.5
+const HOP_CM = 2.6
+const WADDLE_SEC = 1.0
+const TILT_SEC = 0.9
+const TURN_SPEED = 5 // how fast the dove turns toward the user (1/s)
+const HEART_EVERY_SEC = 1.4
+
+@component
+export class DovePetHatchController extends BaseScriptComponent {
+  @input
+  @hint("Baby dove root (disabled until hatch). Its origin is at the feet.")
+  babyDove: SceneObject
+
+  @input
+  @allowUndefined
+  @hint("Optional dove material. If empty, the first RenderMeshVisual material under babyDove is used.")
+  doveMaterial: Material
+
+  @input
+  @allowUndefined
+  @hint("Optional material for sparkles, hearts and the smile (an Unlit material gives the brightest colours). If empty, the egg's material is cloned.")
+  effectMaterial: Material
+
+  @input
+  @widget(new ColorWidget())
+  grassTint: vec4 = new vec4(0.62, 0.9, 0.55, 1)
+
+  @input
+  @widget(new ColorWidget())
+  fireTint: vec4 = new vec4(1.0, 0.62, 0.42, 1)
+
+  @input
+  @widget(new ColorWidget())
+  waterTint: vec4 = new vec4(0.55, 0.82, 1.0, 1)
+
+  @input
+  @hint("Number of wobble pulses before the crack")
+  wobbleCount: number = 3
+
+  @input
+  @hint("Total wobble duration (seconds) before the egg cracks")
+  hatchDelaySec: number = 2.5
+
+  @input
+  @hint("Height (cm) of the hop that carries the egg onto the spot")
+  dropHeightCm: number = 15
+
+  @input
+  @hint("Keep the hatched dove moving: hops, waddles and head tilts")
+  proceduralIdle: boolean = true
+
+  @input
+  @hint("The dove model's beak points along +Z (BabyDove.glb does). Turn off for a model that faces -Z.")
+  doveFrontIsPlusZ: boolean = true
+
+  @input
+  @hint("How far (cm) the dove may waddle from where it hatched")
+  wanderRadiusCm: number = 4
+
+  @input
+  @hint("Give the dove a smile")
+  smile: boolean = true
+
+  @input
+  @hint("Smile position in the dove mesh's own units (BabyDove.glb spans -0.5..0.5; beak at +Z)")
+  smileOffset: vec3 = new vec3(0, 0.05, 0.47)
+
+  @input
+  @hint("Smile width in the dove mesh's own units")
+  smileWidth: number = 0.16
+
+  @input
+  @hint("Pink blush cheeks next to the smile")
+  blush: boolean = true
+
+  @input
+  @hint("Right cheek position in mesh units (the left one is mirrored)")
+  blushOffset: vec3 = new vec3(0.19, 0.2, 0.36)
+
+  @input
+  @hint("Cheek radius in mesh units")
+  blushSize: number = 0.05
+
+  @input
+  @hint("Hearts float up while the user is closer than this (cm) to the dove (0 = only at hatch)")
+  heartsNearCm: number = 45
+
+  private onEggLandedEvent = new Event<void>()
+  readonly onEggLanded: PublicApi<void> = this.onEggLandedEvent.publicApi()
+
+  private onCrackEvent = new Event<void>()
+  readonly onCrack: PublicApi<void> = this.onCrackEvent.publicApi()
+
+  private onBurstEvent = new Event<void>()
+  /** The shell bursts open (play the hatch sound here). */
+  readonly onBurst: PublicApi<void> = this.onBurstEvent.publicApi()
+
+  private onHatchedEvent = new Event<EggElement>()
+  readonly onHatched: PublicApi<EggElement> = this.onHatchedEvent.publicApi()
+
+  private onChirpEvent = new Event<void>()
+  /** The hatched dove chirps now and then (after some hops). */
+  readonly onChirp: PublicApi<void> = this.onChirpEvent.publicApi()
+
+  private wired = false
+  private stage: Stage = Stage.Idle
+  private stageStart = 0
+
+  private doveTransform: Transform = null
+  private doveBaseScale: vec3 = vec3.one()
+  private doveVisuals: RenderMeshVisual[] = []
+  private doveMat: Material = null
+  private materialPrepared = false
+  private tintWarned = false
+  private effects: DovePetHatchEffects = null
+  private smileObject: SceneObject = null
+  private smileBaseScale: vec3 = vec3.one()
+  private viewer: Transform = null
+
+  // Current sequence state
+  private egg: SceneObject = null
+  private eggTransform: Transform = null
+  private eggBaseScale: vec3 = vec3.zero()
+  private element: EggElement = "grass"
+  private targetPos: vec3 = vec3.zero()
+  private hopStart: vec3 = vec3.zero()
+  private eggYaw: quat = quat.quatIdentity()
+  private landTime = -1
+
+  // Dove motion state
+  private doveYawAngle = 0
+  private doveHome: vec3 = vec3.zero()
+  private dovePos: vec3 = vec3.zero()
+  private move: Move = Move.Rest
+  private moveStart = 0
+  private moveDuration = 1
+  private waddleFrom: vec3 = vec3.zero()
+  private waddleTo: vec3 = vec3.zero()
+  private tiltSide = 1
+  private hopsSinceChirp = 0
+  private lastHeartTime = 0
+
+  onAwake(): void {
+    if (isNull(this.babyDove)) {
+      print("[DovePetHatchController] babyDove input not wired - hatch sequence disabled.")
+      return
+    }
+    this.wired = true
+    this.doveTransform = this.babyDove.getTransform()
+    this.doveBaseScale = this.doveTransform.getLocalScale()
+    this.collectVisuals(this.babyDove)
+    this.effects = new DovePetHatchEffects(
+      this.getSceneObject(),
+      isNull(this.effectMaterial) ? null : this.effectMaterial
+    )
+    if (this.smile) {
+      this.buildFace()
+    }
+    this.babyDove.enabled = false
+    this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    this.createEvent("OnDestroyEvent").bind(() => this.effects.clear())
+  }
+
+  /** The user's head (camera). The hatched dove keeps turning toward it. */
+  setViewer(viewer: Transform | null): void {
+    this.viewer = viewer
+  }
+
+  /** Runs hop -> wobble -> crack -> burst -> pop (-> idle). Cancels any running sequence first. */
+  playHatch(egg: SceneObject, element: EggElement, position: vec3, viewerPosition: vec3): void {
+    if (!this.wired) {
+      print("[DovePetHatchController] playHatch ignored - babyDove not wired.")
+      return
+    }
+    if (isNull(egg)) {
+      print("[DovePetHatchController] playHatch ignored - egg is null.")
+      return
+    }
+    this.cancelSequence()
+    this.effects.clear()
+
+    this.egg = egg
+    this.eggTransform = egg.getTransform()
+    this.eggBaseScale = this.eggTransform.getLocalScale()
+    this.element = element
+    this.targetPos = new vec3(position.x, position.y, position.z)
+
+    // Egg: treat its front as +Z. Rotating +Z by θ about +Y gives (sinθ, 0, cosθ) => θ = atan2(dx, dz).
+    this.eggYaw = quat.angleAxis(this.yawToward(position, viewerPosition, true), vec3.up())
+    this.doveYawAngle = this.yawToward(position, viewerPosition, this.doveFrontIsPlusZ)
+
+    // Make sure the dove is hidden and reset before the egg starts.
+    this.babyDove.enabled = false
+    this.doveTransform.setLocalScale(this.doveBaseScale)
+
+    // The egg hops from wherever it is now (the hand may have carried it) onto the spot.
+    egg.enabled = true
+    this.hopStart = this.eggTransform.getWorldPosition()
+    this.landTime = -1
+    this.enterStage(Stage.Drop)
+  }
+
+  /** Cancel the sequence, clear effects, hide the dove, restore its base scale. Does not touch the egg. */
+  resetAll(): void {
+    this.cancelSequence()
+    if (!this.wired) {
+      return
+    }
+    this.effects.clear()
+    this.babyDove.enabled = false
+    this.doveTransform.setLocalScale(this.doveBaseScale)
+  }
+
+  isPlaying(): boolean {
+    return this.stage === Stage.Drop || this.stage === Stage.Wobble || this.stage === Stage.Crack || this.stage === Stage.Pop
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private cancelSequence(): void {
+    if (!isNull(this.eggTransform) && this.eggBaseScale.length > 0) {
+      this.eggTransform.setLocalScale(this.eggBaseScale)
+    }
+    this.stage = Stage.Idle
+    this.egg = null
+    this.eggTransform = null
+    this.landTime = -1
+  }
+
+  private enterStage(s: Stage): void {
+    this.stage = s
+    this.stageStart = getTime()
+  }
+
+  /** Yaw (radians) that turns a model's front (+Z, or -Z) at `from` toward `to`. */
+  private yawToward(from: vec3, to: vec3, frontIsPlusZ: boolean): number {
+    const dx = to.x - from.x
+    const dz = to.z - from.z
+    if (dx * dx + dz * dz < 1e-6) {
+      return 0
+    }
+    // Rotating +Z by θ about +Y gives (sinθ, 0, cosθ); rotating -Z gives (-sinθ, 0, -cosθ).
+    return frontIsPlusZ ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz)
+  }
+
+  private viewerPos(): vec3 | null {
+    return this.viewer && !isNull(this.viewer) ? this.viewer.getWorldPosition() : null
+  }
+
+  private onUpdate(): void {
+    const dt = getDeltaTime()
+    if (this.effects) {
+      this.effects.update(dt, this.viewerPos())
+    }
+    if (this.stage === Stage.Idle) {
+      return
+    }
+    // A sibling may have destroyed the egg mid-sequence.
+    if ((this.stage === Stage.Drop || this.stage === Stage.Wobble || this.stage === Stage.Crack) &&
+        (isNull(this.egg) || isNull(this.eggTransform))) {
+      this.cancelSequence()
+      return
+    }
+    const now = getTime()
+    const t = now - this.stageStart
+
+    switch (this.stage) {
+      case Stage.Drop:
+        this.updateDrop(t)
+        break
+      case Stage.Wobble:
+        this.updateWobble(t, now)
+        break
+      case Stage.Crack:
+        this.updateCrack(t)
+        break
+      case Stage.Pop:
+        this.updatePop(t)
+        break
+      case Stage.DoveIdle:
+        this.updateIdle(now, dt)
+        break
+    }
+  }
+
+  // --- Egg -------------------------------------------------------------------
+
+  private updateDrop(t: number): void {
+    const u = Math.min(1, t / DROP_SEC)
+    // Arc from where the egg was to the spot, with a spin of joy on the way.
+    const e = u * u * (3 - 2 * u)
+    const peak = Math.max(this.dropHeightCm * 0.5, this.hopStart.y - this.targetPos.y + 4)
+    const arc = 4 * u * (1 - u) * peak
+    const p = vec3.lerp(this.hopStart, this.targetPos, e)
+    const y = this.hopStart.y + (this.targetPos.y - this.hopStart.y) * (u * u) + arc
+    this.eggTransform.setWorldPosition(new vec3(p.x, y, p.z))
+    const spin = quat.angleAxis((1 - e) * Math.PI * 2, vec3.up())
+    this.eggTransform.setWorldRotation(this.eggYaw.multiply(spin))
+    if (u >= 1) {
+      this.eggTransform.setWorldPosition(this.targetPos)
+      this.eggTransform.setWorldRotation(this.eggYaw)
+      this.landTime = getTime()
+      this.enterStage(Stage.Wobble)
+      this.onEggLandedEvent.invoke()
+    }
+  }
+
+  private applyLandingSquash(now: number): boolean {
+    if (this.landTime < 0) {
+      return false
+    }
+    const st = now - this.landTime
+    if (st >= SQUASH_SEC) {
+      this.eggTransform.setLocalScale(this.eggBaseScale)
+      this.landTime = -1
+      return false
+    }
+    // 0 -> 1 -> 0 over the squash window
+    const k = Math.sin((st / SQUASH_SEC) * Math.PI)
+    this.setEggSquash(1 + 0.1 * k, 1 - 0.18 * k)
+    return true
+  }
+
+  private setEggSquash(xz: number, y: number): void {
+    const b = this.eggBaseScale
+    this.eggTransform.setLocalScale(new vec3(b.x * xz, b.y * y, b.z * xz))
+  }
+
+  private updateWobble(t: number, now: number): void {
+    const squashing = this.applyLandingSquash(now)
+
+    const total = Math.max(0.01, this.hatchDelaySec)
+    const pulses = Math.max(1, Math.round(this.wobbleCount))
+    const slot = total / pulses
+    let angleDeg = 0
+    let hop = 0
+    if (t < total) {
+      const idx = Math.min(pulses - 1, Math.floor(t / slot))
+      const local = t - idx * slot
+      const active = slot * WOBBLE_ACTIVE_FRACTION
+      if (local < active) {
+        const u = local / active
+        const grow = pulses > 1 ? idx / (pulses - 1) : 1
+        const amp = WOBBLE_MIN_DEG + (WOBBLE_MAX_DEG - WOBBLE_MIN_DEG) * grow
+        // Damped rocking: two full swings decaying to rest.
+        angleDeg = amp * Math.sin(u * Math.PI * 4) * (1 - u)
+        // A little jump at the start of each pulse, as if something inside kicks.
+        if (u < 0.25) {
+          hop = WOBBLE_HOP_CM * (0.6 + 0.4 * grow) * Math.sin((u / 0.25) * Math.PI)
+          if (!squashing) {
+            const k = Math.sin((u / 0.25) * Math.PI)
+            this.setEggSquash(1 - 0.05 * k, 1 + 0.08 * k)
+          }
+        } else if (!squashing) {
+          this.eggTransform.setLocalScale(this.eggBaseScale)
+        }
+      }
+    }
+    this.eggTransform.setWorldPosition(this.targetPos.add(new vec3(0, hop, 0)))
+    // Egg origin sits at its base, so rolling about local Z rocks around the base.
+    this.eggTransform.setWorldRotation(
+      this.eggYaw.multiply(quat.angleAxis(angleDeg * MathUtils.DegToRad, vec3.forward()))
+    )
+
+    if (t >= total) {
+      this.eggTransform.setWorldPosition(this.targetPos)
+      this.eggTransform.setWorldRotation(this.eggYaw)
+      this.eggTransform.setLocalScale(this.eggBaseScale)
+      this.landTime = -1
+      this.enterStage(Stage.Crack)
+      this.onCrackEvent.invoke()
+    }
+  }
+
+  private updateCrack(t: number): void {
+    if (t < CRACK_STRETCH_SEC) {
+      // Faster and faster shaking while the egg stretches up.
+      const u = t / CRACK_STRETCH_SEC
+      const shake = CRACK_SHAKE_DEG * (0.4 + 0.6 * u)
+      const roll = shake * Math.sin(t * (50 + 40 * u)) * MathUtils.DegToRad
+      this.eggTransform.setWorldRotation(this.eggYaw.multiply(quat.angleAxis(roll, vec3.forward())))
+      const jitter = CRACK_JITTER_CM * Math.sin(t * 53)
+      const right = this.eggYaw.multiplyVec3(vec3.right())
+      this.eggTransform.setWorldPosition(this.targetPos.add(right.uniformScale(jitter)))
+      this.setEggSquash(1 - 0.06 * u, 1 + 0.14 * u)
+      return
+    }
+    const s = t - CRACK_STRETCH_SEC
+    if (s < CRACK_SQUASH_SEC) {
+      // Gather down before the burst.
+      const u = s / CRACK_SQUASH_SEC
+      this.eggTransform.setWorldPosition(this.targetPos)
+      this.eggTransform.setWorldRotation(this.eggYaw)
+      this.setEggSquash(0.94 + 0.2 * u, 1.14 - 0.3 * u)
+      return
+    }
+    this.burst()
+  }
+
+  /** The shell bursts: hide the egg, throw shell pieces and sparkles, pop the dove out. */
+  private burst(): void {
+    const eggVisual = this.findVisual(this.egg)
+    this.effects.setFallbackMaterial(eggVisual ? eggVisual.mainMaterial : null)
+    const center = this.targetPos.add(new vec3(0, 3, 0))
+    this.effects.burstShell(eggVisual, center, this.targetPos.y, SHELL_PIECES)
+    this.effects.burstSparkles(center, this.tintFor(this.element), SPARKLES)
+    this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 1)
+
+    this.eggTransform.setWorldPosition(this.targetPos)
+    this.eggTransform.setWorldRotation(this.eggYaw)
+    this.eggTransform.setLocalScale(this.eggBaseScale)
+    this.egg.enabled = false
+    this.onBurstEvent.invoke()
+    this.startPop()
+  }
+
+  // --- Dove ------------------------------------------------------------------
+
+  private startPop(): void {
+    this.egg = null
+    this.eggTransform = null
+    this.applyTint(this.element)
+    this.doveHome = this.targetPos
+    this.dovePos = this.targetPos
+    this.doveTransform.setLocalScale(this.doveBaseScale.uniformScale(0.001))
+    this.doveTransform.setWorldPosition(this.targetPos)
+    this.doveTransform.setWorldRotation(quat.angleAxis(this.doveYawAngle, vec3.up()))
+    this.setSmile(0)
+    this.babyDove.enabled = true
+    this.enterStage(Stage.Pop)
+  }
+
+  private updatePop(t: number): void {
+    const u = Math.min(1, t / POP_SEC)
+    const s = Math.max(0.001, easeOutBack(u))
+    // Squash-stretch while it pops: tall in the air, wide on landing.
+    const stretch = 1 + 0.15 * Math.sin(u * Math.PI)
+    const b = this.doveBaseScale
+    this.doveTransform.setLocalScale(new vec3(b.x * s / Math.sqrt(stretch), b.y * s * stretch, b.z * s / Math.sqrt(stretch)))
+    // A jump and a full happy spin that ends facing the user.
+    const jump = 4 * u * (1 - u) * POP_JUMP_CM
+    this.doveTransform.setWorldPosition(this.targetPos.add(new vec3(0, jump, 0)))
+    const spin = (1 - easeOutCubic(u)) * Math.PI * 2
+    this.doveTransform.setWorldRotation(quat.angleAxis(this.doveYawAngle + spin, vec3.up()))
+    // The smile grows in during the second half.
+    this.setSmile(u < 0.5 ? 0 : easeOutBack((u - 0.5) / 0.5))
+    if (u >= 1) {
+      this.doveTransform.setLocalScale(this.doveBaseScale)
+      this.doveTransform.setWorldPosition(this.targetPos)
+      this.setSmile(1)
+      // A small splash as it lands from the pop-out jump.
+      this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 0.5)
+      for (let i = 0; i < 3; i++) {
+        this.effects.spawnHeart(this.targetPos.add(new vec3(0, 7 + i * 1.5, 0)), 1.6 - i * 0.2)
+      }
+      this.lastHeartTime = getTime()
+      this.hopsSinceChirp = 0
+      this.startMove(Move.Hop, getTime())
+      if (this.proceduralIdle) {
+        this.enterStage(Stage.DoveIdle)
+      } else {
+        this.stage = Stage.Idle
+      }
+      this.onHatchedEvent.invoke(this.element)
+    }
+  }
+
+  private startMove(move: Move, now: number): void {
+    this.move = move
+    this.moveStart = now
+    switch (move) {
+      case Move.Hop:
+        this.moveDuration = HOP_SEC
+        break
+      case Move.Waddle: {
+        this.moveDuration = WADDLE_SEC
+        this.waddleFrom = this.dovePos
+        const a = Math.random() * Math.PI * 2
+        const r = this.wanderRadiusCm * (0.4 + 0.6 * Math.random())
+        this.waddleTo = this.doveHome.add(new vec3(Math.sin(a) * r, 0, Math.cos(a) * r))
+        break
+      }
+      case Move.Tilt:
+        this.moveDuration = TILT_SEC
+        this.tiltSide = Math.random() < 0.5 ? -1 : 1
+        break
+      default:
+        this.moveDuration = 0.6 + Math.random() * 0.9
+    }
+  }
+
+  private pickNextMove(now: number): void {
+    const r = Math.random()
+    const next = r < 0.35 ? Move.Hop : r < 0.6 ? Move.Waddle : r < 0.8 ? Move.Tilt : Move.Rest
+    this.startMove(next, now)
+  }
+
+  /** Lively idle: hops, waddles, head tilts and rests, always turning to face the user. */
+  private updateIdle(now: number, dt: number): void {
+    const t = now - this.moveStart
+    const u = Math.min(1, t / this.moveDuration)
+    const b = this.doveBaseScale
+    let lift = 0
+    let roll = 0
+    let pitch = 0
+    let sx = 1
+    let sy = 1
+
+    switch (this.move) {
+      case Move.Hop: {
+        // Crouch, jump, land with a squash.
+        if (u < 0.2) {
+          const k = Math.sin((u / 0.2) * Math.PI)
+          sx = 1 + 0.12 * k
+          sy = 1 - 0.16 * k
+        } else if (u < 0.8) {
+          const a = (u - 0.2) / 0.6
+          lift = 4 * a * (1 - a) * HOP_CM
+          sx = 0.94
+          sy = 1.1
+          pitch = -8 * Math.sin(a * Math.PI)
+        } else {
+          const k = Math.sin(((u - 0.8) / 0.2) * Math.PI)
+          sx = 1 + 0.1 * k
+          sy = 1 - 0.14 * k
+        }
+        break
+      }
+      case Move.Waddle: {
+        const e = u * u * (3 - 2 * u)
+        this.dovePos = vec3.lerp(this.waddleFrom, this.waddleTo, e)
+        // Side-to-side rocking with tiny steps.
+        roll = 9 * Math.sin(u * Math.PI * 6)
+        lift = 0.5 * Math.abs(Math.sin(u * Math.PI * 6))
+        break
+      }
+      case Move.Tilt: {
+        // Curious head tilt: lean, hold, come back.
+        roll = 14 * this.tiltSide * Math.sin(u * Math.PI)
+        break
+      }
+      default: {
+        // Breathing.
+        sy = 1 + 0.03 * Math.sin(t * 3)
+      }
+    }
+
+    // Always turn toward the user, smoothly.
+    const viewer = this.viewerPos()
+    if (viewer !== null) {
+      const want = this.yawToward(this.dovePos, viewer, this.doveFrontIsPlusZ)
+      this.doveYawAngle += wrapAngle(want - this.doveYawAngle) * Math.min(1, dt * TURN_SPEED)
+    }
+
+    const fwd = vec3.forward()
+    const right = vec3.right()
+    const rot = quat
+      .angleAxis(this.doveYawAngle, vec3.up())
+      .multiply(quat.angleAxis(roll * MathUtils.DegToRad, fwd))
+      .multiply(quat.angleAxis(pitch * MathUtils.DegToRad, right))
+    this.doveTransform.setWorldRotation(rot)
+    this.doveTransform.setWorldPosition(this.dovePos.add(new vec3(0, lift, 0)))
+    this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
+    // Big smile on every hop.
+    this.setSmile(this.move === Move.Hop ? 1 + 0.25 * Math.sin(u * Math.PI) : 1)
+
+    // Hearts while the user is close.
+    if (viewer !== null && this.heartsNearCm > 0 && viewer.distance(this.dovePos) < this.heartsNearCm &&
+        now - this.lastHeartTime > HEART_EVERY_SEC) {
+      this.lastHeartTime = now
+      this.effects.spawnHeart(this.dovePos.add(new vec3(0, 8, 0)), 1.3)
+    }
+
+    if (u >= 1) {
+      if (this.move === Move.Hop) {
+        this.hopsSinceChirp++
+        if (this.hopsSinceChirp >= 2 || Math.random() < 0.4) {
+          this.hopsSinceChirp = 0
+          this.onChirpEvent.invoke()
+        }
+      }
+      this.pickNextMove(now)
+    }
+  }
+
+  // --- Face ------------------------------------------------------------------
+
+  private buildFace(): void {
+    const meshVisual = this.findVisual(this.babyDove)
+    if (!meshVisual) {
+      print("[DovePetHatchController] No dove mesh found - smile skipped.")
+      return
+    }
+    const fallback = isNull(this.doveMaterial) ? meshVisual.mainMaterial : this.doveMaterial
+    this.effects.setFallbackMaterial(fallback)
+    this.smileObject = this.effects.buildFace(
+      meshVisual.getSceneObject(), this.smileOffset, this.smileWidth, this.blush, this.blushOffset, this.blushSize
+    )
+    this.smileBaseScale = this.smileObject.getTransform().getLocalScale()
+  }
+
+  /** 0 = no smile, 1 = normal smile, above 1 = a wider, happier smile. */
+  private setSmile(k: number): void {
+    if (isNull(this.smileObject)) {
+      return
+    }
+    const s = this.smileBaseScale
+    const w = Math.max(0.001, k)
+    this.smileObject.getTransform().setLocalScale(new vec3(s.x * w, s.y * Math.max(0.001, Math.min(k, 1)), s.z))
+  }
+
+  // --- Tint ------------------------------------------------------------------
+
+  /** First RenderMeshVisual on obj or below it. */
+  private findVisual(obj: SceneObject): RenderMeshVisual | null {
+    if (isNull(obj)) {
+      return null
+    }
+    const own = obj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (own && !isNull(own.mesh)) {
+      return own
+    }
+    const n = obj.getChildrenCount()
+    for (let i = 0; i < n; i++) {
+      const found = this.findVisual(obj.getChild(i))
+      if (found) {
+        return found
+      }
+    }
+    return null
+  }
+
+  private collectVisuals(obj: SceneObject): void {
+    const comps = obj.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+    for (let i = 0; i < comps.length; i++) {
+      this.doveVisuals.push(comps[i])
+    }
+    const n = obj.getChildrenCount()
+    for (let i = 0; i < n; i++) {
+      this.collectVisuals(obj.getChild(i))
+    }
+  }
+
+  private prepareMaterial(): void {
+    if (this.materialPrepared) {
+      return
+    }
+    this.materialPrepared = true
+    try {
+      let source: Material = this.doveMaterial
+      if (isNull(source)) {
+        for (let i = 0; i < this.doveVisuals.length; i++) {
+          const v = this.doveVisuals[i]
+          if (!isNull(v) && !isNull(v.mainMaterial)) {
+            source = v.mainMaterial
+            break
+          }
+        }
+      }
+      if (isNull(source)) {
+        print("[DovePetHatchController] No dove material found - tint disabled.")
+        return
+      }
+      this.doveMat = source.clone()
+      for (let i = 0; i < this.doveVisuals.length; i++) {
+        const v = this.doveVisuals[i]
+        if (!isNull(v)) {
+          v.mainMaterial = this.doveMat
+        }
+      }
+    } catch (e) {
+      print("[DovePetHatchController] Could not prepare dove material: " + e)
+      this.doveMat = null
+    }
+  }
+
+  private tintFor(element: EggElement): vec4 {
+    switch (element) {
+      case "fire":
+        return this.fireTint
+      case "water":
+        return this.waterTint
+      default:
+        return this.grassTint
+    }
+  }
+
+  /** Strong colour for the hatch splash (the tints above are pale on purpose, for the dove). */
+  private splashColorFor(element: EggElement): vec4 {
+    switch (element) {
+      // A little over 1 so the drops stay bright under soft room lighting.
+      case "fire":
+        return new vec4(1.3, 0.55, 0.18, 1)
+      case "water":
+        return new vec4(0.35, 0.85, 1.3, 1)
+      default:
+        return new vec4(0.45, 1.1, 0.38, 1)
+    }
+  }
+
+  private applyTint(element: EggElement): void {
+    this.prepareMaterial()
+    if (isNull(this.doveMat)) {
+      return
+    }
+    try {
+      this.doveMat.mainPass.baseColor = this.tintFor(element)
+    } catch (e) {
+      if (!this.tintWarned) {
+        this.tintWarned = true
+        print("[DovePetHatchController] Dove material has no baseColor - tint skipped: " + e)
+      }
+    }
+  }
+}
+
+function easeOutCubic(x: number): number {
+  const p = 1 - x
+  return 1 - p * p * p
+}
+
+/** Wraps an angle difference into -PI..PI so the dove turns the short way round. */
+function wrapAngle(a: number): number {
+  while (a > Math.PI) a -= Math.PI * 2
+  while (a < -Math.PI) a += Math.PI * 2
+  return a
+}
