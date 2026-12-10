@@ -336,6 +336,9 @@
     hatchPopTrack: true
     hatchSparkleTrack: true
     hatchChirpTrack: true
+    ambienceTrack: true
+    ambienceVolume: true
+    spatialSfx: true
     sfxVolume: true
   ScriptTypesDefault:
     {}
@@ -347,6 +350,9 @@
       hatchPopTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       hatchSparkleTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       hatchChirpTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      ambienceTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      ambienceVolume: 0.350000
+      spatialSfx: true
       sfxVolume: 0.800000
   ScriptTypes:
     "":

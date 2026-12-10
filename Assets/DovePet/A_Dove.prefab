@@ -364,6 +364,8 @@
   Enabled: true
   ScriptAsset: !<reference> 4b9ed067-44a9-4bf3-937d-45ceb7ffe974
   ScriptInputsDefault:
+    ambienceVolume: true
+    spatialSfx: true
     sfxVolume: true
   ScriptTypesDefault:
     {}
@@ -375,6 +377,9 @@
       hatchPopTrack: !<reference.AudioTrackAsset> e233fad8-414b-4176-87b9-d6db5f741800
       hatchSparkleTrack: !<reference.AudioTrackAsset> a530aa14-82d8-494f-bfb4-bc289d14676e
       hatchChirpTrack: !<reference.AudioTrackAsset> 5735b56b-6096-480d-a2e6-d4b8d0b329be
+      ambienceTrack: !<reference.AudioTrackAsset> 48cd32d6-1cf2-4a1c-9c66-c130081fda60
+      ambienceVolume: 0.350000
+      spatialSfx: true
       sfxVolume: 0.800000
   ScriptTypes:
     "":
