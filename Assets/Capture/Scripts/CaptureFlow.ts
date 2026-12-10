@@ -8,11 +8,13 @@
 // Must NOT: find other areas' objects by name.
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { IK } from "InteractionKit.lspkg/IK"
 import { CaptureBus } from "./CaptureBus"
 import { CourierTrail } from "./CourierTrail"
 import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
 import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
 import { MagritteFlock } from "./MagritteFlock"
+import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
 
 enum Phase {
   Idle,
@@ -24,7 +26,9 @@ enum Phase {
   ReturnIn,
   Circling,
   Drop,
-  Caught
+  Caught,
+  Countdown,
+  Review
 }
 
 interface Move {
@@ -130,6 +134,15 @@ export class CaptureFlow extends BaseScriptComponent {
   returnDelay: number = 6
 
   @input
+  @hint("When the birds return: after the fixed delay, or when the 3D memory is made (Justin's memory server)")
+  @widget(new ComboBoxWidget([new ComboBoxItem("Fixed delay", "delay"), new ComboBoxItem("When memory is ready", "memory")]))
+  returnMode: string = "delay"
+
+  @input
+  @hint("Memory mode: longest wait for the memory before the birds come back anyway (s)")
+  maxMemoryWait: number = 90
+
+  @input
   @hint("Courier flight speed when leaving (cm/s). Slower = user may follow it")
   flyOffSpeed: number = 45
 
@@ -144,6 +157,25 @@ export class CaptureFlow extends BaseScriptComponent {
   @input
   @hint("Catch point: forward / down / right of the head (cm)")
   catchOffset: vec3 = new vec3(45, 12, 6)
+
+  @input
+  @hint("After the shot: ask Keep / Retake before the dove takes the photo, or go straight on")
+  @widget(new ComboBoxWidget([new ComboBoxItem("Keep / Retake", "ask"), new ComboBoxItem("No check", "none")]))
+  photoCheck: string = "ask"
+
+  @input
+  @hint("Countdown before the photo (s), so the hands are out of the picture. 0 = no countdown.")
+  countdownSeconds: number = 3
+
+  @input
+  @hint("Where the dropped photo lands: in front of you, or on your tracked left/right hand (follows it)")
+  @widget(new ComboBoxWidget([new ComboBoxItem("In front", "front"), new ComboBoxItem("Left hand", "left"), new ComboBoxItem("Right hand", "right")]))
+  catchAt: string = "front"
+
+  @input
+  @hint("Returning birds carry the photo card, or the card only appears when you poke a bird")
+  @widget(new ComboBoxWidget([new ComboBoxItem("Birds carry the card", "carry"), new ComboBoxItem("Card appears on poke", "hidden")]))
+  cardOnBirds: string = "carry"
 
   @input
   @hint("Circle the returning bird flies: distance in front, radius (cm). Within arm's reach so it can be poked.")
@@ -184,6 +216,16 @@ export class CaptureFlow extends BaseScriptComponent {
   private returnTimer = 0
   private revealed = false
   private doveMat: Material | null = null
+  private photoFov: number | null = null
+  private pendingShot: GestureShot | null = null
+  private countLeft = 0
+  private countShown = -1
+  private reviewRoot: SceneObject | null = null
+  private reviewPending: GestureShot | null = null
+  private memoryClient: MemoryClient | null = null
+  private memoryState: "none" | "working" | "ready" | "failed" = "none"
+  private memoryNote = ""
+  private waitElapsed = 0
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -244,9 +286,10 @@ export class CaptureFlow extends BaseScriptComponent {
     this.dove.enabled = false
     this.returnBird.enabled = false
 
-    this.makeInteractable(this.captureButton, 6, () => this.startCapture(null))
+    this.buildReviewButtons() // before the capture button gets its collider, so the copies stay plain
+    this.makeInteractable(this.captureButton, 6, () => this.requestShot(null))
     if (this.gestureDetector) {
-      const onShot = (shot: GestureShot) => this.startCapture(shot)
+      const onShot = (shot: GestureShot) => this.requestShot(shot)
       const onProgress = (g: string, p: number) => this.onGestureProgress(g, p)
       this.gestureDetector.addShotListener(onShot)
       this.gestureDetector.addProgressListener(onProgress)
@@ -259,12 +302,18 @@ export class CaptureFlow extends BaseScriptComponent {
     }
     this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
     this.makeInteractable(this.card, 9, () => this.onCardTouched())
+    this.listen<{ photoId: string }>(CaptureBus.memoryReady, (a) => {
+      if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "ready"
+    })
+    this.listen<{ photoId: string; reason: string }>(CaptureBus.memoryFailed, (a) => {
+      if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "failed"
+    })
     this.prepareDoveTint()
     if (CaptureBus.currentDoveTint) this.applyDoveTint(CaptureBus.currentDoveTint)
     this.listen<vec4>(CaptureBus.doveTint, (c) => this.applyDoveTint(c))
     if (this.flock) {
       const fl = this.flock
-      const onTouch = (_i: number) => this.onBirdTouched()
+      const onTouch = (i: number) => this.onBirdTouched(i)
       fl.addTouchListener(onTouch)
       this.busUnsubs.push(() => {
         if (!fl || isNull(fl)) return
@@ -272,10 +321,11 @@ export class CaptureFlow extends BaseScriptComponent {
       })
     }
 
-    this.listen<void>(CaptureBus.requestCapture, () => this.startCapture(null))
+    this.listen<void>(CaptureBus.requestCapture, () => this.requestShot(null))
     this.listen<void>(CaptureBus.forceReturn, () => {
+      // In Waiting: return now. Earlier: takes effect as soon as the courier is out of sight.
       if (this.phase === Phase.Waiting) this.waitLeft = 0
-      else this.returnNow = true // takes effect as soon as the courier is out of sight
+      this.returnNow = true
     })
     this.listen<void>(CaptureBus.demoStart, () => {
       this.demoMode = true
@@ -327,7 +377,125 @@ export class CaptureFlow extends BaseScriptComponent {
   }
 
   private catchPoint(): vec3 {
+    const hand = this.handCatchPoint()
+    if (hand) return hand
     return this.inFront(this.catchOffset.x, -this.catchOffset.y, this.catchOffset.z)
+  }
+
+  /** Just above the palm of the chosen hand, or null (front mode, or the hand isn't tracked). */
+  private handCatchPoint(): vec3 | null {
+    if (this.catchAt !== "left" && this.catchAt !== "right") return null
+    try {
+      const hand = IK.HandInputData.getHand(this.catchAt as any)
+      if (!hand || !hand.isTracked()) return null
+      const palm = hand.getPalmCenter()
+      return palm ? palm.add(new vec3(0, 8, 0)) : null
+    } catch (e) {
+      return null
+    }
+  }
+
+  // ---------- keep / retake ----------
+
+  /** Two round buttons (copies of the capture button's look) with labels, under the card. */
+  private buildReviewButtons(): void {
+    try {
+      const parent = this.captureButton.getParent()
+      const root = global.scene.createSceneObject("CaptureReview")
+      if (parent) root.setParent(parent)
+      const make = (name: string, label: string, color: vec4, x: number, onTrigger: () => void) => {
+        const disc = root.copySceneObject(this.captureButton)
+        disc.name = name
+        disc.getTransform().setLocalPosition(new vec3(x, 0, 0))
+        disc.getTransform().setLocalRotation(quat.quatIdentity())
+        const rmv = disc.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+        if (rmv && rmv.mainMaterial) {
+          const m = rmv.mainMaterial.clone()
+          try {
+            m.mainPass.baseColor = color
+          } catch (e) {}
+          rmv.mainMaterial = m
+        }
+        if (this.hintText) {
+          const t = root.copySceneObject(this.hintText.getSceneObject())
+          t.name = name + "Label"
+          t.getTransform().setLocalPosition(new vec3(x, -6, 0))
+          t.getTransform().setLocalRotation(quat.quatIdentity())
+          const txt = t.getComponent("Component.Text") as Text
+          if (txt) txt.text = label
+          t.enabled = true
+        }
+        this.makeInteractable(disc, 5, onTrigger)
+      }
+      make("KeepButton", "Keep", new vec4(0.45, 1.0, 0.55, 1), -9, () => this.onReviewChoice(true))
+      make("RetakeButton", "Retake", new vec4(1.0, 0.7, 0.35, 1), 9, () => this.onReviewChoice(false))
+      root.enabled = false
+      this.reviewRoot = root
+    } catch (e) {
+      print("[CaptureFlow] keep/retake buttons not built: " + e)
+      this.reviewRoot = null
+    }
+  }
+
+  private showReview(): void {
+    if (!this.reviewRoot) {
+      this.cardToHand()
+      return
+    }
+    this.phase = Phase.Review
+    this.hintTimer = 0
+    this.setHint("Keep this photo?")
+    const t = this.reviewRoot.getTransform()
+    t.setWorldPosition(this.inFront(this.cardDistance - 3, -14, 0))
+    this.reviewRoot.enabled = true
+    this.faceCamera(this.reviewRoot)
+  }
+
+  private onReviewChoice(keep: boolean): void {
+    if (this.phase !== Phase.Review) return
+    if (this.reviewRoot) this.reviewRoot.enabled = false
+    print("[CaptureFlow] photo " + (keep ? "kept" : "retake"))
+    if (keep) {
+      if (this.stealFrom === "air") this.doveSteal()
+      else this.cardToHand()
+      return
+    }
+    this.card.enabled = false
+    this.phase = Phase.Idle
+    this.requestShot(null)
+  }
+
+  /** Button, gesture or bus: start the countdown (if any), then the photo. */
+  private requestShot(shot: GestureShot | null): void {
+    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
+    const n = this.demoMode ? 0 : Math.round(this.countdownSeconds)
+    if (n <= 0) {
+      this.startCapture(shot)
+      return
+    }
+    this.pendingShot = shot
+    this.phase = Phase.Countdown
+    this.countLeft = n
+    this.countShown = -1
+    this.hintTimer = 0
+    if (this.gestureDetector) this.gestureDetector.setEnabled(false)
+    this.captureButton.enabled = false
+    print("[CaptureFlow] countdown " + n + " s (" + (shot ? shot.gesture : "button") + ")")
+  }
+
+  private updateCountdown(dt: number): void {
+    this.countLeft -= dt
+    const shown = Math.ceil(this.countLeft)
+    if (shown > 0 && shown !== this.countShown) {
+      this.countShown = shown
+      this.setHint("Hands down!\nPhoto in " + shown)
+      this.sfx("countdown_tick", this.captureButton)
+    }
+    if (this.countLeft <= 0) {
+      const shot = this.pendingShot
+      this.pendingShot = null
+      this.startCapture(shot)
+    }
   }
 
   private idleHint(again: boolean): string {
@@ -375,7 +543,7 @@ export class CaptureFlow extends BaseScriptComponent {
   // ---------- the loop ----------
 
   private startCapture(shot: GestureShot | null): void {
-    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
+    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught && this.phase !== Phase.Countdown) return
     this.moves = []
     this.captureHead()
     this.photoCounter++
@@ -385,6 +553,9 @@ export class CaptureFlow extends BaseScriptComponent {
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
     if (this.flock) this.flock.hideAll()
     this.photoTex = null
+    this.photoFov = null
+    this.memoryState = "none"
+    this.memoryNote = ""
     this.revealed = false
     print("[CaptureFlow] capture by " + (shot ? shot.gesture : "button"))
 
@@ -394,6 +565,7 @@ export class CaptureFlow extends BaseScriptComponent {
       this.photoCapture.capture(this.frameRect(shot), (r: CaptureResult) => {
         if (!this.ready || this.photoId !== id) return
         this.setCardPhoto(r.texture)
+        this.photoFov = r.fovDeg
         print("[CaptureFlow] photo from " + r.source + " " + r.width + "x" + r.height)
         if (r.texture) {
           CaptureBus.onPhotoTaken.invoke({ photoId: id, texture: r.texture, width: r.width, height: r.height })
@@ -422,7 +594,9 @@ export class CaptureFlow extends BaseScriptComponent {
     this.sfx("shutter", this.card)
     this.sfx("card_appear", this.card)
     this.addMove(this.card, p, p, p, 0.5, 0.01, 1, false, () => {
-      if (this.stealFrom === "air") {
+      if (this.photoCheck !== "none" && !this.demoMode) {
+        this.showReview()
+      } else if (this.stealFrom === "air") {
         this.doveSteal()
       } else {
         this.cardToHand()
@@ -493,6 +667,7 @@ export class CaptureFlow extends BaseScriptComponent {
     const dur = Math.max(3, from.distance(to) / speed)
     this.sfx("dove_depart", this.dove)
     CaptureBus.onCourierDeparted.invoke({ photoId: this.photoId })
+    if (this.returnMode === "memory") this.startMemory()
     this.addMove(this.dove, from, ctrl, to, dur, 1, 0.15, true, () => {
       this.dove.enabled = false
       this.card.enabled = false
@@ -502,7 +677,48 @@ export class CaptureFlow extends BaseScriptComponent {
       this.setHint("Wait... the dove is carrying your memory away")
       const delay = this.demoMode ? Math.min(this.returnDelay, 2) : this.returnDelay
       this.waitLeft = this.returnNow ? 0 : Math.max(0, delay)
+      this.waitElapsed = 0
     })
+  }
+
+  /** Memory mode: turn the photo into a 3D memory on Justin's server while the dove is away. */
+  private startMemory(): void {
+    const id = this.photoId
+    const tex = this.photoTex ? this.photoTex : this.demoPhoto
+    this.memoryState = "working"
+    CaptureBus.memoryStarted.invoke({ photoId: id })
+    const fail = (reason: string) => {
+      print("[CaptureFlow] memory failed: " + reason)
+      if (this.photoId === id) CaptureBus.memoryFailed.invoke({ photoId: id, reason })
+    }
+    try {
+      if (!this.memoryClient) this.memoryClient = new MemoryClient(this)
+      if (!this.memoryClient.isConfigured) {
+        fail("memory server not configured (Assets/Local/memory-server.json)")
+        return
+      }
+      if (!tex) {
+        fail("no photo")
+        return
+      }
+      print("[CaptureFlow] making memory, fov " + (this.photoFov ? this.photoFov.toFixed(1) : "unknown"))
+      this.memoryClient
+        .makeMemory(tex, this.photoFov, (u: MemoryUpdate) => {
+          if (!this.ready || this.photoId !== id) return
+          this.memoryNote = u.status + (u.etaSeconds ? " ~" + Math.round(u.etaSeconds) + " s" : "")
+        })
+        .then((result) => {
+          if (!this.ready || this.photoId !== id) return
+          print("[CaptureFlow] memory ready: " + result.splats + " splats in " + result.seconds.toFixed(1) + " s")
+          CaptureBus.memoryReady.invoke({ photoId: id, memory: result })
+        })
+        .catch((e) => {
+          if (!this.ready || this.photoId !== id) return
+          fail("" + e)
+        })
+    } catch (e) {
+      fail("" + e)
+    }
   }
 
   private birdReturn(): void {
@@ -512,14 +728,15 @@ export class CaptureFlow extends BaseScriptComponent {
     const start = this.inFront(350, 120, 60)
     this.circleAngle = 0
     const circleStart = this.circlePoint(this.circleAngle)
-    this.card.enabled = true
+    const hideCard = this.cardOnBirds === "hidden"
+    this.card.enabled = !hideCard
     this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.6))
     if (this.flock) {
       // Photo birds: they fly in on their own; the carrier follows the circle point.
       this.flock.setPhoto(this.photoTex ? this.photoTex : this.demoPhoto)
       this.flock.setCenter(circleStart)
       this.flock.launch(start)
-      this.carrier = this.flock.carrierObject()
+      this.carrier = hideCard ? null : this.flock.carrierObject()
       this.returnTimer = 3
       this.sfx("flock_return", this.card)
       CaptureBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: this.flock.activeCount() })
@@ -545,11 +762,21 @@ export class CaptureFlow extends BaseScriptComponent {
       .add(this.headFwd.uniformScale(Math.sin(angle) * this.circleRadius * 0.5))
   }
 
-  private onBirdTouched(): void {
+  private onBirdTouched(index: number = -1): void {
     if (this.phase !== Phase.Circling && this.phase !== Phase.ReturnIn) return
     this.moves = this.moves.filter((m) => m.obj !== this.returnBird)
+    if (!this.card.enabled) {
+      // "Card appears on poke": the photo pops out of the bird that was touched.
+      let bird: SceneObject | null = this.flock ? this.flock.birdObject(index) : null
+      if (!bird && this.flock) bird = this.flock.carrierObject()
+      if (!bird) bird = this.returnBird
+      this.card.enabled = true
+      this.card.getTransform().setWorldPosition(bird.getTransform().getWorldPosition().add(new vec3(0, -6, 0)))
+      this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.6))
+      this.faceCamera(this.card)
+    }
     this.phase = Phase.Drop
-    this.setHint("Catch it!")
+    this.setHint(this.catchAt === "left" ? "Catch it!\nHold out your left hand" : this.catchAt === "right" ? "Catch it!\nHold out your right hand" : "Catch it!")
     this.carrier = null
     this.sfx("card_drop", this.card)
     this.captureHead()
@@ -653,6 +880,19 @@ export class CaptureFlow extends BaseScriptComponent {
   private onUpdate(): void {
     if (!this.ready) return
     const dt = getDeltaTime()
+    if (this.phase === Phase.Countdown) this.updateCountdown(dt)
+
+    // Caught on a hand: the photo rests on the palm and follows it (not while opened big).
+    if (this.phase === Phase.Caught && !this.revealed && (this.catchAt === "left" || this.catchAt === "right")) {
+      let moving = false
+      for (let i = 0; i < this.moves.length; i++) if (this.moves[i].obj === this.card) moving = true
+      const p = moving ? null : this.handCatchPoint()
+      if (p) {
+        const t = this.card.getTransform()
+        t.setWorldPosition(vec3.lerp(t.getWorldPosition(), p, Math.min(1, dt * 12)))
+        this.faceCamera(this.card)
+      }
+    }
 
     // Run moves (copy: callbacks may add new moves).
     const active = this.moves.slice()
@@ -678,7 +918,19 @@ export class CaptureFlow extends BaseScriptComponent {
     }
 
     // Waiting for the memory (M1: fixed delay).
-    if (this.phase === Phase.Waiting) {
+    if (this.phase === Phase.Waiting && this.returnMode === "memory") {
+      // Birds return once the memory is ready (or failed), never before the normal story delay,
+      // and at the latest after maxMemoryWait.
+      this.waitElapsed += dt
+      this.waitLeft -= dt
+      const settled = this.memoryState === "ready" || this.memoryState === "failed"
+      if (this.returnNow || (settled && this.waitLeft <= 0) || this.waitElapsed >= Math.max(5, this.maxMemoryWait)) {
+        this.birdReturn()
+      } else if (this.memoryState === "working" && this.waitLeft <= 0) {
+        const t = "The dove is making your memory..." + (this.memoryNote ? "\n(" + this.memoryNote + ")" : "")
+        if (this.hintText && this.hintText.text !== t) this.setHint(t)
+      }
+    } else if (this.phase === Phase.Waiting) {
       this.waitLeft -= dt
       if (this.waitLeft <= 0) this.birdReturn()
     }

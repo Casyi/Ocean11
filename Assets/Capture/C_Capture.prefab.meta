@@ -281,10 +281,16 @@
     revealMode: true
     revealScale: true
     returnDelay: true
+    returnMode: true
+    maxMemoryWait: true
     flyOffSpeed: true
     flyOffDistance: true
     cardDistance: true
     catchOffset: true
+    photoCheck: true
+    countdownSeconds: true
+    catchAt: true
+    cardOnBirds: true
     circleSpeed: true
     modelYawOffset: true
   ScriptTypesDefault:
@@ -310,10 +316,16 @@
       revealMode: pull
       revealScale: 2.600000
       returnDelay: !<float> 6.000000
+      returnMode: delay
+      maxMemoryWait: !<float> 90.000000
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
+      photoCheck: ask
+      countdownSeconds: !<float> 3.000000
+      catchAt: front
+      cardOnBirds: carry
       circleDistance: !<float> 65.000000
       circleRadius: !<float> 25.000000
       circleSpeed: 0.400000

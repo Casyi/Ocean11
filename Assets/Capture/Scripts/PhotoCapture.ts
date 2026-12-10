@@ -12,6 +12,8 @@ export interface CaptureResult {
   width: number
   height: number
   source: "still" | "frame" | "demo"
+  /** Horizontal field of view of THIS (cropped) photo in degrees, or null if unknown. */
+  fovDeg: number | null
 }
 
 /** Normalized camera-image coords 0..1, (0,0) = top-left. */
@@ -84,6 +86,7 @@ export class PhotoCapture extends BaseScriptComponent {
   private stillConfig: CameraModule.StreamConfig | null = null
   private stillInFlight: boolean = false
   private sessionCaptures: number = 0
+  private lastCropWidthFraction: number = 1
 
   private deviceCamera: DeviceCamera | null = null
   private headObject: SceneObject | null = null
@@ -359,7 +362,13 @@ export class PhotoCapture extends BaseScriptComponent {
     this.jobs.shift()
     try {
       const out = this.cropAndScale(job.src, job.frame)
-      this.finish(job, { texture: out, width: out.getWidth(), height: out.getHeight(), source: job.srcKind })
+      this.finish(job, {
+        texture: out,
+        width: out.getWidth(),
+        height: out.getHeight(),
+        source: job.srcKind,
+        fovDeg: this.croppedFov()
+      })
     } catch (e) {
       this.finishDemo(job, "pixel copy failed: " + e)
     }
@@ -405,6 +414,8 @@ export class PhotoCapture extends BaseScriptComponent {
         cy = Math.floor((H - side) / 2)
       }
     }
+
+    this.lastCropWidthFraction = cw / W
 
     // Output size: longer side <= maxSize.
     const limit = Math.max(16, Math.floor(this.maxSize > 0 ? this.maxSize : 512))
@@ -469,10 +480,23 @@ export class PhotoCapture extends BaseScriptComponent {
         h = t.getHeight()
       }
     } catch (e) {}
-    this.finish(job, { texture: t, width: w, height: h, source: "demo" })
+    this.finish(job, { texture: t, width: w, height: h, source: "demo", fovDeg: null })
   }
 
   // ---------------------------------------------------------------- helpers
+
+  /** Field of view of the last crop: the camera's horizontal FOV narrowed to the cropped width. */
+  private croppedFov(): number | null {
+    try {
+      const cam = this.getDeviceCamera()
+      if (!cam || cam.focalLength.x <= 0 || cam.resolution.x <= 0) return null
+      const halfTan = cam.resolution.x / (2 * cam.focalLength.x)
+      const f = Math.max(0.01, Math.min(1, this.lastCropWidthFraction))
+      return (2 * Math.atan(halfTan * f) * 180) / Math.PI
+    } catch (e) {
+      return null
+    }
+  }
 
   private getDeviceCamera(): DeviceCamera | null {
     if (this.deviceCamera) return this.deviceCamera

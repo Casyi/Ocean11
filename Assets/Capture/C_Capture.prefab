@@ -136,6 +136,7 @@
   Enabled: true
   ScriptAsset: !<reference> e73ec5f2-8de8-4fc2-8e15-1e830345f264
   ScriptInputsDefault:
+    birdLook: true
     birdCount: true
     spread: true
     flapRate: true
@@ -145,6 +146,7 @@
   ScriptInputs:
     "":
       birdMaterial: !<reference.Material> 518389c9-1ccc-4cd8-a9b4-7119e9d457aa
+      birdLook: photo
       birdCount: !<float> 5.000000
       birdSize: !<float> 22.000000
       spread: !<float> 28.000000
@@ -314,9 +316,15 @@
     revealMode: true
     revealScale: true
     returnDelay: true
+    returnMode: true
+    maxMemoryWait: true
     flyOffSpeed: true
     flyOffDistance: true
     cardDistance: true
+    photoCheck: true
+    countdownSeconds: true
+    catchAt: true
+    cardOnBirds: true
     circleSpeed: true
     modelYawOffset: true
   ScriptTypesDefault:
@@ -342,10 +350,16 @@
       revealMode: pull
       revealScale: 2.600000
       returnDelay: !<float> 6.000000
+      returnMode: delay
+      maxMemoryWait: !<float> 90.000000
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
+      photoCheck: ask
+      countdownSeconds: !<float> 3.000000
+      catchAt: front
+      cardOnBirds: carry
       circleDistance: !<float> 65.000000
       circleRadius: !<float> 25.000000
       circleSpeed: 0.400000
@@ -448,6 +462,7 @@
       cardDrop: !<reference.AudioTrackAsset> 6d6b66e4-d74c-4f76-a0d7-85b5af7e5145
       cardCatch: !<reference.AudioTrackAsset> c86ce76b-6012-491e-b8c5-d3f58d9d6ab2
       memoryOpen: !<reference.AudioTrackAsset> c1bcc43c-fff6-4d95-957d-df48052667c8
+      countdownTick: !<reference.AudioTrackAsset> e0733595-f713-487e-b00e-49fb2de0c89f
   ScriptTypes:
     "":
       {}
