@@ -6,8 +6,9 @@
 //    offset left or right. The toes point the way the wearer faces, read from
 //    the head: along the travel when walking forward, against it when walking
 //    backward, and where the wearer looks when stepping sideways.
-//  - The floor height is the median of recent World Query hits, taken where
-//    the wearer looks down and at the floor a little ahead. Until a hit
+//  - The floor height is the lowest height that several recent World Query
+//    hits agree on, taken where the wearer looks down and at the floor a
+//    little ahead. Once locked it only moves on strong evidence. Until a hit
 //    arrives (or in the Lens Studio Preview, where there are none) the floor
 //    is assumed to be eyeHeight below the head's starting position.
 //
@@ -15,6 +16,8 @@
 
 const UP = new vec3(0, 1, 0)
 const FLOOR_SAMPLES_NEEDED = 8
+const FLOOR_CLUSTER_SPREAD = 4 // cm: hits this close together count as the same surface
+const FLOOR_MAX_RANGE = 350 // cm from the head: beyond this, depth is too coarse to trust
 
 type Print = {
   object: SceneObject
@@ -69,7 +72,9 @@ export class FootstepTrail extends BaseScriptComponent {
   private floorY = 0
   private floorDetected = false
   private floorFallbackSet = false
-  private floorSamples: number[] = [] // recent accepted floor heights; their median is floorY
+  private floorSamples: number[] = [] // recent accepted floor heights
+  private floorLocked = false // after calibration the height only moves on strong evidence
+  private wantHighAccuracy = false
   private gazeFloorPoint: vec3 | null = null // last place the wearer's gaze met the floor
   private gazeFloorTime = -1
 
@@ -80,6 +85,7 @@ export class FootstepTrail extends BaseScriptComponent {
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    this.createEvent("OnDestroyEvent").bind(() => this.stopHitTestSession())
   }
 
   /** Called with the floor position of each new print and the running count. */
@@ -99,19 +105,36 @@ export class FootstepTrail extends BaseScriptComponent {
   }
 
   /**
-   * How settled the floor height is, 0 to 1. It reaches 1 when the last
-   * FLOOR_SAMPLES_NEEDED hits agree within a few centimetres.
+   * How settled the floor height is, 0 to 1. It reaches 1 when
+   * FLOOR_SAMPLES_NEEDED recent hits agree on the same height.
    */
   getFloorConfidence(): number {
-    const n = this.floorSamples.length
-    if (n === 0) return 0
-    const recent = this.floorSamples.slice(Math.max(0, n - FLOOR_SAMPLES_NEEDED))
-    const latest = recent[recent.length - 1]
-    let agreeing = 0
-    for (let i = 0; i < recent.length; i++) {
-      if (Math.abs(recent[i] - latest) <= 3) agreeing++
+    const cluster = this.floorCluster()
+    return cluster ? Math.min(cluster.count / FLOOR_SAMPLES_NEEDED, 1) : 0
+  }
+
+  /**
+   * Call before asking the wearer to look at the floor. Switches World Query
+   * to its high-accuracy mode, which costs more power, until lockFloor().
+   */
+  beginCalibration() {
+    this.wantHighAccuracy = true
+    this.floorLocked = false
+    if (this.cameraTransform) this.restartHitTestSession()
+  }
+
+  /**
+   * Call when the floor height is good enough to build on. Returns to the
+   * normal World Query mode; after this the height only changes when many
+   * new hits agree on a clearly different value.
+   */
+  lockFloor() {
+    this.floorLocked = true
+    if (this.wantHighAccuracy) {
+      this.wantHighAccuracy = false
+      this.restartHitTestSession()
     }
-    return Math.min(agreeing / FLOOR_SAMPLES_NEEDED, 1)
+    this.log("floor locked at world y " + this.floorY.toFixed(1))
   }
 
   /** Where the wearer's gaze last met the floor, or null if that was longer than maxAge seconds ago. */
@@ -141,7 +164,7 @@ export class FootstepTrail extends BaseScriptComponent {
     this.material.mainPass.baseColor = this.printColor
 
     this.footMesh = this.buildFootMesh()
-    this.hitTestSession = this.createHitTestSession()
+    this.hitTestSession = this.createHitTestSession(this.wantHighAccuracy)
     this.log("ready, floor detection " + (this.hitTestSession ? "on" : "off (using eyeHeight)"))
   }
 
@@ -260,18 +283,53 @@ export class FootstepTrail extends BaseScriptComponent {
 
   // ---- floor detection ----
 
-  private createHitTestSession(): HitTestSession | null {
+  // Each hit is used on its own (the floor height comes from many of them),
+  // so the session's built-in smoothing stays off: it assumes one steady ray,
+  // and here two different rays share the session.
+  private loggedLabels: string[] = []
+
+  private createHitTestSession(highAccuracy: boolean): HitTestSession | null {
+    const worldQuery = require("LensStudio:WorldQueryModule")
+    // First choice: surface labels (so "ground" comes from SPECS itself) and,
+    // while calibrating, high accuracy. Either can be unavailable, for example
+    // when Experimental APIs are off, so fall back to a plain session.
     try {
-      const worldQuery = require("LensStudio:WorldQueryModule")
       const options = HitTestSessionOptions.create()
-      options.filter = true
+      options.filter = false
+      options.classification = true
+      options.highAccuracy = highAccuracy
       const session = worldQuery.createHitTestSessionWithOptions(options) as HitTestSession
       session.start() // depth is only computed once the session is started
+      this.log("World Query on, surface labels on, high accuracy " + (highAccuracy ? "on" : "off"))
+      return session
+    } catch (e) {
+      this.log("surface labels or high accuracy not available (" + e + "), using a plain session")
+    }
+    try {
+      const options = HitTestSessionOptions.create()
+      options.filter = false
+      const session = worldQuery.createHitTestSessionWithOptions(options) as HitTestSession
+      session.start()
       return session
     } catch (e) {
       print("FootstepTrail: World Query not available here (" + e + ")")
       return null
     }
+  }
+
+  private stopHitTestSession() {
+    if (!this.hitTestSession) return
+    try {
+      this.hitTestSession.stop() // high accuracy keeps drawing power until stopped
+    } catch (e) {
+      // already stopped or destroyed
+    }
+    this.hitTestSession = null
+  }
+
+  private restartHitTestSession() {
+    this.stopHitTestSession()
+    this.hitTestSession = this.createHitTestSession(this.wantHighAccuracy)
   }
 
   private probeFloor(head: vec3) {
@@ -292,9 +350,23 @@ export class FootstepTrail extends BaseScriptComponent {
   }
 
   private castFloorRay(head: vec3, end: vec3, isGaze: boolean) {
-    this.hitTestSession.hitTest(head, end, (hit) => {
-      if (!hit) return
+    const session = this.hitTestSession
+    session.hitTest(head, end, (hit) => {
+      if (!hit || session !== this.hitTestSession) return
       if (hit.normal.dot(UP) < 0.9) return // a wall or a slope, not a floor
+
+      // When SPECS can name the surface, believe it: only ground counts.
+      const label = hit.classification
+      const labelled = label !== undefined && label !== null && label !== SurfaceClassification.None
+      if (this.loggedLabels.indexOf(String(label)) < 0) {
+        // Once per distinct value, to show on the device whether labels arrive at all.
+        this.loggedLabels.push(String(label))
+        this.log("hit surface label " + String(label) + (labelled ? "" : " (no label)"))
+      }
+      if (labelled && label !== SurfaceClassification.Ground) return
+
+      // Depth gets less exact with distance, so far hits are not trusted.
+      if (hit.position.distance(head) > FLOOR_MAX_RANGE) return
 
       // Reject tables and chairs: a floor is well below the head.
       const below = head.y - hit.position.y
@@ -308,23 +380,48 @@ export class FootstepTrail extends BaseScriptComponent {
     })
   }
 
-  // The floor height is the median of the last few accepted hits, so one bad
-  // reading (a low shelf, a noisy depth frame) cannot move it.
+  // The floor is the LOWEST height that several recent hits agree on. Lowest,
+  // because anything else flat and upward-facing (a sofa, a bench, a step)
+  // sits above the floor. Several, so one noisy reading below the real floor
+  // cannot drag it down.
+  private floorCluster(): { y: number; count: number } | null {
+    const sorted = this.floorSamples.slice().sort((a, b) => a - b)
+    const n = sorted.length
+    const need = Math.max(3, Math.ceil(n * 0.25))
+    for (let i = 0; i + need <= n; i++) {
+      let j = i
+      while (j < n && sorted[j] - sorted[i] <= FLOOR_CLUSTER_SPREAD) j++
+      const count = j - i
+      if (count >= need) return { y: sorted[i + Math.floor(count / 2)], count: count }
+    }
+    return null
+  }
+
   private addFloorSample(y: number, below: number) {
     this.floorSamples.push(y)
-    if (this.floorSamples.length > 15) this.floorSamples.shift()
+    if (this.floorSamples.length > 24) this.floorSamples.shift()
 
-    const sorted = this.floorSamples.slice().sort((a, b) => a - b)
-    const median = sorted[Math.floor(sorted.length / 2)]
+    const cluster = this.floorCluster()
+    if (!cluster) return
 
     if (!this.floorDetected) {
       this.floorDetected = true
       this.log("floor found " + below.toFixed(0) + " cm below the head")
     }
-    if (Math.abs(median - this.floorY) < 0.5) return
+
+    // Before the lock the height follows the readings closely. After it, the
+    // prints and anchors are sitting on it, so it only moves when many hits
+    // agree it is off by more than the eye would forgive.
+    const change = Math.abs(cluster.y - this.floorY)
+    if (this.floorLocked) {
+      if (change < 2 || cluster.count < FLOOR_SAMPLES_NEEDED) return
+      this.log("floor corrected by " + (cluster.y - this.floorY).toFixed(1) + " cm")
+    } else if (change < 0.5) {
+      return
+    }
 
     // Move the prints already on the ground to the corrected height.
-    this.floorY = median
+    this.floorY = cluster.y
     for (let i = 0; i < this.prints.length; i++) {
       const p = this.prints[i].transform.getWorldPosition()
       this.prints[i].transform.setWorldPosition(new vec3(p.x, this.floorY + 0.5, p.z))

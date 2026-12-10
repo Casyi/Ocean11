@@ -102,6 +102,7 @@ export class FirstSteps extends BaseScriptComponent {
     this.cameraTransform = camera.getTransform()
 
     this.trail.printsEnabled = false
+    this.trail.beginCalibration()
     this.anchors.setMarkerVisible(HATCH, false)
     this.anchors.setMarkerVisible(ART, false)
 
@@ -152,7 +153,7 @@ export class FirstSteps extends BaseScriptComponent {
     const waited = now - this.stageStart
     if (confidence < 1) {
       if (global.deviceInfoSystem.isEditor() && waited > this.editorWait) {
-        this.log("Preview has no depth, continuing on the eyeHeight guess")
+        this.log("in the Preview, continuing without a settled floor")
       } else {
         if (waited > 8) this.setText("Look down at the floor\na few steps ahead")
         return
@@ -166,6 +167,7 @@ export class FirstSteps extends BaseScriptComponent {
 
     this.placeHatch(head, floorY)
     if (this.reticle) this.reticle.enabled = false
+    this.trail.lockFloor()
     this.trail.printsEnabled = true
     this.setText("Walk to the circle")
     this.hideTextAt = now + 6
