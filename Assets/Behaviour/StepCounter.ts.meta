@@ -29,7 +29,14 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    {}
+    below: false
+    distance: false
+    fadeSeconds: false
+    hideWhenStill: false
+    holdSeconds: false
+    textColor: false
+    textSize: false
+    trail: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -39,10 +46,23 @@
   Attachments:
     []
   DefaultScriptInputs:
-    -
-      {}
+    - trail: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      distance: !<float> 110.000000
+      below: 0.160000
+      textSize: !<float> 120.000000
+      hideWhenStill: false
+      holdSeconds: !<float> 3.000000
+      fadeSeconds: 0.800000
+      textColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
   ScriptTypes:
     -
       {}
   InputLines:
-    []
+    - // @input AssignableType_1 trail
+    - '// @input float distance = 110 {"hint":"Distance in cm from the eyes to the counter"}'
+    - '// @input float below = 0.16 {"hint":"How far below the centre of the view the counter sits, as a fraction of the distance"}'
+    - '// @input float textSize = 120 {"hint":"Size of the counter text"}'
+    - '// @input bool hideWhenStill {"hint":"Off: the counter is always on. On: it shows only while walking and fades when the wearer stops"}'
+    - '// @input float holdSeconds = 3 {"hint":"With hideWhenStill: seconds without a new step before the counter starts to fade"}'
+    - '// @input float fadeSeconds = 0.8 {"hint":"Seconds the fade in and the fade out take"}'
+    - '// @input vec4 textColor = {1,0.72,0.1,1} {"widget":"color"}'

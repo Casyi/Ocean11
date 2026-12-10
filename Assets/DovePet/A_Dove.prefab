@@ -111,10 +111,12 @@
     onHandTitle: true
     walkTitle: true
     walkHint: true
-    skyTitle: true
-    skyHint: true
     eggTitle: true
     eggHint: true
+    feedTitle: true
+    feedHint: true
+    grewTitle: true
+    fullGrownHint: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -126,6 +128,7 @@
       audio: !<MappingBased.AssignableType_4> 3c5e7b0c-a4d8-427c-b89b-27186fca2d04
       ui: !<MappingBased.AssignableType_5> 7c6671d3-9ecd-4013-8c3d-4bf62184c87b
       skyHole: !<MappingBased.AssignableType_6> 7b82a863-e3b0-4654-8839-c4bec9264f5e
+      treatTrail: !<MappingBased.AssignableType_7> 96b0428f-4b98-42a2-8832-499523ef0ba8
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 22.000000
@@ -143,10 +146,14 @@
       palmUpHint: Turn your palm up.
       walkTitle: Something is cracking
       walkHint: Walk up to the crack.
-      skyTitle: Look into the sky
-      skyHint: Something is coming.
+      skyTitle: Something is coming
+      skyHint: Look up!
       eggTitle: An egg!
       eggHint: Pinch the egg.
+      feedTitle: Take a walk
+      feedHint: "It eats the treats in your steps. {left} steps to grow."
+      grewTitle: Your dove grew!
+      fullGrownHint: "It's fully grown."
   ScriptTypes:
     "":
       {}
@@ -348,6 +355,7 @@
     - !<own> 921c51b4-c7e1-4dec-9beb-466fefe4066f
     - !<own> a8f015ac-c6cf-450b-8236-fecdbe92e8e3
     - !<own> a7b8d3b4-f8ed-419b-8b9b-4474599fa75c
+    - !<own> 945321b7-12ef-42b5-b01b-8d37332b6356
   Components:
     - !<own> 3c5e7b0c-a4d8-427c-b89b-27186fca2d04
     - !<own> 7f745c84-75e5-4800-94bc-26bb315bea2d
@@ -808,6 +816,47 @@
     []
   Components:
     - !<own> c99eea3f-e0e4-4db2-bdeb-9e8fe659f126
+- !<SceneObject/945321b7-12ef-42b5-b01b-8d37332b6356>
+  PrefabRemaps:
+    []
+  Name: TreatTrail
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 96b0428f-4b98-42a2-8832-499523ef0ba8
+- !<ScriptComponent/96b0428f-4b98-42a2-8832-499523ef0ba8>
+  PrefabRemaps:
+    []
+  Name: DovePetTreatTrail
+  Enabled: true
+  ScriptAsset: !<reference> f71cc443-90ad-483c-aee7-5bbda4bc7a23
+  ScriptInputsDefault:
+    maxStages: true
+    growthPerStage: true
+    maxTreats: true
+    strideCm: true
+    seedColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
+      stepsPerStage: !<float> 10.000000
+      maxStages: !<float> 3.000000
+      growthPerStage: 0.350000
+      maxTreats: !<float> 8.000000
+      strideCm: !<float> 65.000000
+      seedColor: !<Vec4> {x: 0.950000, y: 0.720000, z: 0.320000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/9c69ef6f-5f2a-4943-a15a-28af33b3cc32>
   PrefabRemaps:
     []

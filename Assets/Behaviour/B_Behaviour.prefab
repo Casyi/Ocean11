@@ -21,6 +21,7 @@
   Children:
     - !<own> 64e080a6-0533-4c82-ab34-00f4ecaf8fbd
     - !<own> e5a584a2-1968-4b84-a438-26eac6369446
+    - !<own> a1f1864d-e551-432b-ac44-3517dc7a87f1
   Components:
     - !<own> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
     - !<own> 5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6
@@ -42,7 +43,8 @@
       trail: !<MappingBased.AssignableType_1> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
       anchors: !<MappingBased.AssignableType_2> 5ce93fe2-6f7f-4582-afc5-f4ee6d1f63e6
       hatchDistance: !<float> 200.000000
-      arriveRadius: !<float> 45.000000
+      arriveRadius: !<float> 80.000000
+      walkPrompt: Walk to the crack
       textDistance: !<float> 90.000000
       textSize: !<float> 160.000000
       editorWait: !<float> 4.000000
@@ -128,6 +130,10 @@
       bodyOffset: !<float> 10.000000
       footLead: !<float> 18.000000
       toeOut: !<float> 6.000000
+      stepCracks: true
+      crackColor: !<Vec4> {x: 0.600000, y: 0.880000, z: 1.000000, w: 1.000000}
+      crackReach: !<float> 30.000000
+      crackLight: !<float> 9.000000
       debug: true
   ScriptTypes:
     "":
@@ -172,6 +178,71 @@
       holdSeconds: !<float> 3.000000
       fadeSeconds: !<float> 0.800000
       textColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/a1f1864d-e551-432b-ac44-3517dc7a87f1>
+  PrefabRemaps:
+    []
+  Name: FloorCrack
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> bed9890f-03b5-44bd-a098-d9a23d210c86
+- !<ScriptComponent/bed9890f-03b5-44bd-a098-d9a23d210c86>
+  PrefabRemaps:
+    []
+  Name: FloorCrack
+  Enabled: true
+  ScriptAsset: !<reference> 236e2470-6f3e-431a-a141-43b82c5fa64e
+  ScriptInputsDefault:
+    radius: true
+    thickness: true
+    crackSeconds: true
+    restSeconds: true
+    fadeSeconds: true
+    skyDepth: true
+    lightHeight: true
+    chunkColor: true
+    lineColor: true
+    openDistance: true
+    openWithEggHatch: true
+    replaceRing: true
+    replaceDoveHole: true
+    testOpenAfter: true
+    seed: true
+    debug: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      trail: !<MappingBased.AssignableType_1> c654f479-5901-460a-9bdd-c2cd7c0e2d2a
+      flow: !<MappingBased.AssignableType_2> 2818f016-7387-40a5-9415-0a3f5070ead2
+      glowMaterial: !<reference.Material> f1559f08-b78e-446b-88c6-218824170717
+      solidMaterial: !<reference.Material> 49d894c9-b8cb-4b89-ba9c-91c6f8ad26c7
+      radius: !<float> 35.000000
+      thickness: !<float> 10.000000
+      crackSeconds: !<float> 1.600000
+      restSeconds: !<float> 5.000000
+      fadeSeconds: !<float> 1.600000
+      skyDepth: !<float> 130.000000
+      lightHeight: !<float> 22.000000
+      chunkColor: !<Vec4> {x: 0.950000, y: 0.920000, z: 0.860000, w: 1.000000}
+      lineColor: !<Vec4> {x: 0.700000, y: 0.920000, z: 1.000000, w: 1.000000}
+      openDistance: !<float> 130.000000
+      openWithEggHatch: false
+      replaceRing: true
+      replaceDoveHole: true
+      testOpenAfter: !<float> 0.000000
+      seed: !<float> 7.000000
+      debug: true
   ScriptTypes:
     "":
       {}

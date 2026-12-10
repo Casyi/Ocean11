@@ -1,0 +1,104 @@
+- !<AssetImportMetadata/3bf6ce06-c481-4393-a5b7-7de535216e5b>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 236e2470-6f3e-431a-a141-43b82c5fa64e
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 236e2470-6f3e-431a-a141-43b82c5fa64e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 8ea89e53-6b21-4d0e-ae3d-0229225a41e1
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/8ea89e53-6b21-4d0e-ae3d-0229225a41e1>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 04850aac-09c5-4333-a678-053771161e8c
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    chunkColor: false
+    crackSeconds: false
+    debug: false
+    fadeSeconds: false
+    flow: false
+    glowMaterial: false
+    lightHeight: false
+    lineColor: false
+    openDistance: false
+    openWithEggHatch: false
+    radius: false
+    replaceDoveHole: false
+    replaceRing: false
+    restSeconds: false
+    seed: false
+    skyDepth: false
+    solidMaterial: false
+    testOpenAfter: false
+    thickness: false
+    trail: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - trail: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      flow: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      glowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      solidMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      radius: !<float> 35.000000
+      thickness: !<float> 10.000000
+      crackSeconds: 1.600000
+      restSeconds: !<float> 5.000000
+      fadeSeconds: 1.600000
+      skyDepth: !<float> 130.000000
+      lightHeight: !<float> 22.000000
+      chunkColor: !<Vec4> {x: 0.950000, y: 0.920000, z: 0.860000, w: 1.000000}
+      lineColor: !<Vec4> {x: 0.700000, y: 0.920000, z: 1.000000, w: 1.000000}
+      openDistance: !<float> 130.000000
+      openWithEggHatch: false
+      replaceRing: true
+      replaceDoveHole: true
+      testOpenAfter: !<float> 0.000000
+      seed: !<float> 7.000000
+      debug: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 trail {"hint":"Optional. Keeps the crack on the same floor height as the footprints."}'
+    - '// @input AssignableType_2 flow {"hint":"Optional. With it, the crack appears at the hatch spot and opens when the wearer arrives."}'
+    - '// @input Asset.Material glowMaterial {"hint":"Additive unlit material with a base texture slot (Behaviour/Materials/FootprintGlow). Cloned for the crack lines and light."}'
+    - '// @input Asset.Material solidMaterial {"hint":"Solid unlit material with a base texture slot (Behaviour/Materials/CrackSolid). Cloned for the chunks, the hole and the sky."}'
+    - '// @input float radius = 35 {"hint":"Radius of the disc of floor that breaks, in cm"}'
+    - '// @input float thickness = 10 {"hint":"Thickness of the chunks, in cm"}'
+    - '// @input float crackSeconds = 1.6 {"hint":"Seconds the crack lines take to spread across the disc"}'
+    - '// @input float restSeconds = 5 {"hint":"Seconds the chunks lie around the hole before they go. 0 keeps them."}'
+    - '// @input float fadeSeconds = 1.6 {"hint":"Seconds the chunks take to sink away"}'
+    - '// @input float skyDepth = 130 {"hint":"How far below the floor the sky is, in cm"}'
+    - '// @input float lightHeight = 22 {"hint":"How high in cm the light stands up out of the broken edge"}'
+    - '// @input vec4 chunkColor = {0.95,0.92,0.86,1} {"widget":"color"}'
+    - '// @input vec4 lineColor = {0.7,0.92,1,1} {"widget":"color"}'
+    - "// @input float openDistance = 130 {\"hint\":\"With flow set: open when the wearer's head comes within this many cm of the crack, so it breaks in front of them and not under their feet. 0 never opens it this way.\"}"
+    - '// @input bool openWithEggHatch {"hint":"With flow set and the dove area running: open when the chosen egg starts to hatch, not on arrival"}'
+    - '// @input bool replaceRing = true {"hint":"With flow set: hide the placeholder ring once the crack is showing"}'
+    - "// @input bool replaceDoveHole = true {\"hint\":\"When the dove area runs its own crack and sky hole: on = this crack, hole and sky are drawn in place of the dove area's. Off = the dove area draws them and this only adds the chunks.\"}"
+    - '// @input float testOpenAfter {"hint":"For testing: open by itself this many seconds after the lines appear. 0 waits for the wearer."}'
+    - '// @input float seed = 7 {"hint":"The same number always gives the same crack"}'
+    - // @input bool debug = true
