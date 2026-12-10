@@ -257,6 +257,7 @@
     - !<own> 9058c41d-344a-4aa6-813c-83c36f2c1de2
     - !<own> 8145895a-476d-477e-b2c2-ac7e90ac032e
     - !<own> ad080e78-d6b0-4403-a949-f7255f465e9d
+    - !<own> 7c005cdc-418a-49bf-bd1f-b9d22fc31495
 - !<SceneObject/4ade5a21-8ddf-4e33-aba9-b31dd889ac10>
   PrefabRemaps:
     []
@@ -381,6 +382,27 @@
       circleRadius: !<float> 25.000000
       circleSpeed: 0.400000
       modelYawOffset: !<float> 0.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/7c005cdc-418a-49bf-bd1f-b9d22fc31495>
+  PrefabRemaps:
+    []
+  Name: ARSnapshot
+  Enabled: true
+  ScriptAsset: !<reference> f772e88a-5133-4670-8b5a-f1a6b3069121
+  ScriptInputsDefault:
+    includeAR: true
+    uiRoots: true
+    layerSize: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      includeAR: true
+      uiRoots: !<reference.SceneObject[]>
+        []
+      layerSize: !<float> 640.000000
   ScriptTypes:
     "":
       {}
@@ -626,6 +648,7 @@
       maxSize: !<float> 512.000000
       cropMode: framed
       demoMode: false
+      arSnapshot: !<MappingBased.AssignableType_1> 7c005cdc-418a-49bf-bd1f-b9d22fc31495
   ScriptTypes:
     "":
       {}

@@ -1,0 +1,54 @@
+- !<AssetImportMetadata/ce113072-f4c0-4fa7-a8b8-789cad459098>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> f772e88a-5133-4670-8b5a-f1a6b3069121
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> f772e88a-5133-4670-8b5a-f1a6b3069121
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 38833726-440e-4629-b4ce-5c70acd9d6da
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/38833726-440e-4629-b4ce-5c70acd9d6da>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: d4279f96-7af1-412f-8332-8fbc08819843
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    includeAR: false
+    layerSize: false
+    uiRoots: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - includeAR: true
+      uiRoots: !<reference.SceneObject[]>
+        []
+      layerSize: !<float> 640.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input bool includeAR = true {"hint":"Put AR content into photos"}'
+    - '// @input SceneObject[] uiRoots = {} {"hint":"Objects (with their children) that never appear in photos: hint text, buttons, brackets ..."}'
+    - '// @input float layerSize = 640 {"hint":"Size of the AR layer (longer side, px); it is stretched to the photo"}'

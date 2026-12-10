@@ -22,6 +22,8 @@ export interface ImageRect {
   max: vec2
 }
 
+import { ARSnapshot, ARPixels } from "./ARSnapshot"
+
 interface CaptureJob {
   frame: ImageRect | null
   onDone: (r: CaptureResult) => void
@@ -34,6 +36,9 @@ interface CaptureJob {
   /** A still capture is in flight for this job. */
   waitingStill: boolean
   stillDeadline: number
+  /** AR layer to blend over the photo (null = camera only). */
+  ar: ARPixels | null
+  arPending: boolean
 }
 
 const STILL_TIMEOUT_S = 3.0
@@ -72,6 +77,11 @@ export class PhotoCapture extends BaseScriptComponent {
   @input
   @hint("Always return the demo photo (no camera)")
   demoMode: boolean = false
+
+  @input
+  @allowUndefined
+  @hint("Blends our AR world (no UI) into the photo")
+  arSnapshot: ARSnapshot
 
   private cameraModule: CameraModule | null = null
   private cameraId: CameraModule.CameraId = CameraModule.CameraId.Default_Color
@@ -132,7 +142,9 @@ export class PhotoCapture extends BaseScriptComponent {
       srcKind: "frame",
       copyAfterFrame: 0,
       waitingStill: false,
-      stillDeadline: 0
+      stillDeadline: 0,
+      ar: null,
+      arPending: false
     }
     if (this.demoMode || !this.isCameraAvailable()) {
       this.finishDemo(job, this.demoMode ? "demo mode" : "camera unavailable")
@@ -145,6 +157,13 @@ export class PhotoCapture extends BaseScriptComponent {
         this.useStreamFrame(job)
       }
       this.jobs.push(job)
+      if (this.arSnapshot) {
+        job.arPending = true
+        this.arSnapshot.snapshot((r: ARPixels | null) => {
+          job.ar = r
+          job.arPending = false
+        })
+      }
     } catch (e) {
       this.finishDemo(job, "capture setup failed: " + e)
     }
@@ -358,10 +377,10 @@ export class PhotoCapture extends BaseScriptComponent {
       job.waitingStill = false
       this.useStreamFrame(job)
     }
-    if (!job.src || this.frameCount <= job.copyAfterFrame) return
+    if (!job.src || this.frameCount <= job.copyAfterFrame || job.arPending) return
     this.jobs.shift()
     try {
-      const out = this.cropAndScale(job.src, job.frame)
+      const out = this.cropAndScale(job.src, job.frame, job.ar)
       this.finish(job, {
         texture: out,
         width: out.getWidth(),
@@ -375,7 +394,7 @@ export class PhotoCapture extends BaseScriptComponent {
   }
 
   /** Copies src once into CPU-readable pixels, crops per cropMode and nearest-neighbour downsamples. */
-  private cropAndScale(src: Texture, frame: ImageRect | null): Texture {
+  private cropAndScale(src: Texture, frame: ImageRect | null, ar: ARPixels | null = null): Texture {
     let copy: Texture
     try {
       copy = ProceduralTextureProvider.createFromTexture(src)
@@ -436,9 +455,24 @@ export class PhotoCapture extends BaseScriptComponent {
         const sx = Math.min(cw - 1, Math.floor(((x + 0.5) * cw) / ow))
         const si = srow + sx * 4
         const oi = orow + x * 4
-        outBuf[oi] = srcBuf[si]
-        outBuf[oi + 1] = srcBuf[si + 1]
-        outBuf[oi + 2] = srcBuf[si + 2]
+        if (ar) {
+          // Same lens: sample the AR layer at this pixel's place in the full frame (bottom-up rows).
+          const ax = Math.min(ar.width - 1, Math.floor(((cx + sx + 0.5) / W) * ar.width))
+          const ay = Math.min(ar.height - 1, Math.floor(((by + sy + 0.5) / H) * ar.height))
+          const ai = (ay * ar.width + ax) * 4
+          const r = ar.pixels[ai]
+          const g = ar.pixels[ai + 1]
+          const b = ar.pixels[ai + 2]
+          // Premultiplied over: additive glows have no alpha, so their brightness counts as cover.
+          const cover = Math.min(255, Math.max(ar.pixels[ai + 3], r, g, b)) / 255
+          outBuf[oi] = Math.min(255, r + srcBuf[si] * (1 - cover))
+          outBuf[oi + 1] = Math.min(255, g + srcBuf[si + 1] * (1 - cover))
+          outBuf[oi + 2] = Math.min(255, b + srcBuf[si + 2] * (1 - cover))
+        } else {
+          outBuf[oi] = srcBuf[si]
+          outBuf[oi + 1] = srcBuf[si + 1]
+          outBuf[oi + 2] = srcBuf[si + 2]
+        }
         outBuf[oi + 3] = 255
       }
     }

@@ -405,6 +405,7 @@ export class CaptureFlow extends BaseScriptComponent {
       this.startCapture(null)
     })
 
+    this.registerUiForPhotos()
     if (this.paletteFlow()) {
       this.courier.hint = (text: string, seconds: number) => {
         if (this.phase === Phase.Countdown || this.phase === Phase.Review) return
@@ -782,6 +783,21 @@ export class CaptureFlow extends BaseScriptComponent {
     }
     if (n < 2 || maxX - minX < 0.05 || maxY - minY < 0.05) return null
     return { min: new vec2(Math.max(0, minX), Math.max(0, minY)), max: new vec2(Math.min(1, maxX), Math.min(1, maxY)) }
+  }
+
+  /** Our UI never appears in photos (ARSnapshot keeps these out of the AR layer). */
+  private registerUiForPhotos(): void {
+    const snap = this.photoCapture ? this.photoCapture.arSnapshot : null
+    if (!snap) return
+    const add = (o: SceneObject | null) => {
+      if (o) snap.addUiRoot(o)
+    }
+    add(this.hintText ? this.hintText.getSceneObject() : null)
+    add(this.captureButton)
+    add(this.reviewRoot)
+    add(this.card)
+    add(this.viewfinder ? this.viewfinder.meshObject() : null)
+    if (this.courier && this.courier.palette) add(this.courier.palette.container())
   }
 
   /** The palette flow is on (and its courier is wired). */

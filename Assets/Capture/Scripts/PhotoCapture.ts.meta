@@ -29,6 +29,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    arSnapshot: false
     cropMode: false
     demoMode: false
     demoPhoto: false
@@ -48,6 +49,7 @@
       maxSize: !<float> 512.000000
       cropMode: center
       demoMode: false
+      arSnapshot: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -57,3 +59,4 @@
     - '// @input float maxSize = 512 {"hint":"Output side limit in pixels"}'
     - '// @input string cropMode = "center" {"widget":"combobox", "values":[{"label":"Center square", "value":"center"}, {"label":"Full frame", "value":"full"}, {"label":"Framed area", "value":"framed"}]}'
     - '// @input bool demoMode {"hint":"Always return the demo photo (no camera)"}'
+    - '// @input AssignableType_1 arSnapshot {"hint":"Blends our AR world (no UI) into the photo"}'

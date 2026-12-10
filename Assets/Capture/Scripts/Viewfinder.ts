@@ -53,12 +53,19 @@ export class Viewfinder extends BaseScriptComponent {
     this.flashLeft = 0.35
   }
 
+  /** The brackets' object (UI: kept out of photos). */
+  meshObject(): SceneObject | null {
+    if (!this.obj) this.build()
+    return this.obj
+  }
+
   hide(): void {
     this.flashLeft = 0
     if (this.obj) this.obj.enabled = false
   }
 
   private build(): void {
+    if (this.obj) return
     if (this.baseMaterial) {
       this.material = this.baseMaterial.clone()
       try {

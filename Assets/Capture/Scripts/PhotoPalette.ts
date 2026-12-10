@@ -59,6 +59,16 @@ export class PhotoPalette extends BaseScriptComponent {
   private releaseFns: ((id: string) => void)[] = []
   private isEditor = false
   private lastPalm: vec3 | null = null
+  private containerObj: SceneObject | null = null
+
+  /** Parent of every palette photo (UI: kept out of photos). */
+  container(): SceneObject {
+    if (!this.containerObj) {
+      this.containerObj = global.scene.createSceneObject("PhotoPaletteCards")
+      this.containerObj.setParent(this.getSceneObject())
+    }
+    return this.containerObj
+  }
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -118,7 +128,7 @@ export class PhotoPalette extends BaseScriptComponent {
       if (old && !isNull(old.obj)) old.obj.destroy()
     }
     const obj = global.scene.createSceneObject("PalettePhoto_" + id)
-    obj.setParent(this.getSceneObject())
+    obj.setParent(this.container())
     let face: RenderMeshVisual | null = null
     // Copy every visual of the template, keeping their local layout.
     const copy = (src: SceneObject, dst: SceneObject) => {
