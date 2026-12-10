@@ -1835,6 +1835,38 @@
   ExcludeFromParentCompounding: false
   Intangible: false
   ShowCollider: false
+- !<ScriptComponent/6421310e-0c16-4a12-849a-006eff40d808>
+  PrefabRemaps:
+    []
+  Name: PlaceCourier
+  Enabled: true
+  ScriptAsset: !<reference> 17b7b24b-6064-4aaf-a7fa-3f6a34d66aea
+  ScriptInputsDefault:
+    photoFaceName: true
+    placeName: true
+    placeLine: true
+    voice: true
+    delaySeconds: true
+    viewSeconds: true
+    doveLengthCm: true
+    debug: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cardTemplate: !<reference.SceneObject> 201b58ca-c688-49ad-abd2-edea6762152f
+      photoFaceName: CardPhotoFace
+      placePicture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
+      placeName: Magritte Museum
+      placeLine: "Place Royale, Brussels: the world's largest collection of Magritte's work."
+      voice: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      delaySeconds: !<float> 25.000000
+      viewSeconds: !<float> 15.000000
+      doveLengthCm: !<float> 40.000000
+      debug: true
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/65b7c9f6-b839-4e09-a073-1f71d5a152ad>
   PrefabRemaps:
     []
@@ -2033,6 +2065,7 @@
     - !<own> 5c43ae32-c67e-4347-b4f5-8517144ab12b
     - !<own> d4b86997-a55b-480c-ac56-82d1fb1fb699
     - !<own> f1a4dbe5-1be1-4f2c-9192-116ea3d3d797
+    - !<own> 6421310e-0c16-4a12-849a-006eff40d808
 - !<ScriptComponent/6d8290d8-36b4-4cae-9771-313636cbb640>
   PrefabRemaps:
     []

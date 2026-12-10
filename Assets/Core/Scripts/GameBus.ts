@@ -102,6 +102,8 @@ class GameBusImpl {
   readonly hatchSpotChosen = new BusEvent<HatchSpotArgs>()
   /** B's footprint trail: a step landed on the floor. */
   readonly stepTaken = new BusEvent<StepArgs>()
+  /** A: the chick trusts the wearer and follows them now (storyboard step 10). */
+  readonly chickFollowing = new BusEvent<void>()
 
   // ---- Sent by area C ----
   readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()

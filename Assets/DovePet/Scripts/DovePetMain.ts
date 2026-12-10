@@ -264,6 +264,7 @@ export class DovePetMain extends BaseScriptComponent {
     if (isNull(this.treatTrail)) return
     const cam = isNull(this.cameraObject) ? null : this.cameraObject.getTransform()
     this.treatTrail.start(this.hatch, this.doveFloorY, cam)
+    GameBus.chickFollowing.invoke()
   }
 
   private handleFeedProgress(p: TreatProgress): void {
