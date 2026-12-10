@@ -86,6 +86,9 @@ export class PlaceStories extends BaseScriptComponent {
     if (this.showTestButtons) this.buildTestButtons()
     // Area C's sky dove asks for a place when the wearer takes its picture (storyboard 14).
     const onPlace = (e: PlaceRequestedArgs) => {
+      // An AudioComponent with no track throws on isPlaying() ("Audio player is not enabled"),
+      // which stopStory() calls first, so give it a track before the first place opens.
+      if (this.audio && !this.audio.audioTrack && this.stories[0]) this.audio.audioTrack = this.stories[0]
       if (!this.openPlaceByName(e.place)) print(`PlaceStories: no place called ${e.place}.`)
     }
     GameBus.placeRequested.add(onPlace)

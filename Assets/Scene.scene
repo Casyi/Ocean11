@@ -6,6 +6,7 @@
     - !<own> d029bf48-19f5-41ef-add6-c6cc721f8ad4
     - !<own> d01af69d-96d8-4677-9d21-8a397bf26ea0
     - !<own> 1375ad37-b4c7-45eb-a481-a535fe7c4784
+    - !<own> 05777472-1dcd-4fe8-8a48-cb182d4ff4ec
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -389,6 +390,22 @@
     - !<own> b1445528-7fff-4079-8cab-619efe28de08
   Components:
     []
+- !<SceneObject/05777472-1dcd-4fe8-8a48-cb182d4ff4ec>
+  PrefabRemaps:
+    []
+  Name: Places
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> efff6a23-937b-4f36-90d4-5237e2f2ef73
+  Components:
+    - !<own> 1c985fa2-2de3-47ab-aa00-a2f78fce1c2a
+    - !<own> e990028c-470a-425e-afa6-4fe1e96a6f4c
 - !<SceneObject/086ef229-8e1e-4387-aaee-ddd8acf9bfe2>
   PrefabRemaps:
     []
@@ -698,6 +715,60 @@
     - !<own> 30ba5e0b-40bb-47f5-8cd7-2f506969f682
   Components:
     []
+- !<ScriptComponent/1c985fa2-2de3-47ab-aa00-a2f78fce1c2a>
+  PrefabRemaps:
+    []
+  Name: PlaceStories
+  Enabled: true
+  ScriptAsset: !<reference> 6853ddd6-830c-4320-b767-07445e4c4196
+  ScriptInputsDefault:
+    storyDelaySeconds: true
+    storyVolume: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      handle: !<MappingBased.AssignableType_1> 521597ba-c651-4400-9e23-a38f2b490ed6
+      splats: !<reference.GaussianSplattingAsset[]>
+        - !<reference> 6a523999-abbc-4e32-b5ec-b371d6e5d466
+        - !<reference> 295f6e5e-9633-444b-8bad-1690b2af0959
+        - !<reference> 0a7bbd56-161a-4569-bdc3-8794a9130a67
+        - !<reference> be6e8d33-cba5-4524-862d-16a8add115a4
+      stories: !<reference.AudioTrackAsset[]>
+        - !<reference> edb4a96e-00f4-4cf4-8c79-61e084109392
+        - !<reference> 82b76061-7939-439a-9aec-f353a0c9916c
+        - !<reference> 584c5b09-f80d-43c1-a2bb-b02f9001e855
+        - !<reference> 8167880c-8dbd-42e6-ab45-91f722d5e33b
+      names: !<string[]>
+        - Magritte Museum
+        - La Fleur en Papier Doré
+        - Le Greenwich
+        - Pigeon Soldier
+      storyDelaySeconds: !<float> 5.000000
+      storyVolume: !<float> 1.000000
+      showTestButtons: false
+  ScriptTypes:
+    "":
+      {}
+- !<GaussianSplattingVisual/1cd914dd-4725-45a7-a4bf-c81668383ccd>
+  PrefabRemaps:
+    []
+  Name: Gaussian Splatting
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    []
+  Asset: !<reference> 00000000-0000-0000-0000-000000000000
+  FrostingShell: !<reference> 00000000-0000-0000-0000-000000000000
+  ActiveFrame: 0
+  AutoPlay: true
+  FPS: 30.000000
 - !<SceneObject/1ec6b40a-0139-494b-a333-1a04fda46985>
   PrefabRemaps:
     []
@@ -1538,6 +1609,32 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/521597ba-c651-4400-9e23-a38f2b490ed6>
+  PrefabRemaps:
+    []
+  Name: MemoryHandle
+  Enabled: true
+  ScriptAsset: !<reference> 671c81cb-7e22-429a-af11-7ee3df01103e
+  ScriptInputsDefault:
+    corners: true
+    targetSizeCm: true
+    cornerColor: true
+    idleBrightness: true
+    activeBrightness: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      corners: !<reference.SceneObject[]>
+        []
+      splatObject: !<reference.SceneObject> 837515ab-29f0-46ab-9400-17c0a5ddcd87
+      targetSizeCm: !<float> 60.000000
+      cornerColor: !<Vec4> {x: 0.750000, y: 0.950000, z: 1.000000, w: 1.000000}
+      idleBrightness: 0.450000
+      activeBrightness: !<float> 1.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/52660e1f-b9ce-491f-a439-102223009084>
   PrefabRemaps:
     []
@@ -1843,9 +1940,11 @@
     photoFaceName: true
     placeName: true
     placeLine: true
+    placeOrder: true
+    placeTitles: true
+    placeLines: true
     voice: true
     delaySeconds: true
-    viewSeconds: true
     doveLengthCm: true
     debug: true
   ScriptTypesDefault:
@@ -1857,9 +1956,24 @@
       placePicture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
       placeName: Magritte Museum
       placeLine: "Place Royale, Brussels: the world's largest collection of Magritte's work."
+      placeOrder: !<string[]>
+        - Greenwich
+        - La Fleur
+        - Magritte Museum
+        - Pigeon Soldier
+      placeTitles: !<string[]>
+        - Le Greenwich
+        - La Fleur en Papier Doré
+        - Magritte Museum
+        - Pigeon Soldier
+      placeLines: !<string[]>
+        - "Rue des Chartreux: the chess café where Magritte played."
+        - "Rue des Alexiens: the surrealists' living room since 1944."
+        - "Place Royale: the world's largest collection of Magritte's work."
+        - "Square des Blindés: a monument to the pigeons of the First World War."
       voice: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       delaySeconds: !<float> 25.000000
-      viewSeconds: !<float> 15.000000
+      viewSeconds: !<float> 30.000000
       doveLengthCm: !<float> 40.000000
       markerMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
       debug: true
@@ -2677,6 +2791,21 @@
     - !<own> 7b4246da-b466-450c-95fb-b48ac37ec62c
   Components:
     []
+- !<SceneObject/837515ab-29f0-46ab-9400-17c0a5ddcd87>
+  PrefabRemaps:
+    []
+  Name: MemorySplat
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1cd914dd-4725-45a7-a4bf-c81668383ccd
 - !<SceneObject/844835bd-8470-4e42-8451-3a2112488875>
   PrefabRemaps:
     []
@@ -4527,6 +4656,22 @@
     []
   Components:
     - !<own> 02e212d3-6e8e-4318-bf82-8ba865e69133
+- !<ScriptComponent/e990028c-470a-425e-afa6-4fe1e96a6f4c>
+  PrefabRemaps:
+    []
+  Name: PlaceSpot
+  Enabled: true
+  ScriptAsset: !<reference> 6c8d4611-0555-47f4-bb1e-990497c3cf59
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      target: !<reference.SceneObject> efff6a23-937b-4f36-90d4-5237e2f2ef73
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/ea809365-8119-4c93-84d8-8bd5ba3ba0a9>
   PrefabRemaps:
     []
@@ -4623,6 +4768,21 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<SceneObject/efff6a23-937b-4f36-90d4-5237e2f2ef73>
+  PrefabRemaps:
+    []
+  Name: MemoryGrab
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -10.000000, z: -90.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 837515ab-29f0-46ab-9400-17c0a5ddcd87
+  Components:
+    - !<own> 521597ba-c651-4400-9e23-a38f2b490ed6
 - !<SceneObject/f0dfcbb1-4e33-4a2a-b7f1-0e5626246cc5>
   PrefabRemaps:
     []
