@@ -6,8 +6,8 @@
 //     fraction of a second, the floor jolts, and its pieces drop away into
 //     the sky below: the middle first, then the ring round it, then the
 //     pieces at the edge, which tip over the rim before they tear off. The
-//     hole is left, with its sky and clouds. The glass appears over it once
-//     every piece is below it.
+//     hole is left, with its sky and clouds. If the window has glass, it
+//     appears over the hole once every piece is below it.
 //
 // The pieces are a vertex animation texture, the technique from Max van
 // Leeuwen's talk "Make Stuff Move": one mesh of loose triangles, and a
@@ -49,8 +49,8 @@ const VIEW_MARGIN = 0.15 // the hole's middle must be this far inside the pictur
 const LIFT = 0.3 // cm the crack lines sit above the floor
 const EDGE = 6 // cm of a spreading crack that is still opening
 const UNDER = 0.92 // a piece's underside is this much of its top
-const LIGHT = new vec4(1.0, 0.95, 0.86, 1) // daylight from the sky below
-const SANDY = new vec4(0.93, 0.85, 0.72, 1) // broken concrete
+const LIGHT = new vec4(0.9, 0.95, 1.0, 1) // daylight from the sky below
+const SANDY = new vec4(0.86, 0.68, 0.48, 1) // warm tan, like the broken edge of the hole
 
 const CORE = 0
 const MIDDLE = 1
@@ -402,14 +402,14 @@ export class FloorBreakReveal extends BaseScriptComponent {
     }
     if (t > 0.95) this.rimObject.enabled = false
 
-    if (!this.glassShown && t >= this.glassAt) {
+    if (!this.glassShown && t >= this.glassAt && this.controller.hasGlass()) {
       this.glassShown = true
       this.controller.showGlass()
       this.log("every piece is below the glass, it appears")
     }
     if (t >= BAKE_SECONDS) {
       this.piecesObject.enabled = false
-      if (!this.glassShown) {
+      if (!this.glassShown && this.controller.hasGlass()) {
         this.glassShown = true
         this.controller.showGlass()
       }
@@ -916,7 +916,7 @@ export class FloorBreakReveal extends BaseScriptComponent {
     this.plan(random)
     if (!this.bake()) return false
     const columns = this.rest.length / 3 + 2
-    this.log(this.pieces.length + " pieces, " + (columns - 2) + " vertices, " + FRAMES + " frames, glass at " + (CRACK_SECONDS + this.glassAt).toFixed(2) + " s")
+    this.log(this.pieces.length + " pieces, " + (columns - 2) + " vertices, " + FRAMES + " frames" + (this.controller.hasGlass() ? ", glass at " + (CRACK_SECONDS + this.glassAt).toFixed(2) + " s" : ", open hole, no glass"))
     return true
   }
 

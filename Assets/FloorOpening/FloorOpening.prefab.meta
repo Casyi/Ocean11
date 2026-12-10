@@ -130,6 +130,8 @@
     autoPlace: true
     debugTimeScale: true
     startClosed: true
+    glass: true
+    foodStand: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -181,6 +183,8 @@
       autoPlace: true
       debugTimeScale: !<float> 1.000000
       startClosed: false
+      glass: true
+      foodStand: true
   ScriptTypes:
     "":
       {}

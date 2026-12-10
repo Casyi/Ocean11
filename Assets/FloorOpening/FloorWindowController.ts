@@ -259,6 +259,14 @@ export class FloorWindowController extends BaseScriptComponent {
   @hint("Start with the floor whole: no hole, sky, glass, stand, sound or birds until reveal() is called (FloorBreakReveal does this)")
   startClosed: boolean = false
 
+  @input
+  @hint("Cover the hole with glass, its sheen and the ceiling lights mirrored in it. Off: an open hole, with no outline round it, thin cracks of sky light and a deeper sky, tuned for SPECS.")
+  glass: boolean = true
+
+  @input
+  @hint("Build the bread stand beside the hole. Off: no stand and no bread.")
+  foodStand: boolean = true
+
   private pigeons: Pigeon[] = []
   private crumbs: Crumb[] = []
   /** Outline radii per angle step: floor edge, bottom of the slab edge, outer edge of the chipped lip. */
@@ -377,8 +385,14 @@ export class FloorWindowController extends BaseScriptComponent {
     this.buildLook()
     this.buildHoleMeshes()
     this.buildSkyDepth()
-    this.buildGlassInteractable()
-    this.buildStand()
+    if (this.glass) {
+      this.buildGlassInteractable()
+    } else {
+      this.openSky()
+    }
+    if (this.foodStand) {
+      this.buildStand()
+    }
     this.buildRubble()
     this.buildAudio()
 
@@ -409,6 +423,33 @@ export class FloorWindowController extends BaseScriptComponent {
     if (this.ambience) {
       this.ambience.stop(false)
     }
+  }
+
+  /** Open hole: no sheen on a pane that is not there, and a deeper sky whose clouds drift a little faster. */
+  private openSky() {
+    for (let i = 0; i < this.sceneObject.getChildrenCount(); i++) {
+      const child = this.sceneObject.getChild(i)
+      if (child.name.indexOf("GlassSheen") === 0) {
+        child.enabled = false
+      } else if (child.name === "Sky") {
+        const visual = child.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+        if (visual && visual.mainMaterial) {
+          visual.mainMaterial = visual.mainMaterial.clone()
+          const pass = visual.mainMaterial.mainPass as any
+          pass.baseColor = new vec4(0.74, 0.87, 1, 1)
+          try {
+            pass.uv2Offset = new vec2(0.012, 0.0045) // cloud drift
+          } catch (e) {
+            // a sky material without scrolling keeps still
+          }
+        }
+      }
+    }
+  }
+
+  /** False when the window was built as an open hole. */
+  hasGlass(): boolean {
+    return this.glass
   }
 
   private isGlass(o: SceneObject): boolean {
@@ -524,7 +565,7 @@ export class FloorWindowController extends BaseScriptComponent {
    * the lifted piece there, or takes one from the dish and tosses it in one go.
    */
   private onScreenPress(screen: vec2) {
-    if (!this.placed || !this.camera || this.closed) {
+    if (!this.placed || !this.camera || this.closed || !this.foodStand) {
       return
     }
     const cam = this.camera.getComponent("Component.Camera") as Camera
@@ -654,7 +695,7 @@ export class FloorWindowController extends BaseScriptComponent {
 
   /** Pinch at the dish: a piece of bread comes away between thumb and finger and stays there until the pinch opens. */
   private pickUp(handType: "left" | "right", force: boolean = false) {
-    if (this.closed) {
+    if (this.closed || !this.foodStand) {
       return
     }
     for (const c of this.crumbs) {
@@ -1007,6 +1048,23 @@ export class FloorWindowController extends BaseScriptComponent {
     const lower = this.wallBand(this.rimMid, yMid, this.rimBot, yBot)
     this.makeVisual("SlabEdgeLower", lower.verts, lower.indices, this.faceMat, 0, true)
 
+    if (!this.glass) {
+      // Open hole on SPECS, where anything laid flat on the floor only adds light and reads as a glowing
+      // outline: no lip, feather or pane. The broken face is warm sand, and the cracks glow with sky light,
+      // brightest where they are deepest.
+      this.faceMat.mainPass.baseColor = new vec4(1.12, 0.96, 0.76, 1)
+      this.grooveMat.mainPass.baseTex = this.makeTexture(32, (u, v, o) => {
+        const k = 0.45 + 0.55 * this.smooth(0, 0.45, v)
+        o[0] = k
+        o[1] = k
+        o[2] = k
+        o[3] = 1
+      })
+      this.grooveMat.mainPass.baseColor = new vec4(0.5, 0.7, 1, 1)
+      this.buildCracks()
+      return
+    }
+
     // Chipped lip lying on the real floor around the hole.
     const lip = this.ringBand(this.rimTop, 0.1, this.lipOut, 0.1, false, 0, 0)
     this.makeVisual("FloorLip", lip.verts, lip.indices, this.concreteMaterial, 2, true)
@@ -1278,10 +1336,12 @@ export class FloorWindowController extends BaseScriptComponent {
       // A crack heading for the food stand stops short of it.
       let off = a - (Math.PI * (90 - this.standAngle)) / 180
       off = Math.atan2(Math.sin(off), Math.cos(off))
-      if (Math.abs(off) < 0.35) {
+      if (this.foodStand && Math.abs(off) < 0.35) {
         reach = Math.min(reach, Math.max(12, this.standGap - 26))
       }
-      crack((l0[0] + r0[0]) * 0.5, (l0[1] + r0[1]) * 0.5, a, reach, w * 0.5, SLAB_DEPTH, 0, {
+      // An open hole has thin, shallow cracks: lines of light rather than grooves.
+      const open = !this.glass
+      crack((l0[0] + r0[0]) * 0.5, (l0[1] + r0[1]) * 0.5, a, reach, w * (open ? 0.3 : 0.5), open ? 3 : SLAB_DEPTH, 0, {
         x: 0,
         z: 0,
         nx,
@@ -1303,7 +1363,9 @@ export class FloorWindowController extends BaseScriptComponent {
       const faint = this.texMat(this.rampTexture(), new vec4(0.3, 0.27, 0.24, 0.42), BlendMode.Normal)
       this.makeVisual("CrackFeather", fthV, fthI, faint, 1, true)
     }
-    this.makeVisual("CrackLips", lipV, lipI, this.concreteMaterial, 2, true)
+    if (this.glass) {
+      this.makeVisual("CrackLips", lipV, lipI, this.concreteMaterial, 2, true)
+    }
   }
 
   // ---------------------------------------------------------------- look
@@ -1466,7 +1528,7 @@ export class FloorWindowController extends BaseScriptComponent {
     }
     // The cloud layer nearer the pane drifts a little faster than the sky far below.
     if (this.cloudLayer) {
-      this.cloudShift = (this.cloudShift + dt * 7) % 900
+      this.cloudShift = (this.cloudShift + dt * (this.glass ? 7 : 14)) % 900
       this.cloudLayer.getTransform().setLocalPosition(new vec3(this.cloudShift, -520, this.cloudShift * 0.35))
     }
   }
@@ -1496,7 +1558,7 @@ export class FloorWindowController extends BaseScriptComponent {
       const sc = p.size * (1 + 0.11 * Math.sin(t * 1.7 + p.phase))
       p.obj.getTransform().setLocalScale(new vec3(sc, sc, sc))
     }
-    if (this.glassMaterial) {
+    if (this.glassMaterial && this.glass) {
       const eye = this.worldToLocal(camT.getWorldPosition())
       const len = Math.max(1, eye.length)
       const cos = Math.max(0, Math.min(1, eye.y / len))
@@ -1515,7 +1577,9 @@ export class FloorWindowController extends BaseScriptComponent {
       o[2] = 1
       o[3] = this.smooth(0.07, 0.55, r)
     })
-    const haze = this.quadObject("SkyHaze", this.sceneObject, this.texMat(hazeTex, new vec4(0.8, 0.88, 0.97, 0.7), BlendMode.Normal), 1)
+    // An open hole keeps its sky a deep blue: only a thin blue haze toward the distance.
+    const hazeColor = this.glass ? new vec4(0.8, 0.88, 0.97, 0.7) : new vec4(0.45, 0.64, 0.95, 0.18)
+    const haze = this.quadObject("SkyHaze", this.sceneObject, this.texMat(hazeTex, hazeColor, BlendMode.Normal), 1)
     haze.getTransform().setLocalPosition(new vec3(0, -880, 0))
     haze.getTransform().setLocalRotation(flat)
     haze.getTransform().setLocalScale(new vec3(12400, 12400, 1))
@@ -1564,8 +1628,12 @@ export class FloorWindowController extends BaseScriptComponent {
         indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
       }
     }
-    this.cloudLayer = this.makeVisual("SkyCloudLayer", verts, indices, this.texMat(cloudTex, new vec4(1, 0.99, 0.96, 0.4), BlendMode.Normal), 2, true)
+    const cloudColor = new vec4(1, 0.99, 0.96, this.glass ? 0.4 : 0.2)
+    this.cloudLayer = this.makeVisual("SkyCloudLayer", verts, indices, this.texMat(cloudTex, cloudColor, BlendMode.Normal), 2, true)
 
+    if (!this.glass) {
+      return // no pane to mirror the ceiling lights
+    }
     // Ceiling lights mirrored in the pane: they sit as far below it as the lights hang above the floor.
     const lightMat = this.glow(0.9, 0.95, 1, 0.14)
     const spots = [
