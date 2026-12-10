@@ -8,12 +8,14 @@ Area D turns a photo into a Gaussian splat (a 3D scene made of soft coloured blo
 
 | Path | What | Who edits it |
 | --- | --- | --- |
-| `Assets/Memories/Memories.prefab` | The Memories root. Child `MemorySplat` has a Gaussian Splatting component with no asset yet; scripts fill it at runtime. | Area D only |
+| `Assets/Memories/Memories.prefab` | The Memories area, slot 3 (D) of the test menu. Child `MemorySplat` has a Gaussian Splatting component; for now it shows the test splat, about 1.1 m to the wearer's left. Scripts will replace it at runtime. | Area D only |
 | `Assets/Memories/Scripts/` | Lens scripts for sending, receiving and showing memories | Area D only |
 | `Assets/Memories/Splats/` | Imported `.ply` splats, including the fallback memory (stored in Git LFS) | Area D only |
 | `MemoriesServer/` | The laptop server that runs the photo-to-splat model. Outside `Assets/`, so Lens Studio ignores it. | Area D only |
 
-The scene holds one instance of `Memories.prefab` at the root. Nothing else in the scene belongs to area D.
+The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`) spawns a fresh one when D or All together is picked.
+
+`Assets/Memories/Splats/test_cherry_100k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
 
 ## The pipeline
 

@@ -6,8 +6,9 @@
     - !<own> d029bf48-19f5-41ef-add6-c6cc721f8ad4
     - !<own> 87c4cfa6-5013-4b1b-8f11-f1ae4cb801bf
     - !<own> 34af3ca2-419e-4c60-b195-e63d5fdf22f0
-    - !<own> c8f8b57f-a4ad-4ecb-8534-31fcb86e3ca5
     - !<own> e9d6d9eb-65c1-49c0-9aa5-bfb30c669c4f
+    - !<own> 228bdd6e-0003-4f82-a407-96a6b160e3cf
+    - !<own> 8e94f470-a771-4433-be57-5e3ea6930abc
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -1698,6 +1699,21 @@
     []
   Components:
     - !<own> 7ffb6f19-5353-4527-bb34-8dcc0f9f1d1d
+- !<SceneObject/17977f1d-1bf1-4de9-9f4f-a0a63fef39be>
+  PrefabRemaps:
+    []
+  Name: MenuButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -13.000000, y: -11.000000, z: -60.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/17dea2f5-8397-4bbf-af59-01fced2871c3>
   PrefabRemaps:
     []
@@ -2381,6 +2397,23 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/228bdd6e-0003-4f82-a407-96a6b160e3cf>
+  PrefabRemaps:
+    []
+  Name: TestMenu
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> ea90e5db-185f-471a-a525-cf00850f5c4c
+    - !<own> 17977f1d-1bf1-4de9-9f4f-a0a63fef39be
+    - !<own> ae5db5ef-3eda-475e-a0c1-f64f8bfa9477
+  Components:
+    - !<own> e8552b34-1c8f-4a3a-9533-8d18778b29b6
 - !<ScriptComponent/2324f054-7b70-4861-8d12-6d49a1117657>
   PrefabRemaps:
     []
@@ -4165,6 +4198,22 @@
   ExcludeFromParentCompounding: false
   Intangible: false
   ShowCollider: false
+- !<ScriptComponent/3b8e2dcc-abd2-44d3-bde1-a73fab1d719d>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/3bcb16ef-0622-42ed-bead-1e6ae579291e>
   PrefabRemaps:
     []
@@ -4314,6 +4363,22 @@
       hoverScale: 1.150000
       bobAmplitudeCm: 0.600000
       bobSpeed: !<float> 2.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/3fd587ec-24d7-4ca1-aefb-32ccb9242a84>
+  PrefabRemaps:
+    []
+  Name: AgentInteractScript
+  Enabled: true
+  ScriptAsset: !<reference> 29091811-e792-46be-bfa4-28ddec5f11be
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
   ScriptTypes:
     "":
       {}
@@ -9493,22 +9558,6 @@
     Jelly_Tentacles_Close: 0.205847
     Jelly_Tentacles_Rotate: -0.400000
     Jelly_Squish_Top: 0.329152
-- !<ScriptComponent/7d3f56ae-1ebf-43bd-97f9-aef28e47fc84>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<ScriptComponent/7ea6e4e2-dacf-4f83-996a-a0408b1230df>
   PrefabRemaps:
     []
@@ -10993,6 +11042,22 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/8e94f470-a771-4433-be57-5e3ea6930abc>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3b8e2dcc-abd2-44d3-bde1-a73fab1d719d
+    - !<own> 3fd587ec-24d7-4ca1-aefb-32ccb9242a84
 - !<SceneObject/8ed7957e-0eb8-413c-bf99-140cc41904d2>
   PrefabRemaps:
     []
@@ -13555,6 +13620,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/ae5db5ef-3eda-475e-a0c1-f64f8bfa9477>
+  PrefabRemaps:
+    []
+  Name: ActiveArea
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<Text/af3aafba-a3ee-4622-8dcd-2bf45a1a911b>
   PrefabRemaps:
     []
@@ -16026,21 +16106,6 @@
     - !<own> 6ec55482-9e15-4f01-adbe-73ad19b3a1a9
   Components:
     []
-- !<SceneObject/c8f8b57f-a4ad-4ecb-8534-31fcb86e3ca5>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 7d3f56ae-1ebf-43bd-97f9-aef28e47fc84
 - !<ScriptComponent/c9730286-1646-4eea-be32-a83a0b0c71bb>
   PrefabRemaps:
     []
@@ -18182,6 +18247,47 @@
     - !<own> 2872efbc-f0da-4344-918a-24122aa7bd57
   Components:
     []
+- !<ScriptComponent/e8552b34-1c8f-4a3a-9533-8d18778b29b6>
+  PrefabRemaps:
+    []
+  Name: TestAreaMenu
+  Enabled: true
+  ScriptAsset: !<reference> 0a0c31ab-da22-42d4-bc3f-bd4f3b7446c5
+  ScriptInputsDefault:
+    areaNames: true
+    testMode: true
+    startArea: true
+    alignToWearer: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      areaNames: !<string[]>
+        - A  Dove
+        - B  Behaviour
+        - C  Capture
+        - D  Memories
+        - E  Onboarding
+      areaPrefabs: !<reference.ObjectPrefab[]>
+        - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> 1a975d90-b41e-4c45-98a3-84587d27db34
+        - !<reference> 00000000-0000-0000-0000-000000000000
+      testMode: true
+      startArea: !<float> -1.000000
+      alignToWearer: true
+      hideAtRuntime: !<reference.SceneObject[]>
+        - !<reference> 87c4cfa6-5013-4b1b-8f11-f1ae4cb801bf
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      panelRoot: !<reference.SceneObject> ea90e5db-185f-471a-a525-cf00850f5c4c
+      reopenRoot: !<reference.SceneObject> 17977f1d-1bf1-4de9-9f4f-a0a63fef39be
+      areaParent: !<reference.SceneObject> ae5db5ef-3eda-475e-a0c1-f64f8bfa9477
+      panelDistance: !<float> 50.000000
+      reopenDistance: !<float> 50.000000
+  ScriptTypes:
+    "":
+      {}
 - !<Image/e9340421-b3a1-454b-9b4e-f8e302b19acd>
   PrefabRemaps:
     []
@@ -18284,6 +18390,21 @@
     - !<own> 5d1fde7c-6e25-4199-9b06-629731be6ada
   Components:
     - !<own> 8d1e1507-1e7a-4122-86ba-7d4010b885d1
+- !<SceneObject/ea90e5db-185f-471a-a525-cf00850f5c4c>
+  PrefabRemaps:
+    []
+  Name: MenuPanel
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -6.000000, z: -70.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/eba19b61-c51e-4a57-bb6a-cf7477222326>
   PrefabRemaps:
     []
