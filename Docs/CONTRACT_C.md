@@ -139,3 +139,14 @@ When the magic particles land, C grows the memory splat there itself (`MemorySpl
 - Use Return Mode = "When memory is ready" for the real flow, so the memory exists when the birds come back.
 - `CaptureFlow → Test Memory`: optional stand-in splat for Preview testing only (e.g. `Memories/Splats/test_cherry_50k.ply`). Keep it empty in builds.
 - D's own memory display (test button) stays separate; it does not react to our photos.
+
+## Palette flow (M7, default; `CaptureFlow → Flow` = Palette, Classic keeps the M1–M6 flow)
+
+- After a photo: **Keep / Cancel / Retry**. Cancel sends `onCourierCancelled`.
+- Keep: the dove takes the photo and the user can take the next one at once (max 5 away, `MemoryCourier → Max Away`).
+- Each photo's memory is made while it is away (`memoryStarted` / `memoryReady` / `memoryFailed` per `photoId`, several can run at once).
+- When its memory is ready (or failed, or after `Max Memory Wait`), **one 3D photo bird** comes back (`onCourierReturned` per photo). Shape: adult dove (simplified copy in `Capture/Models`), photo projected across it.
+- Poke the bird: its photo flies to the **left-hand palette** (`onPhotoCaught`). Open palm facing you shows the photos; a fist hides them.
+- Pinch a palette photo: particles; let go: the splat grows there (`onMemoryOpened` with `anchor`). Up to 3 splats (`MemorySplatDrop → Max Splats`), the photo stays in the palette, a second drop moves that splat.
+- **Photos include our AR world** (dove, crack, birds, splats ...) but not C's UI (`ARSnapshot`, on `C_Capture`). Other areas' floating UI (e.g. the test menu) does appear: if you have UI that should stay out of photos, tell C.
+- **For A (Casyi):** the dove hops onto a palm-up hand within 30 cm; the palette opens on an open left palm facing the eyes. Near the dove both can trigger. To check on device.

@@ -31,7 +31,17 @@ interface PhotoBird {
 @component
 export class PhotoBirds3D extends BaseScriptComponent {
   @input
-  @hint("The dove model's mesh visual (the shape is copied from it), e.g. the courier dove's mesh")
+  @allowUndefined
+  @hint("Bird shape: a mesh asset (e.g. the adult dove). If empty, the Model Visual below is used")
+  modelMesh: RenderMesh
+
+  @input
+  @hint("Rotation applied to Model Mesh so its head points +Z and its back +Y (degrees)")
+  modelRotation: vec3 = new vec3(0, 0, 0)
+
+  @input
+  @allowUndefined
+  @hint("Fallback shape: the dove model's mesh visual in the scene, e.g. the courier dove's mesh")
   modelVisual: RenderMeshVisual
 
   @input
@@ -203,15 +213,17 @@ export class PhotoBirds3D extends BaseScriptComponent {
   private build(): void {
     if (this.built) return
     this.built = true
-    if (!this.modelVisual || !this.modelVisual.mesh) {
-      print("[PhotoBirds3D] WARNING: no model visual set")
+    const useMesh = !!this.modelMesh
+    const mesh: RenderMesh | null = useMesh ? this.modelMesh : this.modelVisual ? this.modelVisual.mesh : null
+    if (!mesh) {
+      print("[PhotoBirds3D] WARNING: no model mesh or visual set")
       return
     }
     let pos: number[] = []
     let idx: number[] = []
     try {
-      pos = this.modelVisual.mesh.extractVerticesForAttribute("position")
-      idx = this.modelVisual.mesh.extractIndices()
+      pos = mesh.extractVerticesForAttribute("position")
+      idx = mesh.extractIndices()
     } catch (e) {
       print("[PhotoBirds3D] could not read the dove mesh: " + e)
       return
@@ -226,11 +238,18 @@ export class PhotoBirds3D extends BaseScriptComponent {
       return
     }
     // Vertex positions in the model root's space (keeps the model's import rotation and scale).
-    const visualWorld = this.modelVisual.getSceneObject().getTransform().getWorldTransform()
-    const rootInv = this.modelRoot
-      ? this.modelRoot.getTransform().getInvertedWorldTransform()
-      : this.modelVisual.getSceneObject().getTransform().getInvertedWorldTransform()
-    const m = rootInv.mult(visualWorld)
+    let m: mat4
+    if (useMesh) {
+      const r = this.modelRotation || vec3.zero()
+      const q = quat.fromEulerAngles(r.x * MathUtils.DegToRad, r.y * MathUtils.DegToRad, r.z * MathUtils.DegToRad)
+      m = mat4.compose(vec3.zero(), q, vec3.one())
+    } else {
+      const visualWorld = this.modelVisual.getSceneObject().getTransform().getWorldTransform()
+      const rootInv = this.modelRoot
+        ? this.modelRoot.getTransform().getInvertedWorldTransform()
+        : this.modelVisual.getSceneObject().getTransform().getInvertedWorldTransform()
+      m = rootInv.mult(visualWorld)
+    }
     const pts: vec3[] = []
     let mn = new vec3(1e9, 1e9, 1e9)
     let mx = new vec3(-1e9, -1e9, -1e9)
