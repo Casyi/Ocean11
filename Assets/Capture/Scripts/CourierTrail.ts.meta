@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/37c06c5e-6feb-4a08-a571-d3abf044d687>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 12d907f7-d3c3-4a91-b8a1-d022c9cf3d6b
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 12d907f7-d3c3-4a91-b8a1-d022c9cf3d6b
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> bbfddb9f-591e-40e2-ad7d-1699ffb9e1ff
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/bbfddb9f-591e-40e2-ad7d-1699ffb9e1ff>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 3bdc7548-6e0b-42a3-b266-8a81c99d9d1c
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cameraObject: false
+    material: false
+    minStep: false
+    points: false
+    target: false
+    width: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - target: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      material: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      points: !<float> 28.000000
+      width: !<float> 3.000000
+      minStep: !<float> 2.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject target {"hint":"Object the trail follows (the dove)"}'
+    - '// @input SceneObject cameraObject {"hint":"Camera object, so the ribbon faces the viewer. Found automatically when empty."}'
+    - '// @input Asset.Material material {"hint":"Bright unlit material for the ribbon"}'
+    - '// @input float points = 28 {"hint":"Number of points along the ribbon"}'
+    - '// @input float width = 3 {"hint":"Ribbon width at the head (cm)"}'
+    - '// @input float minStep = 2 {"hint":"Distance (cm) the target moves before a new point is added"}'
