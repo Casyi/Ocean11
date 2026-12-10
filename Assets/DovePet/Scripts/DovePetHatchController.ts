@@ -71,6 +71,10 @@ const PALM_UP_OFF = 0.25 // below this the palm has turned over: hop off
 const PALM_LOST_SEC = 0.4 // hand not seen this long: hop off
 const PALM_WALK_CM = 2.2 // how far the dove strolls from the palm centre
 const ASK_PALM_UP_EVERY_SEC = 4
+const PECK_SEC = 0.75 // two quick pecks at a treat
+const CHASE_MIN_SPEED = 22 // cm/s when the treat is close
+const CHASE_MAX_SPEED = 110 // cm/s when it has fallen far behind
+const GROW_SEC = 1.1 // the grow-up bounce
 
 const enum Perch {
   None = 0,
@@ -201,6 +205,9 @@ export class DovePetHatchController extends BaseScriptComponent {
   private onChirpEvent = new Event<void>()
   /** The hatched dove chirps now and then (after some hops). */
   readonly onChirp: PublicApi<void> = this.onChirpEvent.publicApi()
+  private onAteEvent = new Event<void>()
+  /** The dove reached the treat set with setFoodTarget and pecked it up. */
+  readonly onAte: PublicApi<void> = this.onAteEvent.publicApi()
 
   private wired = false
   private stage: Stage = Stage.Idle
@@ -255,6 +262,13 @@ export class DovePetHatchController extends BaseScriptComponent {
   private walkStart = 0
   private walkDuration = 1
   private lastAskPalmUp = -10
+  // Treat following and growing up (DovePetTreatTrail drives these).
+  private foodTarget: vec3 | null = null
+  private peckStart = -1
+  private doveOrigScale: vec3 = vec3.one()
+  private growFrom = 1
+  private growTo = 1
+  private growStart = -10
 
   onAwake(): void {
     if (isNull(this.babyDove)) {
@@ -264,6 +278,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.wired = true
     this.doveTransform = this.babyDove.getTransform()
     this.doveBaseScale = this.doveTransform.getLocalScale()
+    this.doveOrigScale = this.doveBaseScale
     this.collectVisuals(this.babyDove)
     this.effects = new DovePetHatchEffects(
       this.getSceneObject(),
@@ -324,6 +339,12 @@ export class DovePetHatchController extends BaseScriptComponent {
     }
     this.effects.clear()
     this.babyDove.enabled = false
+    this.foodTarget = null
+    this.peckStart = -1
+    this.growFrom = 1
+    this.growTo = 1
+    this.growStart = -10
+    this.doveBaseScale = this.doveOrigScale
     this.doveTransform.setLocalScale(this.doveBaseScale)
   }
 
@@ -361,6 +382,109 @@ export class DovePetHatchController extends BaseScriptComponent {
     }
     // Rotating +Z by θ about +Y gives (sinθ, 0, cosθ); rotating -Z gives (-sinθ, 0, -cosθ).
     return frontIsPlusZ ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz)
+  }
+
+  // --- Treats and growing up ------------------------------------------------------
+
+  /** The hatched dove runs to this point and pecks; onAte fires when it is eaten. null = stop. */
+  setFoodTarget(target: vec3 | null): void {
+    this.foodTarget = target
+    if (target === null) this.peckStart = -1
+  }
+
+  /** True while it is running to, or pecking at, a treat. */
+  isChasingFood(): boolean {
+    return this.foodTarget !== null
+  }
+
+  /** True once the dove is out and free to walk (not hatching, not on a hand). */
+  canWalk(): boolean {
+    return this.wired && this.stage === Stage.DoveIdle && this.perch === Perch.None
+  }
+
+  /** Feet position of the dove (world, cm). */
+  getDovePosition(): vec3 {
+    return this.dovePos
+  }
+
+  /** Grow to (1 + growthPerStage * stage) times the hatchling size, with a happy bounce. */
+  growUp(stage: number, growthPerStage: number): void {
+    if (!this.wired) return
+    this.growFrom = this.doveBaseScale.x / Math.max(0.0001, this.doveOrigScale.x)
+    this.growTo = 1 + growthPerStage * stage
+    this.growStart = getTime()
+    this.onChirpEvent.invoke()
+    for (let i = 0; i < 5; i++) {
+      this.effects.spawnHeart(this.dovePos.add(new vec3((i - 2) * 2.5, 8 * this.growTo, 0)), 1.6)
+    }
+    this.effects.burstSparkles(this.dovePos.add(new vec3(0, 5 * this.growTo, 0)), new vec4(1, 0.9, 0.5, 1), 14)
+  }
+
+  /** Eases the size toward the latest stage (called every frame while the dove is out). */
+  private updateGrowth(now: number): number {
+    const t = now - this.growStart
+    if (t < 0 || t > GROW_SEC) {
+      const k = this.growTo
+      this.doveBaseScale = this.doveOrigScale.uniformScale(k)
+      return 0
+    }
+    const u = t / GROW_SEC
+    const e = 1 - Math.pow(1 - u, 3)
+    const k = this.growFrom + (this.growTo - this.growFrom) * e
+    this.doveBaseScale = this.doveOrigScale.uniformScale(k)
+    // A bounce on top: returns an extra lift in cm.
+    return 3 * Math.sin(u * Math.PI)
+  }
+
+  /** Run (hop-run) to the treat, facing where it goes, then two pecks, then onAte. */
+  private updateChase(now: number, dt: number, growLift: number): void {
+    const target = this.foodTarget!
+    const to = new vec3(target.x - this.dovePos.x, 0, target.z - this.dovePos.z)
+    const dist = to.length
+    const b = this.doveBaseScale
+    let lift = growLift
+    let pitch = 0
+    let roll = 0
+    let sx = 1
+    let sy = 1
+    let faceYaw = this.doveYawAngle
+
+    if (dist > 2.5 && this.peckStart < 0) {
+      const speed = Math.max(CHASE_MIN_SPEED, Math.min(CHASE_MAX_SPEED, dist * 1.4))
+      const step = Math.min(dist, speed * dt)
+      const dir = to.uniformScale(1 / dist)
+      this.dovePos = new vec3(this.dovePos.x + dir.x * step, target.y, this.dovePos.z + dir.z * step)
+      this.doveHome = this.dovePos
+      // Little hop-run: bob, lean in, rock.
+      const hz = 9 + speed * 0.05
+      lift += 1.4 * Math.abs(Math.sin(now * hz))
+      pitch = 8
+      roll = 6 * Math.sin(now * hz)
+      sy = 1 + 0.05 * Math.sin(now * hz * 2)
+      faceYaw = this.yawToward(this.dovePos, target, this.doveFrontIsPlusZ)
+    } else {
+      if (this.peckStart < 0) this.peckStart = now
+      const u = Math.min(1, (now - this.peckStart) / PECK_SEC)
+      // Two pecks: tip forward, back, forward, back.
+      pitch = 38 * Math.abs(Math.sin(u * Math.PI * 2))
+      sy = 1 - 0.06 * Math.abs(Math.sin(u * Math.PI * 2))
+      faceYaw = dist > 0.3 ? this.yawToward(this.dovePos, target, this.doveFrontIsPlusZ) : this.doveYawAngle
+      if (u >= 1) {
+        this.peckStart = -1
+        this.foodTarget = null
+        this.onAteEvent.invoke()
+        this.startMove(Move.Rest, now)
+      }
+    }
+    this.doveYawAngle += wrapAngle(faceYaw - this.doveYawAngle) * Math.min(1, dt * TURN_SPEED * 2)
+
+    const rot = quat
+      .angleAxis(this.doveYawAngle, vec3.up())
+      .multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward()))
+      .multiply(quat.angleAxis(pitch * MathUtils.DegToRad, vec3.right()))
+    this.doveTransform.setWorldRotation(rot)
+    this.doveTransform.setWorldPosition(this.dovePos.add(new vec3(0, lift, 0)))
+    this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
   }
 
   /** Where the egg or the dove is right now (for spatial sound); null when neither is out. */
@@ -633,7 +757,12 @@ export class DovePetHatchController extends BaseScriptComponent {
   private updateIdle(now: number, dt: number): void {
     this.updatePetting(now)
     this.updateAura(dt)
+    const growLift = this.updateGrowth(now)
     if (this.updatePerch(now, dt)) {
+      return
+    }
+    if (this.foodTarget !== null && this.move !== Move.Pet) {
+      this.updateChase(now, dt, growLift)
       return
     }
     const t = now - this.moveStart
@@ -708,7 +837,7 @@ export class DovePetHatchController extends BaseScriptComponent {
       .multiply(quat.angleAxis(roll * MathUtils.DegToRad, fwd))
       .multiply(quat.angleAxis(pitch * MathUtils.DegToRad, right))
     this.doveTransform.setWorldRotation(rot)
-    this.doveTransform.setWorldPosition(this.dovePos.add(new vec3(0, lift, 0)))
+    this.doveTransform.setWorldPosition(this.dovePos.add(new vec3(0, lift + growLift, 0)))
     this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
     // Big smile on every hop.
     this.setSmile(this.move === Move.Hop ? 1 + 0.25 * Math.sin(u * Math.PI)
