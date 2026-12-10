@@ -36,15 +36,20 @@
     eggLabelHeightCm: false
     eggRowBehindSpotCm: false
     eggTitle: false
+    fedHint: false
+    fedTitle: false
     feedHint: false
     feedTitle: false
     fullGrownHint: false
     grewTitle: false
+    handSeeds: false
     hatch: false
     hatchedHint: false
     hatchedTextTemplate: false
     hatchingHint: false
     hatchingTitle: false
+    holdSeedsHint: false
+    holdSeedsTitle: false
     onHandHint: false
     onHandTitle: false
     palmUpHint: false
@@ -53,6 +58,7 @@
     picker: false
     placer: false
     repositionEggsOnRestart: false
+    seedsHint: false
     skyHint: false
     skyHole: false
     skyTitle: false
@@ -78,7 +84,8 @@
       audio: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       ui: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       skyHole: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
-      treatTrail: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      handSeeds: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      treatTrail: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 14.000000
@@ -102,6 +109,11 @@
       eggHint: Pinch the egg.
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
+      seedsHint: Pinch the glowing seeds to pick them up.
+      holdSeedsTitle: Hold out your hand
+      holdSeedsHint: Your dove is coming to eat.
+      fedTitle: It loves you!
+      fedHint: "Take a walk, it follows your steps."
       grewTitle: Your dove grew!
       fullGrownHint: "It's fully grown."
   ScriptTypes:
@@ -115,7 +127,8 @@
     - // @input AssignableType_4 audio
     - // @input AssignableType_5 ui
     - '// @input AssignableType_6 skyHole {"hint":"Walk-up intro: crack, sky hole and the adult dove bringing one egg. Leave empty for the three-egg row."}'
-    - "// @input AssignableType_7 treatTrail {\"hint\":\"After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.\"}"
+    - '// @input AssignableType_7 handSeeds {"hint":"First feeding: glowing seeds to pick up and hold out to the dove. Leave empty to skip."}'
+    - "// @input AssignableType_8 treatTrail {\"hint\":\"After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.\"}"
     - '// @input SceneObject cameraObject {"hint":"Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime."}'
     - '// @input bool repositionEggsOnRestart = true {"hint":"Unused: the egg row now always stands on the chosen table"}'
     - '// @input float eggRowBehindSpotCm = 14 {"hint":"How far (cm) behind the chosen spot the egg row stands, as seen from the user"}'
@@ -139,5 +152,10 @@
     - '// @input string eggHint = "Pinch the egg."'
     - '// @input string feedTitle = "Take a walk"'
     - '// @input string feedHint = "It eats the treats in your steps. {left} steps to grow." {"hint":"{left} is replaced with the steps still needed to grow"}'
+    - '// @input string seedsHint = "Pinch the glowing seeds to pick them up."'
+    - '// @input string holdSeedsTitle = "Hold out your hand"'
+    - '// @input string holdSeedsHint = "Your dove is coming to eat."'
+    - '// @input string fedTitle = "It loves you!"'
+    - '// @input string fedHint = "Take a walk, it follows your steps."'
     - '// @input string grewTitle = "Your dove grew!"'
     - "// @input string fullGrownHint = \"It's fully grown.\""

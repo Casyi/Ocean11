@@ -112,6 +112,7 @@
   ScriptInputsDefault:
     debugColliders: true
     skyHole: true
+    handSeeds: true
     treatTrail: true
     cameraObject: true
     repositionEggsOnRestart: true
@@ -136,6 +137,11 @@
     eggHint: true
     feedTitle: true
     feedHint: true
+    seedsHint: true
+    holdSeedsTitle: true
+    holdSeedsHint: true
+    fedTitle: true
+    fedHint: true
     grewTitle: true
     fullGrownHint: true
   ScriptTypesDefault:
@@ -149,7 +155,8 @@
       audio: !<MappingBased.AssignableType_4> 3c5e7b0c-a4d8-427c-4764-d8e79035d2fb
       ui: !<MappingBased.AssignableType_5> 7c6671d3-9ecd-4013-73c2-b409de7b3784
       skyHole: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
-      treatTrail: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      handSeeds: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      treatTrail: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 14.000000
@@ -173,6 +180,11 @@
       eggHint: Pinch the egg.
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
+      seedsHint: Pinch the glowing seeds to pick them up.
+      holdSeedsTitle: Hold out your hand
+      holdSeedsHint: Your dove is coming to eat.
+      fedTitle: It loves you!
+      fedHint: "Take a walk, it follows your steps."
       grewTitle: Your dove grew!
       fullGrownHint: "It's fully grown."
   ScriptTypes:
