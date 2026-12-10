@@ -29,7 +29,7 @@ CaptureBus.memoryReady.invoke({ photoId: "..." })
 | --- | --- | --- |
 | `onPhotoTaken` | `photoId: string`, `texture: Texture`, `width`, `height` | D: start making the splat. E: prompts. |
 | `onCourierDeparted` | `photoId` | E: prompt, wait music |
-| `onCourierReturned` | `photoId`, `birdCount` | E: prompt "Catch the photo" |
+| `onCourierReturned` | `photoId`, `birdCount` (1-7 photo birds, set in the Inspector) | E: prompt "Catch the photo" |
 | `onPhotoCaught` | `photoId`, `handPosition: vec3` | E |
 | `onMemoryOpened` | `photoId`, `worldPosition: vec3`, `worldRotation: quat` | D: show the splat here |
 | `onCourierCancelled` | `photoId` | D and E: the loop ended early (area C was destroyed or restarted while the photo was away). Stop waiting for this photo. |
