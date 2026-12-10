@@ -21,6 +21,11 @@
 //  - Look. Each print is one small quad with a shoe-sole texture that is
 //    drawn once at start, on an additive material. Prints that are equally
 //    bright share a material, so a full trail stays cheap to draw.
+//  - Cracks. Under each step the floor cracks: thin lines of light run out
+//    from the foot and back to the step before, with a low glow standing up
+//    out of them, as if there were light under the floor. Together they
+//    make one broken line along the walk. Each belongs to its print: it
+//    fades with it and goes when the print is eaten.
 //  - Fading. Prints dim with distance and with age, then are reused.
 //
 // For other scripts (the pigeon): every print has an id and a record. See
@@ -30,6 +35,7 @@
 // Units are centimetres, as everywhere in Lens Studio.
 
 import { AutoFloorFinder, FloorCalibrationState } from "AutoFloorFinder.lspkg/Scripts/AutoFloorFinder"
+import { addBranch, addLink, buildLineTexture, Line, LineMesh } from "./GroundLines"
 
 const UP = new vec3(0, 1, 0)
 const DEG = Math.PI / 180
@@ -44,6 +50,12 @@ const LEVELS = 24 // brightness steps; prints on the same step share a material
 const REST = 0.8 // brightness of a settled print; a new one lands at 1 and eases to this
 const LAND_TIME = 0.45 // seconds a new print takes to settle
 const EAT_TIME = 0.4 // seconds a consumed print takes to go out
+const SETTLE_TIME = 1.3 // seconds a new print and its crack are redrawn every frame
+
+const CRACK_GROW = 0.5 // seconds a step's crack takes to run out to its full length
+const CRACK_EDGE = 6 // cm of a growing crack that is still opening
+const CRACK_REST = 0.6 // brightness of a settled crack; it flashes at 1 when the foot lands
+const CRACK_LINK = 140 // cm: a step farther than this from the last one is not joined to it
 
 // Step detection from the head's rise and fall.
 const BOB_SLOW = 0.8 // seconds: average head height
@@ -85,6 +97,17 @@ function smooth(t: number): number {
   return x * x * (3 - 2 * x)
 }
 
+// The crack under one print. It is a child of the print's object, so it moves,
+// hides and is reused with it.
+type StepCrack = {
+  object: SceneObject
+  visual: RenderMeshVisual
+  lines: LineMesh | null
+  grown: boolean
+  level: number
+  phase: number // so that cracks do not all shimmer together
+}
+
 type Print = {
   id: number
   object: SceneObject
@@ -99,6 +122,7 @@ type Print = {
   base: number // brightness from age and distance, 0 to 1
   level: number // material step in use, -1 for none
   live: boolean
+  crack: StepCrack | null
 }
 
 @component
@@ -160,6 +184,23 @@ export class FootstepTrail extends BaseScriptComponent {
   toeOut: number = 6
 
   @input
+  @hint("On: the floor cracks under each step, with light in the cracks")
+  stepCracks: boolean = true
+
+  @input
+  @widget(new ColorWidget())
+  @hint("Colour of the light in the cracks")
+  crackColor: vec4 = new vec4(0.6, 0.88, 1.0, 1.0)
+
+  @input
+  @hint("How far in cm the cracks run out from each step")
+  crackReach: number = 30
+
+  @input
+  @hint("How high in cm the light stands up out of the cracks. 0 for flat cracks only.")
+  crackLight: number = 9
+
+  @input
   debug: boolean = true
 
   /** Total prints dropped since the Lens started. Read this from other scripts. */
@@ -168,12 +209,20 @@ export class FootstepTrail extends BaseScriptComponent {
   /** Set false to stop new prints, for example until the floor is found. */
   printsEnabled: boolean = true
 
+  /** Set false to stop the floor cracking under new steps. The stepCracks setting must be on too. */
+  cracksEnabled: boolean = true
+
   private cameraTransform: Transform | null = null
   private material: Material | null = null
   private levelMaterials: (Material | null)[] = []
   private texture: Texture | null = null
   private footMesh: RenderMesh | null = null
   private textured = false
+  private crackTexture: Texture | null = null
+  private crackMaterials: (Material | null)[] = []
+  private lastPrintX = 0
+  private lastPrintZ = 0
+  private lastPrintAt = -1000
 
   private prints: Print[] = []
   private nextId = 1
@@ -313,6 +362,8 @@ export class FootstepTrail extends BaseScriptComponent {
     }
     this.footMesh = this.textured ? this.buildQuadMesh() : this.buildOvalMesh()
     for (let i = 0; i <= LEVELS; i++) this.levelMaterials.push(null)
+    for (let i = 0; i <= LEVELS; i++) this.crackMaterials.push(null)
+    if (this.stepCracks && this.textured) this.crackTexture = buildLineTexture()
 
     this.floorFinder = this.createFloorFinder(cameraObject)
     this.log(
@@ -519,7 +570,7 @@ export class FootstepTrail extends BaseScriptComponent {
       visual.mesh = this.footMesh
       entry = {
         id: 0, object: object, transform: object.getTransform(), visual: visual,
-        x: 0, z: 0, heading: toes, left: left, bornAt: now, eatenAt: -1, base: 1, level: -1, live: false
+        x: 0, z: 0, heading: toes, left: left, bornAt: now, eatenAt: -1, base: 1, level: -1, live: false, crack: null
       }
       this.prints.push(entry)
     } else if (!entry) {
@@ -544,6 +595,10 @@ export class FootstepTrail extends BaseScriptComponent {
     entry.transform.setWorldRotation(quat.angleAxis(yaw, UP))
     this.setScale(entry, 1)
     this.setLevel(entry, 0) // dark for the first instant, then it lands
+    this.crackUnder(entry, yaw, now)
+    this.lastPrintX = x
+    this.lastPrintZ = z
+    this.lastPrintAt = now
 
     this.stepCount++
     const position = new vec3(x, this.floorY, z)
@@ -562,8 +617,15 @@ export class FootstepTrail extends BaseScriptComponent {
       if (!p.live) continue
       const age = now - p.bornAt
       const eating = p.eatenAt >= 0
-      if (age > LAND_TIME + 0.1 && !eating) continue
+      if (age > SETTLE_TIME && !eating) continue
       if (age <= LAND_TIME + 0.1) this.setScale(p, 1 + 0.1 * (1 - smooth(age / 0.2)))
+      const crack = p.crack
+      if (crack && crack.lines && !crack.grown) {
+        // The crack runs out fast and slows as it reaches its full length.
+        const t = Math.min(age / CRACK_GROW, 1)
+        crack.lines.setReveal((1 - (1 - t) * (1 - t)) * (crack.lines.reach + CRACK_EDGE), CRACK_EDGE)
+        crack.grown = t >= 1
+      }
       this.draw(p, head, now)
     }
   }
@@ -590,14 +652,24 @@ export class FootstepTrail extends BaseScriptComponent {
     p.base = Math.min(byAge, byDistance)
 
     let brightness = p.base * (REST + (1 - REST) * (1 - smooth(age / LAND_TIME))) * smooth(age / 0.06)
-    if (p.eatenAt >= 0) brightness *= 1 - smooth((now - p.eatenAt) / EAT_TIME)
+    const eaten = p.eatenAt >= 0 ? 1 - smooth((now - p.eatenAt) / EAT_TIME) : 1
+    brightness *= eaten
     this.setLevel(p, Math.round(brightness * LEVELS))
+
+    const crack = p.crack
+    if (crack && crack.lines) {
+      // A flash as the floor gives, then a steady light that shimmers a little.
+      const flash = CRACK_REST + (1 - CRACK_REST) * (1 - smooth(age / 1.2))
+      const shimmer = 0.87 + 0.13 * Math.sin(now * 1.9 + crack.phase)
+      this.setCrackLevel(crack, Math.round(p.base * flash * shimmer * eaten * LEVELS))
+    }
   }
 
   private retire(p: Print, reason: FootprintGone) {
     p.live = false
     p.object.enabled = false
     p.level = -1
+    if (p.crack) p.crack.level = -1
     this.announceGone(p.id, reason)
   }
 
@@ -626,6 +698,79 @@ export class FootstepTrail extends BaseScriptComponent {
       this.levelMaterials[clamped] = material
     }
     p.visual.mainMaterial = material
+  }
+
+  // ---- cracks ----
+
+  // Breaks the floor under a new print: a few cracks running out from the
+  // foot, and one running back to the step before, so the steps join up into
+  // one broken line. The crack is drawn in the print's own space, where the
+  // toes point along +Z and a right foot is mirrored.
+  private crackUnder(p: Print, yaw: number, now: number) {
+    if (!this.stepCracks || !this.cracksEnabled || !this.crackTexture) {
+      if (p.crack) {
+        p.crack.object.enabled = false
+        p.crack.lines = null
+      }
+      return
+    }
+    if (!p.crack) {
+      const object = global.scene.createSceneObject("StepCrack")
+      object.setParent(p.object)
+      object.layer = p.object.layer
+      const visual = object.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      p.crack = { object: object, visual: visual, lines: null, grown: false, level: -1, phase: 0 }
+    }
+    const crack = p.crack
+    const reach = Math.max(this.crackReach, 8)
+    const light = Math.max(this.crackLight, 0)
+    const lines: Line[] = []
+
+    // Back to the last step, if it was just now and near.
+    let branches = 4
+    const dx = this.lastPrintX - p.x
+    const dz = this.lastPrintZ - p.z
+    const gap = Math.sqrt(dx * dx + dz * dz)
+    if (now - this.lastPrintAt < 4 && gap > 12 && gap < CRACK_LINK) {
+      let localX = dx * Math.cos(yaw) - dz * Math.sin(yaw)
+      const localZ = dx * Math.sin(yaw) + dz * Math.cos(yaw)
+      if (!p.left) localX = -localX
+      addLink(lines, Math.random, 0, 0, localX, localZ, 3.2, light)
+      branches = 3
+    }
+    const first = Math.random() * Math.PI * 2
+    for (let i = 0; i < branches; i++) {
+      const angle = first + (i + (Math.random() - 0.5) * 0.6) * ((Math.PI * 2) / branches)
+      addBranch(lines, Math.random, 0, 0, angle, reach * (0.6 + 0.7 * Math.random()), 2.4, light)
+    }
+
+    crack.lines = new LineMesh(lines)
+    crack.visual.mesh = crack.lines.getMesh()
+    crack.grown = false
+    crack.level = -1
+    crack.phase = Math.random() * Math.PI * 2
+    crack.object.enabled = false // lit by the first draw
+  }
+
+  // Cracks at the same brightness step share one material, as prints do.
+  private setCrackLevel(crack: StepCrack, level: number) {
+    const clamped = Math.max(0, Math.min(LEVELS, level))
+    if (clamped === crack.level) return
+    crack.level = clamped
+    const visible = clamped > 0
+    if (crack.object.enabled !== visible) crack.object.enabled = visible
+    if (!visible) return
+
+    let material = this.crackMaterials[clamped]
+    if (!material) {
+      material = this.material.clone()
+      material.mainPass.baseTex = this.crackTexture
+      const b = clamped / LEVELS
+      const c = this.crackColor
+      material.mainPass.baseColor = new vec4(c.x * b, c.y * b, c.z * b, 1)
+      this.crackMaterials[clamped] = material
+    }
+    crack.visual.mainMaterial = material
   }
 
   // The right foot is the left foot's artwork mirrored.
