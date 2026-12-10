@@ -4249,6 +4249,74 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/3d9e381f-c58b-4ce5-b7a5-04959ffe2e93>
+  PrefabRemaps:
+    []
+  Name: DovePetMain
+  Enabled: true
+  ScriptAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
+  ScriptInputsDefault:
+    debugColliders: true
+    repositionEggsOnRestart: true
+    pickTitle: true
+    pickHint: true
+    aimTitle: true
+    aimHint: true
+    hatchingTitle: true
+    hatchingHint: true
+    hatchedTextTemplate: true
+    hatchedHint: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      debugColliders: false
+      picker: !<MappingBased.AssignableType_1> 3ee028b1-2f71-4036-8320-cd3340de5eb7
+      placer: !<MappingBased.AssignableType_2> 9fe6df80-097d-45a9-9c8f-0436a2750552
+      hatch: !<MappingBased.AssignableType_3> 89389543-6599-4f6b-9e48-3601947a1432
+      audio: !<MappingBased.AssignableType_4> ab23d2ae-7829-48f6-815d-7942e78c53a2
+      ui: !<MappingBased.AssignableType_5> aa5503a8-38ba-42f3-afb4-e4da73d6b8be
+      cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
+      repositionEggsOnRestart: true
+      pickTitle: Pick an egg
+      pickHint: "Choose grass, fire or water"
+      aimTitle: Aim at a table
+      aimHint: Aim at a table and pinch to place
+      hatchingTitle: Hatching...
+      hatchingHint: Watch closely!
+      hatchedTextTemplate: "Your {element} dove has hatched!"
+      hatchedHint: Tap Start Over to try another egg
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/3ee028b1-2f71-4036-8320-cd3340de5eb7>
+  PrefabRemaps:
+    []
+  Name: DovePetEggPicker
+  Enabled: true
+  ScriptAsset: !<reference> 245c781c-f070-4e56-9c12-7c1375e31cca
+  ScriptInputsDefault:
+    eggSpacingCm: true
+    distanceCm: true
+    hoverScale: true
+    bobAmplitudeCm: true
+    bobSpeed: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      grassEgg: !<reference.SceneObject> e7d3f3f3-6f3d-4595-9ed7-5fc2cdc846c0
+      fireEgg: !<reference.SceneObject> 6911f688-d7bd-4f3e-9823-b308a85e1c04
+      waterEgg: !<reference.SceneObject> a87e44c6-a131-492c-bacb-1a8930d08dc1
+      eggSpacingCm: !<float> 12.000000
+      distanceCm: !<float> 55.000000
+      eggHeightOffsetCm: !<float> 0.000000
+      hoverScale: 1.150000
+      bobAmplitudeCm: 0.600000
+      bobSpeed: !<float> 2.000000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/408457bb-7874-4485-b4c3-6e05473edaaa>
   PrefabRemaps:
     []
@@ -6225,7 +6293,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Position: {x: 0.000000, y: 0.000000, z: -55.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -6234,7 +6302,7 @@
     - !<own> 6911f688-d7bd-4f3e-9823-b308a85e1c04
     - !<own> a87e44c6-a131-492c-bacb-1a8930d08dc1
   Components:
-    []
+    - !<own> 3ee028b1-2f71-4036-8320-cd3340de5eb7
 - !<ScriptComponent/51d5dd50-f90b-4037-a1c0-ac6d7c021ca6>
   PrefabRemaps:
     []
@@ -7958,7 +8026,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: -14.000000, z: -55.000000}
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -10677,6 +10745,37 @@
     - !<own> aa88e8f1-2bad-41d0-b678-931da4adcf88
     - !<own> 8106d4f4-ccf5-4c69-9c91-39f833f587fa
     - !<own> 7642bf05-408a-4377-954d-66582a0a3db7
+- !<ScriptComponent/89389543-6599-4f6b-9e48-3601947a1432>
+  PrefabRemaps:
+    []
+  Name: DovePetHatchController
+  Enabled: true
+  ScriptAsset: !<reference> c4f62a3b-35ee-4384-8937-a66b8432ca8b
+  ScriptInputsDefault:
+    doveMaterial: true
+    grassTint: true
+    fireTint: true
+    waterTint: true
+    wobbleCount: true
+    hatchDelaySec: true
+    dropHeightCm: true
+    proceduralIdle: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      babyDove: !<reference.SceneObject> 6ae890b4-2d8e-4714-a069-62c9b88f48cb
+      doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      grassTint: !<Vec4> {x: 0.620000, y: 0.900000, z: 0.550000, w: 1.000000}
+      fireTint: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.420000, w: 1.000000}
+      waterTint: !<Vec4> {x: 0.550000, y: 0.820000, z: 1.000000, w: 1.000000}
+      wobbleCount: !<float> 3.000000
+      hatchDelaySec: 2.500000
+      dropHeightCm: !<float> 15.000000
+      proceduralIdle: true
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/8a15d4c3-a68b-4647-9bf3-2967152f652a>
   PrefabRemaps:
     []
@@ -10901,7 +11000,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: -20.000000, z: -55.000000}
+    Position: {x: 0.000000, y: -3.000000, z: -55.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -12046,6 +12145,33 @@
     - !<own> dc25c93b-e367-4d5e-85d6-5018a19f7aa1
   Components:
     []
+- !<ScriptComponent/9fe6df80-097d-45a9-9c8f-0436a2750552>
+  PrefabRemaps:
+    []
+  Name: DovePetSurfacePlacer
+  Enabled: true
+  ScriptAsset: !<reference> c4c6a1e5-f51b-4421-a94f-826f4f4c0a9d
+  ScriptInputsDefault:
+    horizontalDotThreshold: true
+    cursorSmoothing: true
+    maxRayDistanceCm: true
+    useEditorFallbackSurface: true
+    fallbackSurfaceY: true
+    armDelaySec: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      reticle: !<reference.SceneObject> 7ac8f0d4-c146-4c66-86c6-761ee86866f8
+      horizontalDotThreshold: 0.900000
+      cursorSmoothing: 0.300000
+      maxRayDistanceCm: !<float> 300.000000
+      useEditorFallbackSurface: true
+      fallbackSurfaceY: !<float> -75.000000
+      armDelaySec: 0.350000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/a23940b0-6504-45f0-819d-97a7d6ca7043>
   PrefabRemaps:
     []
@@ -12809,7 +12935,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 12.000000, y: -14.000000, z: -55.000000}
+    Position: {x: 12.000000, y: 0.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -13033,6 +13159,30 @@
       _minHeight: !<float> 0.000000
       _maxHeight: !<float> 0.000000
       _aspectRatio: !<float> 0.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/ab23d2ae-7829-48f6-815d-7942e78c53a2>
+  PrefabRemaps:
+    []
+  Name: DovePetAudioController
+  Enabled: true
+  ScriptAsset: !<reference> 4b9ed067-44a9-4bf3-937d-45ceb7ffe974
+  ScriptInputsDefault:
+    eggSelectTrack: true
+    eggPlaceTrack: true
+    eggCrackTrack: true
+    hatchChirpTrack: true
+    sfxVolume: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      eggSelectTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      eggPlaceTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      eggCrackTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      hatchChirpTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      sfxVolume: 0.800000
   ScriptTypes:
     "":
       {}
@@ -17739,7 +17889,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: -30.000000, z: -80.000000}
+    Position: {x: 0.000000, y: 4.000000, z: -80.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -18023,7 +18173,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: -12.000000, y: -14.000000, z: -55.000000}
+    Position: {x: -12.000000, y: 0.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -18071,7 +18221,10 @@
     - !<own> d26cb13e-65c6-480e-ac84-ba61f806588b
     - !<own> e37c3f3e-dab0-412a-b00d-4f7cd83bbc55
   Components:
-    []
+    - !<own> ab23d2ae-7829-48f6-815d-7942e78c53a2
+    - !<own> 9fe6df80-097d-45a9-9c8f-0436a2750552
+    - !<own> 89389543-6599-4f6b-9e48-3601947a1432
+    - !<own> 3d9e381f-c58b-4ce5-b7a5-04959ffe2e93
 - !<ScriptComponent/ea4ddce3-42cd-4de7-9acd-59be340c88c7>
   PrefabRemaps:
     []
