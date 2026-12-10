@@ -69,6 +69,10 @@ export class MemoryCourier extends BaseScriptComponent {
   landing: string = "floor"
 
   @input
+  @hint("On: no memory server, no splats. The bird that ate the photo circles the wearer; touch it to see the photo, again for the bird.")
+  photoBirdsOnly: boolean = true
+
+  @input
   @hint("Distance of the birds' circle in front of the user, cm")
   circleDistance: number = 70
 
@@ -110,9 +114,20 @@ export class MemoryCourier extends BaseScriptComponent {
   }
 
   /** The dove has taken this photo: start its memory. */
-  addPhoto(id: string, photo: Texture | null, fov: number | null): void {
+  addPhoto(id: string, photo: Texture | null, fov: number | null, eatenAt: vec3 | null = null): void {
     const p: CourierPhoto = { id, photo, fov, state: "working", memory: null, stage: "away", elapsed: 0, note: "" }
     this.photos.push(p)
+    if (this.photoBirdsOnly) {
+      // The bird that ate the photo is now made of it, and joins the circle from where it ate.
+      p.state = "ready"
+      p.stage = "bird"
+      const from = eatenAt ? eatenAt : this.headFrame().pos.add(this.headFrame().fwd.uniformScale(60))
+      this.birds.addBird(id, photo, from)
+      GameBus.onCourierReturned.invoke({ photoId: id, birdCount: this.birds.count() })
+      this.hint("Your photo became a bird.\nTouch it to see your photo", 5)
+      print("[MemoryCourier] photo " + id + " is a bird now (no splats)")
+      return
+    }
     this.startMemory(p)
     print("[MemoryCourier] photo " + id + " away (" + this.awayCount() + " away)")
   }
@@ -214,6 +229,12 @@ export class MemoryCourier extends BaseScriptComponent {
   private onBirdTouched(id: string): void {
     const p = this.find(id)
     if (!p || p.stage !== "bird") return
+    if (this.photoBirdsOnly) {
+      const showing = this.birds.togglePreview(id)
+      this.sfx(showing ? "memory_open" : "card_catch", this.birds.birdPosition(id) || this.headFrame().pos)
+      this.hint(showing ? "Touch it again to make it a bird" : "", showing ? 3 : 0.1)
+      return
+    }
     const at = this.birds.birdPosition(id) || this.headFrame().pos
     const h = this.headFrame()
     this.birds.removeBird(id, at.add(vec3.up().uniformScale(150)).add(h.fwd.uniformScale(250)))

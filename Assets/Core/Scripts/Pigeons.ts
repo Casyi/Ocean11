@@ -17,6 +17,8 @@ export interface Pigeon {
   play(name: string): void
   /** 0 = chick, 1 = adult. */
   setGrowth(g: number): void
+  /** Sky bird only: its body shows this picture instead of the sky (e.g. a photo it ate). */
+  setPicture(tex: Texture): void
 }
 
 import { Head } from "./Head"
@@ -166,6 +168,18 @@ export const Pigeons = {
         },
         setGrowth(g: number) {
           if (growth) growth.setGrowth(Math.max(0, Math.min(1, g)))
+        },
+        setPicture(tex: Texture) {
+          const img = findNamed(inst, "Image")
+          const image = img ? (img.getComponent("Component.Image") as Image) : null
+          if (!image || !tex) return
+          try {
+            const m = image.mainMaterial.clone()
+            m.mainPass.baseTex = tex
+            image.mainMaterial = m
+          } catch (e) {
+            print("Pigeons: could not set the picture: " + e)
+          }
         },
       }
       pigeon.setGrowth(opts.growth !== undefined ? opts.growth : 1)

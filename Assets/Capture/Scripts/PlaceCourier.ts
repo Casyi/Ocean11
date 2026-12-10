@@ -44,8 +44,10 @@ enum Stage {
   Viewing,
   Kept,
   Walking, // to the spot of light
-  Arrived // waiting for a picture there
+  Arrived, // waiting for a picture there
+  Choosing // dove leads: looking for room for the next place
 }
+const CHOOSE_SEC = 1.6 // rays look for room this long before the place is chosen
 
 @component
 export class PlaceCourier extends BaseScriptComponent {
@@ -107,6 +109,14 @@ export class PlaceCourier extends BaseScriptComponent {
   markerMaterial: Material
 
   @input
+  @hint("On: no carrier dove; the pet dove leads the wearer to each place (GameBus.doveLead)")
+  doveLeads: boolean = true
+
+  @input
+  @hint("Dove leads: seconds after a photo at a place before it leads to the next one")
+  leadDelaySeconds: number = 12
+
+  @input
   debug: boolean = true
 
   private stage = Stage.Waiting
@@ -135,6 +145,7 @@ export class PlaceCourier extends BaseScriptComponent {
   private visits = 0
   private deliveries = 0
   private placeShown = false
+  private doveWaiting = false
 
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -156,6 +167,10 @@ export class PlaceCourier extends BaseScriptComponent {
       if (this.armedAt < 0) this.armedAt = getTime()
     }
     GameBus.chickFollowing.add(onFollow)
+    GameBus.doveWaiting.add((w) => {
+      this.doveWaiting = w
+      if (this.stage === Stage.Walking) this.walkHint = "" // refresh the prompt
+    })
     GameBus.onPhotoTaken.add(() => this.photoAtPlace())
     this.createEvent("OnDestroyEvent").bind(() => GameBus.chickFollowing.remove(onFollow))
     this.log("ready, the dove comes " + this.delaySeconds + " s after the chick starts following")
@@ -167,7 +182,13 @@ export class PlaceCourier extends BaseScriptComponent {
     if (!cam) return
     const head = cam.getTransform()
     if (this.stage === Stage.Waiting) {
-      if (this.armedAt >= 0 && now - this.armedAt >= this.delaySeconds) this.arrive(head, now)
+      if (this.doveLeads) {
+        const wait = this.visits > 0 ? this.leadDelaySeconds : 2
+        if (this.armedAt >= 0 && now - this.armedAt >= wait) this.setStage(Stage.Choosing, now)
+      } else if (this.armedAt >= 0 && now - this.armedAt >= this.delaySeconds) this.arrive(head, now)
+    } else if (this.stage === Stage.Choosing) {
+      if (now - this.lastProbe > PROBE_EVERY_SEC) this.probe(head, now)
+      if (now - this.stageStart > CHOOSE_SEC) this.showPlace(head, now)
     } else if (this.stage === Stage.Arriving) this.updateArriving(head, now)
     else if (this.stage === Stage.Hovering) this.updateHovering(head, now)
     else if (this.stage === Stage.Viewing) this.updateViewing(head, now)
@@ -345,7 +366,10 @@ export class PlaceCourier extends BaseScriptComponent {
       this.marker.getTransform().setWorldPosition(this.placeSpot)
       this.marker.enabled = true
     }
-    Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+    if (this.doveLeads) {
+      Prompts.show("Follow your dove", "It knows a place.")
+      GameBus.doveLead.invoke({ target: this.placeSpot })
+    } else Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
     Sounds.play("egg_place", this.placeSpot)
     this.setStage(Stage.Walking, now)
     this.log("place marked at " + this.placeSpot.toString())
@@ -361,9 +385,12 @@ export class PlaceCourier extends BaseScriptComponent {
       const side = f.cross(new vec3(to.x, 0, to.z)).y // > 0: to the left
       hint = f.dot(new vec3(to.x, 0, to.z).normalize()) < -0.5 ? "behind" : side > 0 ? "left" : "right"
     }
+    if (this.doveLeads && this.doveWaiting) hint = "waiting"
     if (hint !== this.walkHint) {
       this.walkHint = hint
-      if (hint === "walk") Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+      if (hint === "waiting") Prompts.show("Your dove is waiting", "Follow it!")
+      else if (this.doveLeads && hint === "walk") Prompts.show("Follow your dove", "It knows a place.")
+      else if (hint === "walk") Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
       else if (hint === "behind") Prompts.show("Turn around", "The light is behind you.")
       else Prompts.show("Look " + hint, "The light is to your " + hint + ".")
     }
@@ -372,6 +399,7 @@ export class PlaceCourier extends BaseScriptComponent {
     if (Math.sqrt(dx * dx + dz * dz) > PLACE_REACHED_CM) return
     // The light has done its job: it stops shining, and the icons show how to take the photo.
     if (this.marker) this.marker.enabled = false
+    if (this.doveLeads) GameBus.doveLead.invoke({ target: null }) // the dove lands by the place
     Prompts.show("You're here!", "Take a photo")
     PhotoCta.show()
     Sounds.play("egg_select", this.placeSpot)
@@ -388,9 +416,10 @@ export class PlaceCourier extends BaseScriptComponent {
     Prompts.flash("Your chick loves this place", "Look at it, it is growing!", 5)
     Sounds.play("chick_chirp", this.placeSpot)
     GameBus.placeVisited.invoke()
-    // The next carrier dove comes after a while, with the next message.
+    // The next carrier dove comes after a while, with the next message (or the dove leads on).
     this.stage = Stage.Waiting
     this.armedAt = getTime()
+    this.walkHint = ""
     this.log("picture at the place (visit " + this.visits + "), the next dove comes in " + this.delaySeconds + " s")
   }
 

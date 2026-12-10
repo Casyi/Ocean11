@@ -111,6 +111,9 @@
     handSeeds: true
     treatTrail: true
     cameraObject: true
+    eggCloudMaterial: true
+    eggCloudScale: true
+    doveLeads: true
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
@@ -146,6 +149,9 @@
       handSeeds: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       treatTrail: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      eggCloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      eggCloudScale: 1.500000
+      doveLeads: true
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"

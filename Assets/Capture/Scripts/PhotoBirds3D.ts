@@ -32,6 +32,7 @@ interface PhotoBird {
   leaving: boolean
   away: vec3
   leaveLeft: number
+  preview: boolean
 }
 
 @component
@@ -52,6 +53,14 @@ export class PhotoBirds3D extends BaseScriptComponent {
   @input
   @hint("Pigeon length, beak to tail, cm")
   pigeonLengthCm: number = 30
+
+  @input
+  @hint("On: each bird is a sky bird whose body shows the photo (no card under it); touching it turns it into the photo and back")
+  photoSkin: boolean = true
+
+  @input
+  @hint("Width of the photo when a bird turns into it, cm")
+  previewWidthCm: number = 32
 
   @input
   @hint("Width of the carried photo card, cm")
@@ -124,7 +133,7 @@ export class PhotoBirds3D extends BaseScriptComponent {
 
   count(): number {
     let n = 0
-    for (const b of this.birds) if (!b.leaving) n++
+    for (const b of this.birds) if (!b.leaving && !b.preview) n++
     return n
   }
 
@@ -147,9 +156,27 @@ export class PhotoBirds3D extends BaseScriptComponent {
     if (this.riggedPigeon) {
       const body = global.scene.createSceneObject("Pigeon")
       body.setParent(root)
-      pigeon = Pigeons.dress(body, { lengthCm: this.pigeonLengthCm || 30, growth: 1, clip: "Flap", name: "PhotoPigeon" })
+      pigeon = Pigeons.dress(body, { lengthCm: this.pigeonLengthCm || 30, growth: 1, clip: "Flap", name: "PhotoPigeon", sky: this.photoSkin })
       if (!pigeon) body.destroy()
-      else card = this.makeCard(root, photo)
+      else {
+        card = this.makeCard(root, photo)
+        if (this.photoSkin) {
+          // The bird is the photo: its body shows it; the card only comes out when touched.
+          if (photo) pigeon.setPicture(photo)
+          if (card) card.enabled = false
+        }
+      }
+    }
+    if (pigeon && this.photoSkin) {
+      this.addTouch(root, id, 0, this.touchRadius + 2)
+      root.getTransform().setWorldPosition(from)
+      this.birds.push({
+        id, root, left: null, right: null, pigeon, card, material: null as any, pos: from,
+        angle: Math.random() * Math.PI * 2, height: (Math.random() - 0.5) * 16, phase: Math.random() * Math.PI * 2,
+        scale: 1, leaving: false, away: from, leaveLeft: 0, preview: false
+      })
+      print("[PhotoBirds3D] photo bird " + id + " (the photo is its body), " + this.count() + " circling")
+      return
     }
     if (pigeon) {
       this.addTouch(root, id, card ? -8 : 0, card ? this.touchRadius + 4 : this.touchRadius)
@@ -157,7 +184,7 @@ export class PhotoBirds3D extends BaseScriptComponent {
       this.birds.push({
         id, root, left: null, right: null, pigeon, card, material: null as any, pos: from,
         angle: Math.random() * Math.PI * 2, height: (Math.random() - 0.5) * 16, phase: Math.random() * Math.PI * 2,
-        scale: 0.3, leaving: false, away: from, leaveLeft: 0
+        scale: 0.3, leaving: false, away: from, leaveLeft: 0, preview: false
       })
       print("[PhotoBirds3D] pigeon " + id + " arriving with the photo (" + this.count() + " circling)")
       return
@@ -207,9 +234,22 @@ export class PhotoBirds3D extends BaseScriptComponent {
       scale: 0.3,
       leaving: false,
       away: from,
-      leaveLeft: 0
+      leaveLeft: 0,
+      preview: false
     })
     print("[PhotoBirds3D] bird " + id + " arriving (" + this.count() + " circling)")
+  }
+
+  /** Photo birds: the bird turns into its photo in front of the wearer, or back into the bird. */
+  togglePreview(id: string): boolean {
+    const b = this.find(id)
+    if (!b || b.leaving || !b.card) return false
+    b.preview = !b.preview
+    if (b.pigeon) b.pigeon.root.enabled = !b.preview
+    b.card.enabled = b.preview
+    b.card.getTransform().setLocalPosition(new vec3(0, b.preview ? 0 : -14, 0))
+    print("[PhotoBirds3D] bird " + id + (b.preview ? " shows its photo" : " is a bird again"))
+    return b.preview
   }
 
   /** The bird flies off toward `away` and disappears; with no `away` it vanishes at once. */
@@ -416,6 +456,9 @@ export class PhotoBirds3D extends BaseScriptComponent {
         target = b.away
         b.leaveLeft -= dt
         if (b.leaveLeft <= 0) gone.push(b)
+      } else if (b.preview) {
+        // Shown as its photo: in front of the wearer, large, facing them.
+        target = Head.inFront(55, -4)
       } else {
         // Evenly spread on the circle, drifting around it together.
         const a = this.time * 0.35 + (slot / active) * Math.PI * 2
@@ -428,7 +471,8 @@ export class PhotoBirds3D extends BaseScriptComponent {
       const prev = b.pos
       const follow = b.leaving ? 1.2 : 2.2
       b.pos = prev.add(target.sub(prev).uniformScale(Math.min(1, dt * follow)))
-      const want = b.leaving ? 0.2 : 1
+      const big = (this.previewWidthCm || 32) / Math.max(1, this.cardWidthCm || 14)
+      const want = b.leaving ? 0.2 : b.preview ? big : 1
       b.scale += (want - b.scale) * Math.min(1, dt * 1.5)
 
       const t = b.root.getTransform()
@@ -437,7 +481,9 @@ export class PhotoBirds3D extends BaseScriptComponent {
       // Face the way it flies (model forward is +Z), with a little bank.
       let dir = b.pos.sub(prev)
       if (dir.length < 0.001) dir = target.sub(b.pos)
-      if (dir.length > 0.001) {
+      if (b.preview) {
+        t.setWorldRotation(Head.faceUser(b.pos))
+      } else if (dir.length > 0.001) {
         const look = quat.lookAt(dir.normalize(), vec3.up())
         const bank = quat.angleAxis(0.25 * Math.sin(this.time * 0.8 + b.phase), vec3.forward())
         const cur = t.getWorldRotation()

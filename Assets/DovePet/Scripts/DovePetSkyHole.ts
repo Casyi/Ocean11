@@ -74,6 +74,14 @@ export class DovePetSkyHole extends BaseScriptComponent {
   private onEggDeliveredEvent = new Event<void>()
   readonly onEggDelivered: PublicApi<void> = this.onEggDeliveredEvent.publicApi()
 
+  @input
+  @hint("Off: no bird; the egg rises out of the hole on its own (on its cloud), slowly")
+  withBird: boolean = false
+
+  @input
+  @hint("Seconds the egg takes to float up from the hole to in front of the wearer (no bird)")
+  eggRiseSeconds: number = 4.5
+
   private phase: Phase = Phase.Hidden
   private phaseStart = 0
   private spot: vec3 = vec3.zero()
@@ -181,7 +189,15 @@ export class DovePetSkyHole extends BaseScriptComponent {
       this.spot.add(under).add(side.uniformScale(320)).add(toViewer.uniformScale(-150)).add(new vec3(0, -90, 0))
     ]
     egg.enabled = true
-    this.birdActive = this.adultBird !== undefined && this.adultBird !== null && !isNull(this.adultBird)
+    this.birdActive = this.withBird && this.adultBird !== undefined && this.adultBird !== null && !isNull(this.adultBird)
+    if (!this.withBird) {
+      // No bird: the egg starts just under the hole and floats up on its own.
+      this.eggDropped = true
+      this.eggDropTime = getTime()
+      this.eggDropFrom = this.spot.add(new vec3(0, -30, 0))
+      egg.getTransform().setWorldPosition(this.eggDropFrom)
+      if (this.adultBird && !isNull(this.adultBird)) this.adultBird.enabled = false
+    }
     if (this.birdActive) {
       this.adultBird.enabled = true
       this.adultBird.getTransform().setLocalScale(this.birdBaseScale)
@@ -344,8 +360,9 @@ export class DovePetSkyHole extends BaseScriptComponent {
       // "Falls" upwards: out of the hole and up, slowing down into its rest spot in front of the
       // wearer, turning slowly.
       const ft = now - this.eggDropTime
-      const u = Math.min(1, ft / EGG_RISE_SEC)
-      const e = 1 - Math.pow(1 - u, 3)
+      const u = Math.min(1, ft / (this.withBird ? EGG_RISE_SEC : Math.max(0.5, this.eggRiseSeconds)))
+      // Without the bird: a slow, smooth float (eases in and out), no rush.
+      const e = this.withBird ? 1 - Math.pow(1 - u, 3) : u * u * (3 - 2 * u)
       if (this.eggDropFrom === null) this.eggDropFrom = et.getWorldPosition()
       const from = this.eggDropFrom
       const p = vec3.lerp(from, this.eggRest, e)

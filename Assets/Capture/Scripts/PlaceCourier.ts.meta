@@ -32,7 +32,9 @@
     cardTemplate: false
     debug: false
     delaySeconds: false
+    doveLeads: false
     doveLengthCm: false
+    leadDelaySeconds: false
     markerMaterial: false
     photoFaceName: false
     placeLine: false
@@ -77,6 +79,8 @@
       viewSeconds: !<float> 15.000000
       doveLengthCm: !<float> 40.000000
       markerMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      doveLeads: true
+      leadDelaySeconds: !<float> 12.000000
       debug: true
   ScriptTypes:
     -
@@ -95,4 +99,6 @@
     - '// @input float viewSeconds = 15 {"hint":"Seconds the open view stays when there is no voice"}'
     - '// @input float doveLengthCm = 40 {"hint":"Length (cm) of the carrier dove"}'
     - '// @input Asset.Material markerMaterial {"hint":"Plain white material for the spot of light (cloned, made to glow)"}'
+    - '// @input bool doveLeads = true {"hint":"On: no carrier dove; the pet dove leads the wearer to each place (GameBus.doveLead)"}'
+    - '// @input float leadDelaySeconds = 12 {"hint":"Dove leads: seconds after a photo at a place before it leads to the next one"}'
     - // @input bool debug = true

@@ -36,6 +36,7 @@
     hintTextSize: false
     panelBorderColor: false
     panelColor: false
+    showPlate: false
     titleColor: false
     titleTextSize: false
   ScriptTypesHidden:
@@ -49,6 +50,7 @@
   DefaultScriptInputs:
     - distance: !<float> 60.000000
       below: !<float> 14.000000
+      showPlate: false
       followSeconds: 0.600000
       titleTextSize: !<float> 56.000000
       hintTextSize: !<float> 38.000000
@@ -61,7 +63,8 @@
       {}
   InputLines:
     - '// @input float distance = 60 {"hint":"How far ahead of the eyes the panel floats (cm)"}'
-    - '// @input float below = 14 {"hint":"How far below eye height (cm)"}'
+    - '// @input float below = -10 {"hint":"How far below eye height (cm); negative = above. Above the eyes keeps the egg, the hatch and the chick (all low) in clear view."}'
+    - '// @input bool showPlate {"hint":"Draw the panel behind the text (off: just the text, nothing blocks the view)"}'
     - '// @input float followSeconds = 0.6 {"hint":"Seconds the panel takes to catch up when the wearer turns (lazy follow)"}'
     - '// @input float titleTextSize = 56 {"hint":"Title font size (UIKit font scale, not cm)"}'
     - '// @input float hintTextSize = 38 {"hint":"Hint font size (UIKit font scale, not cm)"}'

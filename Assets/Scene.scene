@@ -8,7 +8,6 @@
     - !<own> 1375ad37-b4c7-45eb-a481-a535fe7c4784
     - !<own> 05777472-1dcd-4fe8-8a48-cb182d4ff4ec
     - !<own> b0561d6f-8302-4fbc-a759-6e910358efc1
-    - !<own> c2819cb2-33ed-4fb7-805a-83b93cae27e8
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -590,6 +589,22 @@
   Components:
     - !<own> e297be48-db68-40f2-a492-b5c9bce65984
     - !<own> ed8b4ec9-073e-41dd-98e7-3b9fe34eb2d6
+- !<ScriptComponent/13a0ad5b-dc40-4a9e-b37d-23ccf0f825d5>
+  PrefabRemaps:
+    []
+  Name: Restarter
+  Enabled: true
+  ScriptAsset: !<reference> bd2ea802-2598-4ed0-9853-051aee91433a
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/13ab7ec3-7367-4847-acb2-fcfd4f52cdf0>
   PrefabRemaps:
     []
@@ -619,6 +634,7 @@
     bobSpeed: true
     directPinchOnly: true
     rayPinchInPreview: true
+    carryWhilePinched: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -634,7 +650,7 @@
       bobSpeed: !<float> 2.000000
       directPinchOnly: false
       rayPinchInPreview: true
-      carryWhilePinched: false
+      carryWhilePinched: true
   ScriptTypes:
     "":
       {}
@@ -1315,6 +1331,8 @@
     riggedPigeon: true
     photoFaceName: true
     pigeonLengthCm: true
+    photoSkin: true
+    previewWidthCm: true
     cardWidthCm: true
     modelRotation: true
     projection: true
@@ -1329,6 +1347,8 @@
       cardTemplate: !<reference.SceneObject> 201b58ca-c688-49ad-abd2-edea6762152f
       photoFaceName: CardPhotoFace
       pigeonLengthCm: !<float> 30.000000
+      photoSkin: true
+      previewWidthCm: !<float> 32.000000
       cardWidthCm: !<float> 14.000000
       modelMesh: !<reference.RenderMesh> c6a55dab-c6ff-48ac-aa2b-67cfcc770d2b
       modelRotation: !<Vec3> {x: 0.000000, y: 0.000000, z: 0.000000}
@@ -2101,6 +2121,8 @@
     voice: true
     delaySeconds: true
     doveLengthCm: true
+    doveLeads: true
+    leadDelaySeconds: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -2131,6 +2153,8 @@
       viewSeconds: !<float> 30.000000
       doveLengthCm: !<float> 40.000000
       markerMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
+      doveLeads: true
+      leadDelaySeconds: !<float> 12.000000
       debug: true
   ScriptTypes:
     "":
@@ -2360,20 +2384,18 @@
   ScriptInputsDefault:
     debugColliders: true
     cameraObject: true
+    eggCloudScale: true
+    doveLeads: true
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
     onHandTitle: true
     walkTitle: true
     walkHint: true
-    eggTitle: true
     feedTitle: true
     feedHint: true
     seedsHint: true
-    cloudTitle: true
-    cloudHint: true
     fedTitle: true
-    fedHint: true
     grewTitle: true
     fullGrownHint: true
   ScriptTypesDefault:
@@ -2387,6 +2409,9 @@
       handSeeds: !<MappingBased.AssignableType_4> 90d8eff6-9e8c-48fb-b68d-d90adda2f177
       treatTrail: !<MappingBased.AssignableType_5> c886c65c-f1c8-4b8a-81f2-99b0180745ac
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      eggCloudMaterial: !<reference.Material> e8caf8bd-0b39-45f2-b6d0-371843480b26
+      eggCloudScale: 1.500000
+      doveLeads: true
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
@@ -2398,17 +2423,17 @@
       walkHint: Walk up to the crack.
       skyTitle: Something is coming
       skyHint: Look up!
-      eggTitle: An egg!
-      eggHint: Point at it and pinch to crack it open.
+      eggTitle: An egg on a cloud
+      eggHint: Grab it and put it down somewhere safe.
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
-      cloudTitle: A cloud brings a treat
-      cloudHint: Put your hand below the cloud.
+      cloudTitle: Food is raining
+      cloudHint: Hold your hand under the cloud.
       holdSeedsTitle: Keep your hand still
       holdSeedsHint: Your chick is coming to eat.
       fedTitle: It loves you!
-      fedHint: "Take a walk, it follows your steps."
+      fedHint: Follow it!
       grewTitle: Your dove grew!
       fullGrownHint: "It's fully grown."
   ScriptTypes:
@@ -3229,6 +3254,8 @@
   ScriptInputsDefault:
     adultLengthCm: true
     spotlightHeightCm: true
+    withBird: true
+    eggRiseSeconds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3238,6 +3265,8 @@
       adultLengthCm: !<float> 34.000000
       holeRadiusCm: !<float> 35.000000
       spotlightHeightCm: !<float> 230.000000
+      withBird: false
+      eggRiseSeconds: 4.500000
   ScriptTypes:
     "":
       {}
@@ -4380,11 +4409,13 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
+    - !<own> e553c819-bd8f-4732-b223-9041685a16c8
     - !<own> fd2db085-935d-4878-bdfc-0f54f5334060
     - !<own> a56c791a-a481-4606-9292-5f3a8393fc2f
     - !<own> 9dd39408-aa2c-4c50-a238-1fec205a8f55
     - !<own> 6c061b04-5365-4bdc-bbeb-f573ebfcb814
     - !<own> 60110da1-df55-42cc-8d94-0640842623b4
+    - !<own> c2819cb2-33ed-4fb7-805a-83b93cae27e8
   Components:
     []
 - !<SceneObject/d029bf48-19f5-41ef-add6-c6cc721f8ad4>
@@ -4632,6 +4663,7 @@
     minAwaySeconds: true
     testMemory: true
     landing: true
+    photoBirdsOnly: true
     circleDistance: true
   ScriptTypesDefault:
     {}
@@ -4646,6 +4678,7 @@
       maxMemoryWait: !<float> 300.000000
       testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
+      photoBirdsOnly: true
       circleDistance: !<float> 70.000000
   ScriptTypes:
     "":
@@ -5034,6 +5067,21 @@
     - !<own> f0ecdf3f-6a48-49d6-8d84-01e77771e7fa
   Components:
     []
+- !<SceneObject/e553c819-bd8f-4732-b223-9041685a16c8>
+  PrefabRemaps:
+    []
+  Name: Restarter
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 13a0ad5b-dc40-4a9e-b37d-23ccf0f825d5
 - !<DeviceTracking/e5553c8a-0b7e-4ef4-92d9-3e1318fb82c1>
   PrefabRemaps:
     []
@@ -5068,7 +5116,7 @@
   PrefabRemaps:
     []
   Name: EggClouds
-  Enabled: true
+  Enabled: false
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}

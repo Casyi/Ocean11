@@ -33,6 +33,9 @@
     cloudHint: false
     cloudTitle: false
     debugColliders: false
+    doveLeads: false
+    eggCloudMaterial: false
+    eggCloudScale: false
     eggHint: false
     eggTitle: false
     fedHint: false
@@ -76,6 +79,9 @@
       handSeeds: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       treatTrail: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      eggCloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      eggCloudScale: 1.500000
+      doveLeads: true
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
@@ -111,6 +117,9 @@
     - '// @input AssignableType_4 handSeeds {"hint":"First feeding: glowing seeds to pick up and hold out to the dove. Leave empty to skip."}'
     - "// @input AssignableType_5 treatTrail {\"hint\":\"After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.\"}"
     - '// @input SceneObject cameraObject {"hint":"Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime."}'
+    - "// @input Asset.Material eggCloudMaterial {\"hint\":\"Material of the cloud the egg rises on (e.g. MagritteCloud); empty: the seeds' base material\"}"
+    - "// @input float eggCloudScale = 1.5 {\"hint\":\"Size of the egg's cloud (1 = about 20 cm wide)\"}"
+    - "// @input bool doveLeads = true {\"hint\":\"On: once fed, the dove leads the wearer to the next place (GameBus.doveLead). Off: it follows the wearer's steps.\"}"
     - '// @input string hatchingTitle = "Hatching..."'
     - '// @input string hatchingHint = "Watch closely!"'
     - '// @input string hatchedTextTemplate = "Your {element} dove has hatched!" {"hint":"{element} is replaced with grass / fire / water"}'
@@ -122,8 +131,8 @@
     - '// @input string walkHint = "Walk up to the crack."'
     - '// @input string skyTitle = "Something is coming"'
     - '// @input string skyHint = "Look up!"'
-    - '// @input string eggTitle = "An egg!"'
-    - '// @input string eggHint = "Point at it and pinch to crack it open."'
+    - '// @input string eggTitle = "An egg on a cloud"'
+    - '// @input string eggHint = "Grab it and put it down somewhere safe."'
     - '// @input string feedTitle = "Take a walk"'
     - '// @input string feedHint = "It eats the treats in your steps. {left} steps to grow." {"hint":"{left} is replaced with the steps still needed to grow"}'
     - '// @input string seedsHint = "Pinch the glowing seeds to pick them up."'
@@ -132,6 +141,6 @@
     - '// @input string holdSeedsTitle = "Hold out your hand"'
     - '// @input string holdSeedsHint = "Your dove is coming to eat."'
     - '// @input string fedTitle = "It loves you!"'
-    - '// @input string fedHint = "Take a walk, it follows your steps."'
+    - '// @input string fedHint = "Follow it!"'
     - '// @input string grewTitle = "Your dove grew!"'
     - "// @input string fullGrownHint = \"It's fully grown.\""

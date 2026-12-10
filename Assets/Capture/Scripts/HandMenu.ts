@@ -16,10 +16,12 @@ import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Intera
 import { GameBus } from "../../Core/Scripts/GameBus"
 import { Head } from "../../Core/Scripts/Head"
 import { Sounds } from "../../Core/Scripts/Sounds"
+import { Restarter } from "../../Core/Scripts/Restarter"
 
 const POKE_ONLY = 4 // InteractionKit TargetingMode.Poke
 const SHOW_SPEED = 10
 const PRESS_COOLDOWN_SEC = 4
+const RESTART_CONFIRM_SEC = 3 // Restart needs a second poke within this time
 
 @component
 export class HandMenu extends BaseScriptComponent {
@@ -46,6 +48,9 @@ export class HandMenu extends BaseScriptComponent {
 
   private root: SceneObject | null = null
   private button: SceneObject | null = null
+  private restartButton: SceneObject | null = null
+  private restartLabel: Text | null = null
+  private restartArmedAt = -100
   private shown = 0
   private pressedAt = -100
   private isEditor = false
@@ -64,8 +69,23 @@ export class HandMenu extends BaseScriptComponent {
     }
     const root = global.scene.createSceneObject("HandMenu")
     root.setParent(this.getSceneObject())
-    const btn = root.copyWholeHierarchy(this.buttonTemplate)
-    btn.name = "HandMenuPhoto"
+    this.root = root
+    const size = this.buttonSizeCm || 5
+    this.button = this.makeButton(root, "HandMenuPhoto", this.label, vec3.zero(), () => this.press()).btn
+    // Restart, below Photo and a little smaller; two pokes so it can't happen by accident.
+    const r = this.makeButton(root, "HandMenuRestart", "Restart", new vec3(0, -size * 2.6, 0), () => this.pressRestart())
+    this.restartButton = r.btn
+    this.restartLabel = r.label
+    root.enabled = false
+    print("HandMenu: ready, left palm toward you shows the Photo and Restart buttons (poke only)")
+  }
+
+  private makeButton(root: SceneObject, name: string, label: string, at: vec3, onPress: () => void): { btn: SceneObject; label: Text | null } {
+    const holder = global.scene.createSceneObject(name + "Slot")
+    holder.setParent(root)
+    holder.getTransform().setLocalPosition(at)
+    const btn = holder.copyWholeHierarchy(this.buttonTemplate)
+    btn.name = name
     btn.enabled = true
     this.strip(btn)
     btn.getTransform().setLocalPosition(vec3.zero())
@@ -84,21 +104,33 @@ export class HandMenu extends BaseScriptComponent {
     const inter = btn.createComponent(Interactable.getTypeName()) as Interactable
     inter.targetingMode = POKE_ONLY
     inter.colliders = [collider]
-    inter.onTriggerStart.add(() => this.press())
+    inter.onTriggerStart.add(() => onPress())
 
+    let txt: Text | null = null
     if (this.labelTemplate) {
-      const t = root.copySceneObject(this.labelTemplate.getSceneObject())
-      t.name = "HandMenuLabel"
+      const t = holder.copySceneObject(this.labelTemplate.getSceneObject())
+      t.name = name + "Label"
       t.getTransform().setLocalPosition(new vec3(0, -(this.buttonSizeCm || 5) * 0.9, 0))
       t.getTransform().setLocalRotation(quat.quatIdentity())
-      const txt = t.getComponent("Component.Text") as Text
-      if (txt) txt.text = this.label
+      txt = t.getComponent("Component.Text") as Text
+      if (txt) txt.text = label
       t.enabled = true
     }
-    root.enabled = false
-    this.root = root
-    this.button = btn
-    print("HandMenu: ready, left palm toward you shows the Photo button (poke only)")
+    return { btn, label: txt }
+  }
+
+  private pressRestart() {
+    if (this.shown < 0.5) return
+    const now = getTime()
+    if (now - this.restartArmedAt > RESTART_CONFIRM_SEC) {
+      this.restartArmedAt = now
+      if (this.restartLabel) this.restartLabel.text = "Poke again"
+      print("HandMenu: Restart armed, poke again to start over")
+      return
+    }
+    this.restartArmedAt = -100
+    print("HandMenu: Restart")
+    Restarter.restart()
   }
 
   private press() {
@@ -154,6 +186,8 @@ export class HandMenu extends BaseScriptComponent {
     const look = Head.position().sub(t.getWorldPosition())
     if (look.length > 0.01) t.setWorldRotation(quat.lookAt(look.normalize(), vec3.up()))
     this.button.getTransform().setLocalScale(this.baseScale.uniformScale(Math.max(0.01, this.shown)))
+    if (this.restartButton) this.restartButton.getTransform().setLocalScale(this.baseScale.uniformScale(Math.max(0.01, this.shown * 0.8)))
+    if (this.restartLabel && getTime() - this.restartArmedAt > RESTART_CONFIRM_SEC && this.restartLabel.text !== "Restart") this.restartLabel.text = "Restart"
   }
 
   /** The copy must not keep the template's own colliders and interactions. */

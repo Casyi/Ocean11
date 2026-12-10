@@ -650,7 +650,26 @@ export class CaptureFlow extends BaseScriptComponent {
     this.addMove(this.dove, start, ctrl, target.add(new vec3(0, 6, 0)), 2.6, 0.6, 1, true, () => {
       this.carrier = this.dove
       this.sfx("dove_steal", this.dove)
-      this.flyOff()
+      if (this.courier && this.courier.photoBirdsOnly) this.eatPhoto()
+      else this.flyOff()
+    })
+  }
+
+  /** The sky bird eats the photo: the card shrinks into it, and it becomes a bird made of the photo. */
+  private eatPhoto(): void {
+    this.phase = Phase.FlyOff
+    const at = this.dove.getTransform().getWorldPosition()
+    const cardAt = this.card.getTransform().getWorldPosition()
+    this.addMove(this.card, cardAt, vec3.lerp(cardAt, at, 0.5), at, 0.6, 1, 0.05, false, () => {
+      this.dove.enabled = false
+      this.card.enabled = false
+      this.carrier = null
+      if (this.trail) this.trail.stopTrail()
+      GameBus.onCourierDeparted.invoke({ photoId: this.photoId })
+      this.courier.addPhoto(this.photoId, this.photoTex ? this.photoTex : this.demoPhoto, this.photoFov, at)
+      this.phase = Phase.Idle
+      this.placeButton()
+      print("[CaptureFlow] the dove ate photo " + this.photoId)
     })
   }
 

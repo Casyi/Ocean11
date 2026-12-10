@@ -14,7 +14,8 @@ import { GameBus } from "../../Core/Scripts/GameBus"
 import { Sounds } from "../../Core/Scripts/Sounds"
 import { DovePetSkyHole } from "./DovePetSkyHole"
 import { DovePetTreatTrail, TreatProgress } from "./DovePetTreatTrail"
-import { DovePetHandSeeds } from "./DovePetHandSeeds"
+import { DovePetHandSeeds, makePuffCloud } from "./DovePetHandSeeds"
+import { Floor } from "../../Core/Scripts/Floor"
 import { DovePetPhase, DovePetState } from "./DovePetState"
 import { EggElement, EGG_ELEMENTS, ELEMENT_DISPLAY_NAMES, PlacementResult } from "./DovePetSceneContracts"
 import { Head } from "../../Core/Scripts/Head"
@@ -27,6 +28,9 @@ const EGG_DRIFT_CM = 12 // it sticks to its spot in front: follows once it is th
 const EGG_SEEN_SEC = 0.8 // looked at this long: the egg stays put, so the wearer can walk up to it
 const EGG_SEEN_DEG = 15
 const EGG_LOST_SEC = 6 // stayed put but out of view this long: it comes back in front again
+const SETTLE_SEC = 1.4 // let go: the egg on its cloud sinks gently to the floor, then hatches
+const CLOUD_UNDER_EGG_CM = 6 // the cloud's thickness under the egg
+const FEED_DELAY_SEC = 1 // the food is in the hand: the dove comes a second later
 
 @component
 export class DovePetMain extends BaseScriptComponent {
@@ -59,6 +63,19 @@ export class DovePetMain extends BaseScriptComponent {
   @hint("Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime.")
   cameraObject: SceneObject
 
+  @input
+  @allowUndefined
+  @hint("Material of the cloud the egg rises on (e.g. MagritteCloud); empty: the seeds' base material")
+  eggCloudMaterial: Material
+
+  @input
+  @hint("Size of the egg's cloud (1 = about 20 cm wide)")
+  eggCloudScale: number = 1.5
+
+  @input
+  @hint("On: once fed, the dove leads the wearer to the next place (GameBus.doveLead). Off: it follows the wearer's steps.")
+  doveLeads: boolean = true
+
   @input hatchingTitle: string = "Hatching..."
   @input hatchingHint: string = "Watch closely!"
   @input
@@ -74,8 +91,8 @@ export class DovePetMain extends BaseScriptComponent {
   @input walkHint: string = "Walk up to the crack."
   @input skyTitle: string = "Something is coming"
   @input skyHint: string = "Look up!"
-  @input eggTitle: string = "An egg!"
-  @input eggHint: string = "Point at it and pinch to crack it open."
+  @input eggTitle: string = "An egg on a cloud"
+  @input eggHint: string = "Grab it and put it down somewhere safe."
   @input feedTitle: string = "Take a walk"
   @input
   @hint("{left} is replaced with the steps still needed to grow")
@@ -86,7 +103,7 @@ export class DovePetMain extends BaseScriptComponent {
   @input holdSeedsTitle: string = "Hold out your hand"
   @input holdSeedsHint: string = "Your dove is coming to eat."
   @input fedTitle: string = "It loves you!"
-  @input fedHint: string = "Take a walk, it follows your steps."
+  @input fedHint: string = "Follow it!"
   @input grewTitle: string = "Your dove grew!"
   @input fullGrownHint: string = "It's fully grown."
 
@@ -104,6 +121,9 @@ export class DovePetMain extends BaseScriptComponent {
   private eggSeenFor = 0
   private eggLostFor = 0
   private eggGliding = false // it is on its way back in front of the wearer
+  private eggCloud: SceneObject | null = null
+  private settle: { element: EggElement; from: vec3; to: vec3; start: number } | null = null
+  private feedAt = -1
   // Treat trail progress, for the prompt.
   private feedProgress: TreatProgress | null = null
   private grewUntil = 0
@@ -128,7 +148,11 @@ export class DovePetMain extends BaseScriptComponent {
       this.setColliderDebugAll(this.getSceneObject(), true)
     }
     this.createEvent("OnStartEvent").bind(() => this.onStart())
-    this.createEvent("UpdateEvent").bind(() => this.keepEggInView())
+    this.createEvent("UpdateEvent").bind(() => {
+      this.keepEggInView()
+      this.updateSettle()
+      this.updateFeedDelay()
+    })
   }
 
   private onStart(): void {
@@ -149,6 +173,15 @@ export class DovePetMain extends BaseScriptComponent {
     this.skyHole.onEggDelivered.add(() => this.handleEggDelivered())
     const onSpot = (a: { position: vec3; rotation: quat }) => this.placeEggsAt(a.position, a.rotation)
     GameBus.hatchSpotChosen.add(onSpot)
+    const onLead = (a: { target: vec3 | null }) => {
+      if (a.target) {
+        this.hatch.startLead(a.target)
+        print("[DovePetMain] the dove leads to " + a.target.toString())
+      } else this.hatch.stopLead()
+    }
+    GameBus.doveLead.add(onLead)
+    this.hatch.onLeadWaiting.add((w) => GameBus.doveWaiting.invoke(w))
+    this.createEvent("OnDestroyEvent").bind(() => GameBus.doveLead.remove(onLead))
     this.createEvent("OnDestroyEvent").bind(() => GameBus.hatchSpotChosen.remove(onSpot))
     this.hatch.onEggLanded.add(() => this.sfx("egg_place"))
     this.hatch.onCrack.add(() => this.sfx("egg_crack"))
@@ -226,18 +259,63 @@ export class DovePetMain extends BaseScriptComponent {
     // The chosen egg drops onto the table spot and hatches there. After the walk-up intro it
     // hatches where it landed, on the hole's edge (the spot itself is open sky).
     if (this.useIntro() && element === this.introElement) {
-      // The egg hatches where it floats, in front of the wearer; the chick jumps down to the floor
-      // a little further ahead, so it lands in front of them.
+      // Let go: the egg on its cloud sinks gently to the floor under where it was let go, and
+      // hatches there (updateSettle -> hatchSettled).
       this.eggFloating = false
-      const eggAt = this.picker.getEggObject(element).getTransform().getWorldPosition()
-      const v = this.viewerPosition()
-      let away = new vec3(eggAt.x - v.x, 0, eggAt.z - v.z)
-      away = away.length > 0.01 ? away.normalize() : new vec3(0, 0, -1)
-      const land = new vec3(eggAt.x + away.x * CHICK_LAND_AHEAD_CM, surface.position.y, eggAt.z + away.z * CHICK_LAND_AHEAD_CM)
-      this.hatch.playHatch(this.picker.getEggObject(element), element, eggAt, v, land)
+      const from = this.picker.getEggObject(element).getTransform().getWorldPosition()
+      let floorY = surface.position.y
+      try {
+        const f = Floor.below(from)
+        if (f) floorY = f.y
+      } catch (e) {}
+      let to = new vec3(from.x, Math.min(from.y, floorY + CLOUD_UNDER_EGG_CM), from.z)
+      // Not into the hole: let go over it, the egg settles on the rim nearest the wearer.
+      const hole = surface.position
+      const r = (this.skyHole.holeRadiusCm || 40) + 18
+      const off = new vec3(to.x - hole.x, 0, to.z - hole.z)
+      if (off.length < r) {
+        const v = this.viewerPosition()
+        let dir = off.length > 3 ? off.normalize() : new vec3(v.x - hole.x, 0, v.z - hole.z)
+        dir = dir.length > 0.01 ? dir.normalize() : new vec3(0, 0, 1)
+        to = new vec3(hole.x + dir.x * r, to.y, hole.z + dir.z * r)
+      }
+      this.settle = { element, from, to, start: getTime() }
+      Prompts.show(this.hatchingTitle, this.hatchingHint)
       return
     }
     this.hatch.playHatch(this.picker.getEggObject(element), element, surface.position, this.viewerPosition())
+  }
+
+  /** The egg sinks to its spot on the floor; then it hatches there. */
+  private updateSettle(): void {
+    const s = this.settle
+    if (s === null) return
+    const egg = this.picker.getEggObject(s.element)
+    // Only while the wearer looks at it: otherwise it waits in the air.
+    if (!Head.sees(egg.getTransform().getWorldPosition(), 35)) {
+      s.start += getDeltaTime()
+      return
+    }
+    const u = Math.min(1, (getTime() - s.start) / SETTLE_SEC)
+    const e = u * u * (3 - 2 * u)
+    egg.getTransform().setWorldPosition(vec3.lerp(s.from, s.to, e))
+    if (u < 1) return
+    this.settle = null
+    print("[DovePetMain] egg set down at " + s.to.toString() + ": hatching")
+    this.hatchSettled(s.element, s.to)
+  }
+
+  private hatchSettled(element: EggElement, eggAt: vec3): void {
+    const surface = this.state.surface
+    if (surface === null) return
+    {
+      const v = this.viewerPosition()
+      let away = new vec3(eggAt.x - v.x, 0, eggAt.z - v.z)
+      away = away.length > 0.01 ? away.normalize() : new vec3(0, 0, -1)
+      // The chick hops off the cloud onto the floor, a little toward the wearer.
+      const land = new vec3(eggAt.x - away.x * 22, eggAt.y - CLOUD_UNDER_EGG_CM, eggAt.z - away.z * 22)
+      this.hatch.playHatch(this.picker.getEggObject(element), element, eggAt, v, land)
+    }
   }
 
   private handleHatched(): void {
@@ -268,6 +346,14 @@ export class DovePetMain extends BaseScriptComponent {
     this.seedStage = 2
     this.sfx("egg_select")
     Prompts.show(this.holdSeedsTitle, this.holdSeedsHint)
+    // A second later the dove flies up to the hand to eat.
+    this.feedAt = getTime() + FEED_DELAY_SEC
+  }
+
+  private updateFeedDelay(): void {
+    if (this.feedAt < 0 || getTime() < this.feedAt) return
+    this.feedAt = -1
+    if (this.seedStage !== 2) return
     this.hatch.startHandFeed(() => this.handSeeds.getSeedPosition())
   }
 
@@ -282,6 +368,11 @@ export class DovePetMain extends BaseScriptComponent {
 
   /** From now on every step leaves a treat and the dove follows the wearer's path. */
   private startFollowing(): void {
+    if (this.doveLeads) {
+      // The dove leads now (C's PlaceCourier picks the place and sends GameBus.doveLead).
+      GameBus.chickFollowing.invoke()
+      return
+    }
     if (isNull(this.treatTrail)) return
     const cam = isNull(this.cameraObject) ? null : this.cameraObject.getTransform()
     this.treatTrail.start(this.hatch, this.doveFloorY, cam)
@@ -371,7 +462,19 @@ export class DovePetMain extends BaseScriptComponent {
     // The egg is brought to a spot floating in front of the wearer at chest height (storyboard
     // step 4), not onto the floor by the hole, so it is always in view and in reach.
     this.introEggRest = this.picker.placeSingleOnSurface(this.introElement, this.floatSpot(), this.viewerPosition())
+    this.putEggOnCloud(this.picker.getEggObject(this.introElement))
     this.skyHole.deliver(this.picker.getEggObject(this.introElement), this.introEggRest)
+  }
+
+  /** A fluffy cloud under the egg: it rises on it, and is carried and set down with it. */
+  private putEggOnCloud(egg: SceneObject): void {
+    const mat = this.eggCloudMaterial ? this.eggCloudMaterial : !isNull(this.handSeeds) ? this.handSeeds.baseMaterial : null
+    if (!mat) return
+    if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.destroy()
+    const c = makePuffCloud(egg, mat, "EggCloud")
+    c.getTransform().setLocalPosition(new vec3(0, -CLOUD_UNDER_EGG_CM, 0))
+    c.getTransform().setLocalScale(vec3.one().uniformScale(this.eggCloudScale || 1.5))
+    this.eggCloud = c
   }
 
   private handleEggDelivered(): void {

@@ -84,6 +84,11 @@ export interface DoveProvider {
   release(dove: SceneObject): void
 }
 
+/** C asks the pet dove to lead the wearer to a floor spot (null: stop leading and land). */
+export interface DoveLeadArgs {
+  target: vec3 | null
+}
+
 export interface FloorOpenedArgs {
   /** Centre of the hole, on the floor (world, cm). */
   position: vec3
@@ -112,6 +117,10 @@ class GameBusImpl {
   readonly chickFollowing = new BusEvent<void>()
   /** C: the wearer reached the place the carrier dove showed and took a picture there (Act 5): the chick grows. */
   readonly placeVisited = new BusEvent<void>()
+  /** C -> A: lead the wearer to target (null: land). */
+  readonly doveLead = new BusEvent<DoveLeadArgs>()
+  /** A -> C: while leading, true when the dove stops to wait for the wearer. */
+  readonly doveWaiting = new BusEvent<boolean>()
   /** C: the wearer took the picture from the sky dove's beak (storyboard 14): open this place (D). */
   readonly placeRequested = new BusEvent<PlaceRequestedArgs>()
 

@@ -49,6 +49,9 @@
   ScriptInputsDefault:
     debugColliders: true
     cameraObject: true
+    eggCloudMaterial: true
+    eggCloudScale: true
+    doveLeads: true
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
@@ -76,6 +79,9 @@
       handSeeds: !<MappingBased.AssignableType_4> 512c1257-5bc2-4bf9-9f7b-0fa53626e2a9
       treatTrail: !<MappingBased.AssignableType_5> 96b0428f-4b98-42a2-8832-499523ef0ba8
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      eggCloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      eggCloudScale: 1.500000
+      doveLeads: true
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
@@ -534,6 +540,8 @@
   ScriptInputsDefault:
     adultLengthCm: true
     spotlightHeightCm: true
+    withBird: true
+    eggRiseSeconds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -543,6 +551,8 @@
       adultLengthCm: !<float> 34.000000
       holeRadiusCm: !<float> 35.000000
       spotlightHeightCm: !<float> 230.000000
+      withBird: false
+      eggRiseSeconds: 4.500000
   ScriptTypes:
     "":
       {}
