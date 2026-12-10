@@ -17,6 +17,7 @@ import { DovePetSurfacePlacer } from "./DovePetSurfacePlacer"
 import { DovePetHatchController } from "./DovePetHatchController"
 import { DovePetAudioController } from "./DovePetAudioController"
 import { DovePetSkyHole } from "./DovePetSkyHole"
+import { DovePetTreatTrail, TreatProgress } from "./DovePetTreatTrail"
 import { DovePetPhase, DovePetState } from "./DovePetState"
 import { EggElement, EGG_ELEMENTS, ELEMENT_DISPLAY_NAMES, PlacementResult } from "./DovePetSceneContracts"
 
@@ -45,6 +46,11 @@ export class DovePetMain extends BaseScriptComponent {
   @allowUndefined
   @hint("Walk-up intro: crack, sky hole and the adult dove bringing one egg. Leave empty for the three-egg row.")
   skyHole: DovePetSkyHole
+
+  @input
+  @allowUndefined
+  @hint("After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.")
+  treatTrail: DovePetTreatTrail
 
   @input
   @allowUndefined
@@ -86,6 +92,12 @@ export class DovePetMain extends BaseScriptComponent {
   @input skyHint: string = "Look up!"
   @input eggTitle: string = "An egg!"
   @input eggHint: string = "Pinch the egg."
+  @input feedTitle: string = "Take a walk"
+  @input
+  @hint("{left} is replaced with the steps still needed to grow")
+  feedHint: string = "It eats the treats in your steps. {left} steps to grow."
+  @input grewTitle: string = "Your dove grew!"
+  @input fullGrownHint: string = "It's fully grown."
 
   private state = new DovePetState()
   private started = false
@@ -96,6 +108,10 @@ export class DovePetMain extends BaseScriptComponent {
   // The walk-up intro's single egg.
   private introElement: EggElement | null = null
   private introEggRest: vec3 = vec3.zero()
+  // Treat trail progress, for the prompt.
+  private feedProgress: TreatProgress | null = null
+  private grewUntil = 0
+  private doveOnHand = false
 
   onAwake(): void {
     // Own-component work only: siblings have not awoken yet.
@@ -146,6 +162,10 @@ export class DovePetMain extends BaseScriptComponent {
     this.hatch.onPerchChanged.add((onHand) => this.handlePerchChanged(onHand))
     this.hatch.onAskPalmUp.add(() => this.handleAskPalmUp())
     this.hatch.onHatched.add(() => this.handleHatched())
+    if (!isNull(this.treatTrail)) {
+      this.treatTrail.onProgress.add((p) => this.handleFeedProgress(p))
+      this.treatTrail.onGrew.add(() => this.handleGrew())
+    }
     this.ui.onRestart.add(() => this.handleRestart())
 
     this.started = true
@@ -232,13 +252,44 @@ export class DovePetMain extends BaseScriptComponent {
     if (!this.started) return
     this.audio.playChirp()
     this.state.completeHatch()
+    this.feedProgress = null
+    this.doveOnHand = false
+    if (!isNull(this.treatTrail)) {
+      const cam = isNull(this.cameraObject) ? null : this.cameraObject.getTransform()
+      this.treatTrail.start(this.hatch, this.hatch.getDovePosition().y, cam)
+    }
+  }
+
+  private handleFeedProgress(p: TreatProgress): void {
+    this.feedProgress = p
+    if (p.steps > 0) this.showFeedPrompt()
+  }
+
+  private handleGrew(): void {
+    this.grewUntil = getTime() + 3
+    this.audio.playChirp()
+    this.showFeedPrompt()
+  }
+
+  /** "Take a walk / N steps to grow", or "Your dove grew!" for a moment after each stage. */
+  private showFeedPrompt(): void {
+    const p = this.feedProgress
+    if (!this.started || this.state.phase !== DovePetPhase.Hatched || this.doveOnHand || p === null) return
+    const left = Math.max(0, p.stepsPerStage * (p.stage + 1) - p.steps)
+    const full = p.stage >= p.maxStages
+    const title = full || getTime() < this.grewUntil ? this.grewTitle : this.feedTitle
+    const hint = full ? this.fullGrownHint : this.feedHint.replace("{left}", "" + left)
+    this.ui.setPrompt(title, hint, "none")
   }
 
   /** The dove hopped onto the user's palm (true) or back down (false). */
   private handlePerchChanged(onHand: boolean): void {
     if (!this.started || this.state.phase !== DovePetPhase.Hatched) return
+    this.doveOnHand = onHand
     if (onHand) {
       this.ui.setPrompt(this.onHandTitle, this.onHandHint, "none")
+    } else if (this.feedProgress !== null && this.feedProgress.steps > 0) {
+      this.showFeedPrompt()
     } else {
       this.ui.setPrompt(this.hatchedTitle(), this.hatchedHint, "none")
     }
@@ -330,6 +381,8 @@ export class DovePetMain extends BaseScriptComponent {
   private handleRestart(): void {
     if (!this.started) return
     this.placer.stopPlacement()
+    if (!isNull(this.treatTrail)) this.treatTrail.stop()
+    this.feedProgress = null
     this.hatch.resetAll()
     this.picker.resetEggs()
     // Back to egg selection on the same table spot (the Pick phase stands the row there again).

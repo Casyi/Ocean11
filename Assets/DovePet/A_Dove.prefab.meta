@@ -112,6 +112,7 @@
   ScriptInputsDefault:
     debugColliders: true
     skyHole: true
+    treatTrail: true
     cameraObject: true
     repositionEggsOnRestart: true
     eggRowBehindSpotCm: true
@@ -133,6 +134,10 @@
     skyHint: true
     eggTitle: true
     eggHint: true
+    feedTitle: true
+    feedHint: true
+    grewTitle: true
+    fullGrownHint: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -144,6 +149,7 @@
       audio: !<MappingBased.AssignableType_4> 3c5e7b0c-a4d8-427c-4764-d8e79035d2fb
       ui: !<MappingBased.AssignableType_5> 7c6671d3-9ecd-4013-73c2-b409de7b3784
       skyHole: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      treatTrail: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 14.000000
@@ -165,6 +171,10 @@
       skyHint: Something is coming.
       eggTitle: An egg!
       eggHint: Pinch the egg.
+      feedTitle: Take a walk
+      feedHint: "It eats the treats in your steps. {left} steps to grow."
+      grewTitle: Your dove grew!
+      fullGrownHint: "It's fully grown."
   ScriptTypes:
     "":
       {}
