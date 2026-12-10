@@ -136,6 +136,12 @@ export class DovePetTreatTrail extends BaseScriptComponent {
       this.trailFound = true // footprints are coming: stop counting from the head
       if (this.active) this.addStep(a.position)
     })
+    // Act 5: a visit to the dove's place earns a stage too (shown when the wearer looks at the chick).
+    GameBus.placeVisited.add(() => {
+      if (!this.active) return
+      this.earned = Math.min(this.maxStages, Math.max(this.earned, this.stage) + 1)
+      this.emitProgress()
+    })
   }
 
   /** Fallback step counter: a step every strideCm of head travel along the floor. */

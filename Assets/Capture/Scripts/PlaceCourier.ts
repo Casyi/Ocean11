@@ -18,18 +18,25 @@ import { Head } from "../../Core/Scripts/Head"
 import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
 import { Prompts } from "../../Core/Scripts/Prompts"
 import { Sounds } from "../../Core/Scripts/Sounds"
+import { Floor } from "../../Core/Scripts/Floor"
 
 const ARRIVE_SEC = 4.5
 const LEAVE_SEC = 3.5
 const GROW_SEC = 0.8
 const FOLD_SEC = 0.8
+// Act 5: the place is a spot of light on the floor this far ahead; reach it and take a picture.
+const PLACE_AHEAD_CM = 300
+const PLACE_REACHED_CM = 70
+const BEAM_HEIGHT_CM = 140
 
 enum Stage {
   Waiting,
   Arriving,
   Hovering,
   Viewing,
-  Kept
+  Kept,
+  Walking, // to the spot of light
+  Arrived // waiting for a picture there
 }
 
 @component
@@ -70,6 +77,11 @@ export class PlaceCourier extends BaseScriptComponent {
   doveLengthCm: number = 40
 
   @input
+  @hint("Plain white material for the spot of light (cloned, made to glow)")
+  @allowUndefined
+  markerMaterial: Material
+
+  @input
   debug: boolean = true
 
   private stage = Stage.Waiting
@@ -86,6 +98,9 @@ export class PlaceCourier extends BaseScriptComponent {
   private leaving = false
   private viewFor = 0
   private audio: AudioComponent | null = null
+  private marker: SceneObject | null = null
+  private placeSpot = vec3.zero()
+  private visits = 0
 
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -107,6 +122,7 @@ export class PlaceCourier extends BaseScriptComponent {
       if (this.armedAt < 0) this.armedAt = getTime()
     }
     GameBus.chickFollowing.add(onFollow)
+    GameBus.onPhotoTaken.add(() => this.photoAtPlace())
     this.createEvent("OnDestroyEvent").bind(() => GameBus.chickFollowing.remove(onFollow))
     this.log("ready, the dove comes " + this.delaySeconds + " s after the chick starts following")
   }
@@ -122,6 +138,9 @@ export class PlaceCourier extends BaseScriptComponent {
     else if (this.stage === Stage.Hovering) this.updateHovering(head, now)
     else if (this.stage === Stage.Viewing) this.updateViewing(head, now)
     else this.updateKept(head, now)
+    if (this.stage === Stage.Kept && now - this.stageStart > FOLD_SEC + 1.5) this.showPlace(head, now)
+    else if (this.stage === Stage.Walking) this.updateWalking(head, now)
+    if (this.marker && this.marker.enabled) this.pulseMarker(now)
     if (this.leaving) this.updateLeaving(now)
   }
 
@@ -207,7 +226,7 @@ export class PlaceCourier extends BaseScriptComponent {
   // ---- 17: it folds into a small card that stays by the wearer ----
 
   private updateKept(head: Transform, now: number) {
-    const t = Math.min(1, (now - this.stageStart) / FOLD_SEC)
+    const t = this.stage === Stage.Kept ? Math.min(1, (now - this.stageStart) / FOLD_SEC) : 1
     const ct = this.card.getTransform()
     const spot = this.inFront(head, 50, -22, 20)
     ct.setWorldPosition(vec3.lerp(ct.getWorldPosition(), spot, Math.min(1, getDeltaTime() * 3)))
@@ -216,6 +235,99 @@ export class PlaceCourier extends BaseScriptComponent {
   }
 
   private leaveStart = 0
+
+  // ---- Act 5: go to the place, take a picture there, the chick grows ----
+
+  private showPlace(head: Transform, now: number) {
+    const eye = head.getWorldPosition()
+    const f = this.flatForward(head)
+    this.placeSpot = Floor.below(eye.add(f.uniformScale(PLACE_AHEAD_CM)))
+    this.buildMarker()
+    if (this.marker) {
+      this.marker.getTransform().setWorldPosition(this.placeSpot)
+      this.marker.enabled = true
+    }
+    Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+    Sounds.play("egg_place", this.placeSpot)
+    this.setStage(Stage.Walking, now)
+    this.log("place marked at " + this.placeSpot.toString())
+  }
+
+  private updateWalking(head: Transform, now: number) {
+    const eye = head.getWorldPosition()
+    const dx = eye.x - this.placeSpot.x
+    const dz = eye.z - this.placeSpot.z
+    if (Math.sqrt(dx * dx + dz * dz) > PLACE_REACHED_CM) return
+    Prompts.show("You're here!", "Take a picture for your chick.")
+    Sounds.play("egg_select", this.placeSpot)
+    this.setStage(Stage.Arrived, now)
+    this.log("place reached")
+  }
+
+  private photoAtPlace() {
+    if (this.stage !== Stage.Arrived) return
+    this.visits++
+    if (this.marker) this.marker.enabled = false
+    if (this.card) this.card.enabled = false
+    Prompts.flash("Your chick loves this place", "Look at it, it is growing!", 5)
+    Sounds.play("chick_chirp", this.placeSpot)
+    GameBus.placeVisited.invoke()
+    // The next carrier dove comes after a while, with the next message.
+    this.stage = Stage.Waiting
+    this.armedAt = getTime()
+    this.log("picture at the place (visit " + this.visits + "), the next dove comes in " + this.delaySeconds + " s")
+  }
+
+  private pulseMarker(now: number) {
+    const s = 1 + 0.12 * Math.sin(now * 3)
+    this.marker!.getTransform().setLocalScale(new vec3(s, 1, s))
+    this.marker!.getTransform().setLocalRotation(quat.angleAxis(now * 0.5, vec3.up()))
+  }
+
+  private buildMarker() {
+    if (this.marker || !this.markerMaterial) return
+    const mat = this.markerMaterial.clone()
+    mat.mainPass.baseColor = new vec4(1.0, 0.75, 0.25, 1)
+    try {
+      mat.mainPass.blendMode = BlendMode.Add
+      mat.mainPass.depthWrite = false
+    } catch (e) {}
+    // A ring on the floor and a soft open beam of light standing up out of it.
+    const mb = new MeshBuilder([
+      { name: "position", components: 3 },
+      { name: "normal", components: 3, normalized: true },
+      { name: "texture0", components: 2 }
+    ])
+    mb.topology = MeshTopology.Triangles
+    mb.indexType = MeshIndexType.UInt16
+    const N = 40
+    const v: number[] = []
+    const ix: number[] = []
+    const ring = (r0: number, r1: number, y0: number, y1: number) => {
+      const b = v.length / 8
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * Math.PI * 2
+        const c = Math.cos(a), s = Math.sin(a)
+        v.push(c * r0, y0, s * r0, c, 0, s, i / N, 0)
+        v.push(c * r1, y1, s * r1, c, 0, s, i / N, 1)
+      }
+      for (let i = 0; i < N; i++) {
+        const k = b + i * 2
+        ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k, k + 2, k + 1, k + 1, k + 2, k + 3)
+      }
+    }
+    ring(30, 36, 0.5, 0.5) // the ring on the floor
+    ring(26, 22, 0.5, BEAM_HEIGHT_CM) // the beam
+    mb.appendVerticesInterleaved(v)
+    mb.appendIndices(ix)
+    mb.updateMesh()
+    this.marker = global.scene.createSceneObject("PlaceMarker")
+    this.marker.setParent(this.getSceneObject())
+    const rmv = this.marker.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    rmv.mesh = mb.getMesh()
+    rmv.mainMaterial = mat
+    this.marker.enabled = false
+  }
 
   private updateLeaving(now: number) {
     const t = Math.min(1, (now - this.leaveStart) / LEAVE_SEC)

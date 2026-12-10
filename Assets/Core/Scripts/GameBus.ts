@@ -104,6 +104,8 @@ class GameBusImpl {
   readonly stepTaken = new BusEvent<StepArgs>()
   /** A: the chick trusts the wearer and follows them now (storyboard step 10). */
   readonly chickFollowing = new BusEvent<void>()
+  /** C: the wearer reached the place the carrier dove showed and took a picture there (Act 5): the chick grows. */
+  readonly placeVisited = new BusEvent<void>()
 
   // ---- Sent by area C ----
   readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()
