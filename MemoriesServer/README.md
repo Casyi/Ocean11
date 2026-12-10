@@ -86,9 +86,12 @@ The Lens only talks to **https**: Lens Studio refuses `http://` addresses ("URL 
 
 **On the machine that sends the Lens to SPECS**, with the server and tunnel running on Justin's laptop:
 
-1. Create `Assets/Local/memory-server.json`: `{"url": "https://<the tunnel address>", "key": "<the key from MemoriesServer/local/server-key.txt on Justin's laptop>"}`. Git ignores `Assets/Local/`. Pass the key in person or another private way, never in a chat or a commit.
-2. Send to SPECS, pick **D Memories**, and pinch **Make a memory**. The first time, SPECS asks to allow the camera with internet; allow it.
-3. When the tunnel restarts its address changes: update the file and send again.
+1. Get `memory-server.json` from Justin, once. It holds `{"url": "<tunnel address>", "key": "<access key>"}`; Justin's copy is in `MemoriesServer/local/for-teammate/`. It does **not** come with `git pull`: git ignores it on purpose, because the key must never be in the repository or anywhere online. So it travels offline: a USB stick, a direct laptop-to-laptop transfer, or typing it in from his screen. Never by chat app or email.
+2. Put it in the project as `Assets/Local/memory-server.json` (create the `Local` folder). Git ignores that folder, so it never gets committed.
+3. Send to SPECS, pick **D Memories**, and pinch **Make a memory**. The first time, SPECS asks to allow the camera with internet; allow it.
+4. If the tunnel restarts, only the address changes; the key stays the same. The address is not a secret (it is useless without the key), so Justin can send the new one by any chat. Replace the `url` value in `Assets/Local/memory-server.json` and send to SPECS again. No new handover needed.
+
+The key also ends up inside the Lens on the glasses. That is expected: it stays on the device, not online or in git.
 
 Without the file the log says "MemoryClient: no Assets/Local/memory-server.json" (and Lens Studio logs "Failed to resolve dependency ../../Local/memory-server.json"); the button then reads "Server not set up" and the prepared memory stays.
 
