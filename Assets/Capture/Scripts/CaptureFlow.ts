@@ -156,7 +156,7 @@ export class CaptureFlow extends BaseScriptComponent {
 
   @input
   @hint("The courier is a sky dove: its body shows blue sky with clouds (storyboard step 13)")
-  skyDove: boolean = false
+  skyDove: boolean = true
   @ui.group_end
 
   private phase: Phase = Phase.Idle

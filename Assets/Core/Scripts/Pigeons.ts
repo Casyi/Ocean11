@@ -64,6 +64,14 @@ function findNamed(obj: SceneObject, name: string): SceneObject | null {
  * GreaterEqual) sits just behind the bird facing the camera and only draws where the bird
  * covers it, after the bird. It shipped switched off and aimed at a camera of another scene.
  */
+const SKY_BIRD_ORDER = -1000
+
+function setOrder(obj: SceneObject, order: number): void {
+  const vs = obj.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+  for (let i = 0; i < vs.length; i++) vs[i].setRenderOrder(order)
+  for (let i = 0; i < obj.getChildrenCount(); i++) setOrder(obj.getChild(i), order)
+}
+
 function makeSky(inst: SceneObject): void {
   const img = findNamed(inst, "Image")
   const cam = Head.object()
@@ -82,7 +90,11 @@ function makeSky(inst: SceneObject): void {
   const look = img.getComponent("Component.LookAtComponent") as LookAtComponent
   if (look) look.target = cam
   const image = img.getComponent("Component.Image") as Image
-  if (image) image.setRenderOrder(20) // after the bird, so it can replace the bird's colour
+  // The bird draws first of everything, the sky picture right after it: when the picture's
+  // GreaterEqual depth test runs, only the bird is in the depth buffer, so the sky lands on the
+  // bird alone and never on a panel, card or trail drawn later.
+  setOrder(inst, SKY_BIRD_ORDER)
+  if (image) image.setRenderOrder(SKY_BIRD_ORDER + 1)
   // MaskBehindModel reads its size on first enable, so shrink before switching it on.
   const t = img.getTransform()
   t.setLocalScale(t.getLocalScale().uniformScale(SKY_PICTURE_SCALE))

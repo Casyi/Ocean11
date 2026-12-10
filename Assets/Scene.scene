@@ -1694,6 +1694,7 @@
     catchAt: true
     modelYawOffset: true
     doveLengthCm: true
+    skyDove: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1722,7 +1723,7 @@
       catchAt: front
       modelYawOffset: !<float> 0.000000
       doveLengthCm: !<float> 26.000000
-      skyDove: false
+      skyDove: true
   ScriptTypes:
     "":
       {}
