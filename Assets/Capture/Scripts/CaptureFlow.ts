@@ -15,6 +15,7 @@ import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
 import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
 import { Viewfinder } from "./Viewfinder"
 import { MemoryCourier } from "./MemoryCourier"
+import { Prompts } from "../../Core/Scripts/Prompts"
 import { Head } from "../../Core/Scripts/Head"
 
 enum Phase {
@@ -88,7 +89,7 @@ export class CaptureFlow extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Text that tells the user what to do next")
+  @hint("Label template for the Keep / Cancel / Retry buttons (never shown itself; prompts go to the shared Prompts)")
   hintText: Text
   @ui.group_end
 
@@ -97,9 +98,6 @@ export class CaptureFlow extends BaseScriptComponent {
   @hint("Show guidance texts. Switch off when E's onboarding takes over.")
   showHints: boolean = true
 
-  @input
-  @hint("Hint position: forward / up / right of the head (cm)")
-  hintOffset: vec3 = new vec3(60, 14, 0)
   @ui.group_end
 
   @ui.group_start("Behaviour")
@@ -167,7 +165,6 @@ export class CaptureFlow extends BaseScriptComponent {
   private returnNow = false
   private photoCounter = 0
   private busUnsubs: (() => void)[] = []
-  private hintTimer = 0
   private photoTex: Texture | null = null
   private doveMat: Material | null = null
   private photoFov: number | null = null
@@ -257,13 +254,11 @@ export class CaptureFlow extends BaseScriptComponent {
     this.registerUiForPhotos()
     this.courier.hint = (text: string, seconds: number) => {
       if (this.phase === Phase.Countdown || this.phase === Phase.Review) return
-      this.setHint(text)
-      this.hintTimer = seconds
+      this.setHint(text, seconds)
     }
 
-    if (this.hintText) this.hintText.getSceneObject().enabled = this.showHints
+    if (this.hintText) this.hintText.getSceneObject().enabled = false
     this.placeButton()
-    this.setHint(this.idleHint(false))
     this.ready = true
     print("[CaptureFlow] ready - poke the capture button")
   }
@@ -373,8 +368,7 @@ export class CaptureFlow extends BaseScriptComponent {
       return
     }
     this.phase = Phase.Review
-    this.hintTimer = 0
-    this.setHint("Keep this photo?")
+    this.setHint("Keep this photo?", 60)
     const t = this.reviewRoot.getTransform()
     t.setWorldPosition(this.inFront(this.cardDistance - 3, -14, 0))
     this.reviewRoot.enabled = true
@@ -407,8 +401,7 @@ export class CaptureFlow extends BaseScriptComponent {
   private requestShot(shot: GestureShot | null): void {
     if (this.phase !== Phase.Idle) return
     if (!this.courier.canTakePhoto()) {
-      this.setHint("Your doves are busy.\nWait for a bird to come back")
-      this.hintTimer = 3
+      this.setHint("Your doves are busy.\nWait for a bird to come back", 3)
       return
     }
     const n = this.demoMode ? 0 : Math.round(this.countdownSeconds)
@@ -420,7 +413,6 @@ export class CaptureFlow extends BaseScriptComponent {
     this.phase = Phase.Countdown
     this.countLeft = n
     this.countShown = -1
-    this.hintTimer = 0
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
     this.captureButton.enabled = false
     this.showViewfinder(shot)
@@ -494,8 +486,7 @@ export class CaptureFlow extends BaseScriptComponent {
 
   private onGestureProgress(gesture: string, p: number): void {
     if (this.phase !== Phase.Idle) return
-    if (p > 0) this.setHint("Hold still...")
-    else this.setHint(this.idleHint(false))
+    if (p > 0) this.setHint("Hold still...", 1)
   }
 
   private placeButton(): void {
@@ -614,7 +605,7 @@ export class CaptureFlow extends BaseScriptComponent {
     const add = (o: SceneObject | null) => {
       if (o) snap.addUiRoot(o)
     }
-    add(this.hintText ? this.hintText.getSceneObject() : null)
+    add(Prompts.panelObject())
     add(this.captureButton)
     add(this.reviewRoot)
     add(this.card)
@@ -670,8 +661,7 @@ export class CaptureFlow extends BaseScriptComponent {
       if (this.returnNow || this.demoMode) this.courier.returnAllNow()
       this.phase = Phase.Idle
       this.placeButton()
-      this.setHint("The dove is turning your photo into a memory.\nA bird will bring it back")
-      this.hintTimer = 4
+      this.setHint("The dove is turning your photo into a memory.\nA bird will bring it back", 4)
     })
   }
 
@@ -743,41 +733,17 @@ export class CaptureFlow extends BaseScriptComponent {
       this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.85 * k))
     }
 
-    this.updateHint(dt)
-
     // Wing flap stand-in: a small bob on the flying dove.
     this.flap(this.dove)
   }
 
-  private setHint(text: string): void {
-    this.hintTimer = 0
-    if (!this.hintText) return
-    this.hintText.text = text
-    this.hintText.getSceneObject().enabled = this.showHints
-  }
-
-  private updateHint(dt: number): void {
-    if (!this.hintText || !this.showHints) return
-    if (this.hintTimer > 0) {
-      this.hintTimer -= dt
-      if (this.hintTimer <= 0 && this.phase === Phase.Idle) this.setHint(this.idleHint(true))
-    }
-    // Lazy follow: glide toward a spot in front of the eyes, facing the user.
-    const camT = this.cameraObject.getTransform()
-    const look = camT.getWorldRotation().multiplyVec3(new vec3(0, 0, -1))
-    let flat = new vec3(look.x, 0, look.z)
-    if (flat.length < 0.01) flat = new vec3(0, 0, -1)
-    flat = flat.normalize()
-    const right = flat.cross(vec3.up()).normalize()
-    const target = camT
-      .getWorldPosition()
-      .add(flat.uniformScale(this.hintOffset.x))
-      .add(vec3.up().uniformScale(this.hintOffset.y))
-      .add(right.uniformScale(this.hintOffset.z))
-    const t = this.hintText.getSceneObject().getTransform()
-    const k = 1 - Math.exp(-dt * 3)
-    t.setWorldPosition(vec3.lerp(t.getWorldPosition(), target, k))
-    this.faceCamera(this.hintText.getSceneObject())
+  /** A short message on the shared prompt (first line = title, rest = hint). */
+  private setHint(text: string, seconds: number = 4): void {
+    if (!this.showHints) return
+    const nl = text.indexOf("\n")
+    const title = nl >= 0 ? text.substring(0, nl) : text
+    const hint = nl >= 0 ? text.substring(nl + 1) : ""
+    Prompts.flash(title, hint, seconds)
   }
 
   private flap(bird: SceneObject): void {

@@ -24,6 +24,7 @@
 import { FootstepTrail } from "./FootstepTrail"
 import { SpaceAnchors } from "./SpaceAnchors"
 import { DovePetMain } from "../DovePet/Scripts/DovePetMain"
+import { Prompts } from "../Core/Scripts/Prompts"
 import { Head } from "../Core/Scripts/Head"
 
 const UP = new vec3(0, 1, 0)
@@ -59,16 +60,12 @@ export class FirstSteps extends BaseScriptComponent {
   arriveRadiusAtEggs: number = 90
 
   @input
-  @hint("What the wearer is told once the hatch spot is on the floor")
-  walkPrompt: string = "Walk to the circle"
+  @hint("What the wearer is told once the hatch spot is on the floor (shared Prompts)")
+  walkPrompt: string = "Something is cracking"
 
   @input
-  @hint("Distance in cm from the eyes to the prompt text")
-  textDistance: number = 90
-
-  @input
-  @hint("Size of the prompt text")
-  textSize: number = 160
+  @hint("The line under it")
+  walkHint: string = "Walk up to the crack."
 
   @input
   @hint("In the Lens Studio Preview only: seconds to wait for the floor before moving on without it")
@@ -81,10 +78,6 @@ export class FirstSteps extends BaseScriptComponent {
   private stage: Stage = Stage.LookDown
   private stageStart = 0
 
-  private textObject: SceneObject | null = null
-  private text: Text | null = null
-  private textPlaced = false
-  private hideTextAt = -1
   private floorSeenAt = -1
 
   private dove: DovePetMain | null = null
@@ -156,9 +149,6 @@ export class FirstSteps extends BaseScriptComponent {
     this.trail.printsEnabled = false
     this.anchors.setMarkerVisible(HATCH, false)
 
-    this.createText()
-    this.textObject.enabled = false // only shown if the floor takes a while
-
     this.stageStart = getTime()
     this.log("ready, waiting for the floor")
   }
@@ -168,11 +158,6 @@ export class FirstSteps extends BaseScriptComponent {
     const now = getTime()
     const head = this.cameraTransform.getWorldPosition()
 
-    this.followText(head)
-    if (this.hideTextAt > 0 && now > this.hideTextAt && this.textObject) {
-      this.textObject.enabled = false
-      this.hideTextAt = -1
-    }
 
     this.findDove(now)
 
@@ -238,7 +223,7 @@ export class FirstSteps extends BaseScriptComponent {
         ready = this.trail.isFloorLocked() || now - this.floorSeenAt > LOCK_WAIT
       }
       if (!ready) {
-        if (waited > PROMPT_DELAY) this.setText("Look at the floor")
+        if (waited > PROMPT_DELAY && !Prompts.current()) Prompts.show("Look at the floor")
         return
       }
     } else if (!this.trail.isFloorLocked()) {
@@ -250,8 +235,7 @@ export class FirstSteps extends BaseScriptComponent {
     this.placeHatch(head, floorY)
     this.placeEggs()
     this.trail.printsEnabled = true
-    this.setText(this.walkPrompt || "Walk to the circle")
-    this.hideTextAt = now + 6
+    Prompts.show(this.walkPrompt, this.walkHint)
     this.stage = Stage.Walk
     this.stageStart = now
     this.log("floor " + (head.y - floorY).toFixed(0) + " cm below the head, hatch ring at " + this.hatchPosition.toString())
@@ -292,50 +276,11 @@ export class FirstSteps extends BaseScriptComponent {
     if (Math.sqrt(dx * dx + dz * dz) > radius) return
 
     this.stage = Stage.Arrived
-    this.setText("You made it")
-    this.hideTextAt = now + 3
+    Prompts.flash("You made it", "", 3)
     this.log("arrived at the hatch ring after " + this.trail.stepCount + " prints")
     for (let i = 0; i < this.arrivedListeners.length; i++) {
       this.arrivedListeners[i](this.hatchPosition)
     }
-  }
-
-  // ---- prompt text ----
-
-  private createText() {
-    this.textObject = global.scene.createSceneObject("Prompt")
-    this.textObject.setParent(this.getSceneObject())
-    this.textObject.layer = this.getSceneObject().layer
-    this.text = this.textObject.createComponent("Component.Text") as Text
-    this.text.size = this.textSize
-    this.text.horizontalAlignment = HorizontalAlignment.Center
-    this.text.verticalAlignment = VerticalAlignment.Center
-    this.text.textFill.color = new vec4(1, 0.95, 0.8, 1)
-  }
-
-  private setText(message: string) {
-    if (!this.text || !this.textObject) return
-    if (this.text.text !== message) this.text.text = message
-    this.textObject.enabled = true
-  }
-
-  // The prompt floats in the centre of the view, a little above the gaze, and
-  // trails the head softly so it is readable while looking down at the floor.
-  private followText(head: vec3) {
-    if (!this.textObject || !this.textObject.enabled) return
-    const look = this.cameraTransform.forward.uniformScale(-1)
-    const up = this.cameraTransform.up
-    const target = head.add(look.uniformScale(this.textDistance)).add(up.uniformScale(this.textDistance * 0.1))
-
-    const transform = this.textObject.getTransform()
-    let position = target
-    if (this.textPlaced) {
-      const t = 1 - Math.exp(-6 * getDeltaTime())
-      position = vec3.lerp(transform.getWorldPosition(), target, t)
-    }
-    this.textPlaced = true
-    transform.setWorldPosition(position)
-    transform.setWorldRotation(quat.lookAt(head.sub(position).normalize(), up))
   }
 
   // ---- helpers ----

@@ -16,11 +16,7 @@
   CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
 - !<SceneObject/12f220f0-fb06-4b64-6c49-09f610f368c4>
   PrefabRemaps:
-    - 12f220f0-fb06-4b64-6c49-09f610f368c4: 1d5165ec-f9a1-40ec-71b6-5dae02fd2506
-    - 13c3c10b-cc0a-4eed-7c33-63d1171703cc: 42e8b045-49ac-49a4-56c3-99f697113fc1
-    - 1e7e595a-baea-4e01-67e2-914adc9a8fad: 465c6948-819d-4b2c-4b90-d7f00d283903
-    - 374a3c87-ef2c-421a-555b-b0334f4b6b4b: 2e6ab47b-aae3-4f78-5831-789ee8b56730
-    - a7b0cd9b-dd5d-4fff-6dc1-500730d19864: 51f24795-dbbc-425c-45d4-8177cf94851e
+    []
   Name: PlacementReticleMesh
   Enabled: true
   Layers: 1
@@ -115,13 +111,6 @@
     handSeeds: true
     treatTrail: true
     cameraObject: true
-    repositionEggsOnRestart: true
-    eggRowBehindSpotCm: true
-    eggLabelHeightCm: true
-    pickTitle: true
-    pickHint: true
-    surfaceTitle: true
-    surfaceHint: true
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
@@ -150,21 +139,12 @@
     "":
       debugColliders: false
       picker: !<MappingBased.AssignableType_1> 37a55b0f-a209-41f7-713c-479a95dd998c
-      placer: !<MappingBased.AssignableType_2> 7f745c84-75e5-4800-6b43-d944cea415d2
-      hatch: !<MappingBased.AssignableType_3> 76b064bc-7224-4adf-58a8-a27ae5dba892
-      audio: !<MappingBased.AssignableType_4> 3c5e7b0c-a4d8-427c-4764-d8e79035d2fb
-      ui: !<MappingBased.AssignableType_5> 7c6671d3-9ecd-4013-73c2-b409de7b3784
-      skyHole: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
-      handSeeds: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
-      treatTrail: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      hatch: !<MappingBased.AssignableType_2> 76b064bc-7224-4adf-58a8-a27ae5dba892
+      audio: !<MappingBased.AssignableType_3> 3c5e7b0c-a4d8-427c-4764-d8e79035d2fb
+      skyHole: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      handSeeds: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      treatTrail: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      repositionEggsOnRestart: true
-      eggRowBehindSpotCm: !<float> 14.000000
-      eggLabelHeightCm: !<float> 11.000000
-      pickTitle: Pick an egg
-      pickHint: "Choose grass, fire or water"
-      surfaceTitle: Find a table
-      surfaceHint: Aim at a table and pinch where your egg should hatch
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"

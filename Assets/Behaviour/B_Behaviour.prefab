@@ -34,7 +34,7 @@
   ScriptInputsDefault:
     hatchDistance: true
     arriveRadiusAtEggs: true
-    textDistance: true
+    walkHint: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -45,9 +45,8 @@
       hatchDistance: !<float> 200.000000
       arriveRadius: !<float> 80.000000
       arriveRadiusAtEggs: !<float> 90.000000
-      walkPrompt: Walk to the crack
-      textDistance: !<float> 90.000000
-      textSize: !<float> 160.000000
+      walkPrompt: Something is cracking
+      walkHint: Walk up to the crack.
       editorWait: !<float> 4.000000
       debug: true
   ScriptTypes:

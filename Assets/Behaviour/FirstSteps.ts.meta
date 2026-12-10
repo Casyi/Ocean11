@@ -35,9 +35,8 @@
     debug: false
     editorWait: false
     hatchDistance: false
-    textDistance: false
-    textSize: false
     trail: false
+    walkHint: false
     walkPrompt: false
   ScriptTypesHidden:
     {}
@@ -54,8 +53,7 @@
       arriveRadius: !<float> 45.000000
       arriveRadiusAtEggs: !<float> 90.000000
       walkPrompt: Walk to the circle
-      textDistance: !<float> 90.000000
-      textSize: !<float> 48.000000
+      walkHint: Walk up to the crack.
       editorWait: 2.500000
       debug: true
   ScriptTypes:
@@ -67,8 +65,7 @@
     - '// @input float hatchDistance = 200 {"hint":"How far ahead of the wearer the hatch ring appears, in cm"}'
     - "// @input float arriveRadius = 80 {\"hint\":\"The wearer has arrived when their head is within this many cm of the ring's centre\"}"
     - '// @input float arriveRadiusAtEggs = 90 {"hint":"Arrival distance in cm when the eggs stand in the ring, so the wearer stops short of them"}'
-    - '// @input string walkPrompt = "Walk to the circle" {"hint":"What the wearer is told once the hatch spot is on the floor"}'
-    - '// @input float textDistance = 90 {"hint":"Distance in cm from the eyes to the prompt text"}'
-    - '// @input float textSize = 160 {"hint":"Size of the prompt text"}'
+    - '// @input string walkPrompt = "Something is cracking" {"hint":"What the wearer is told once the hatch spot is on the floor (shared Prompts)"}'
+    - '// @input string walkHint = "Walk up to the crack." {"hint":"The line under it"}'
     - '// @input float editorWait = 4 {"hint":"In the Lens Studio Preview only: seconds to wait for the floor before moving on without it"}'
     - // @input bool debug = true

@@ -256,7 +256,6 @@
     cameraObject: true
     showButton: true
     showHints: true
-    hintOffset: true
     stealFrom: true
     flyOffSpeed: true
     flyOffDistance: true
@@ -281,7 +280,6 @@
       demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
       hintText: !<reference.Text> 03988c90-aa57-4338-aabd-ba78c550d804
       showHints: true
-      hintOffset: !<Vec3> {x: 60.000000, y: 14.000000, z: 0.000000}
       stealFrom: hand
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000

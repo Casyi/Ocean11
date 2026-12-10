@@ -43,7 +43,6 @@
     flyOffDistance: false
     flyOffSpeed: false
     gestureDetector: false
-    hintOffset: false
     hintText: false
     modelYawOffset: false
     photoCapture: false
@@ -74,7 +73,6 @@
       demoPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       hintText: !<reference.Text> 00000000-0000-0000-0000-000000000000
       showHints: true
-      hintOffset: !<Vec3> {x: 60.000000, y: 14.000000, z: 0.000000}
       stealFrom: hand
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
@@ -101,11 +99,10 @@
     - '// @input AssignableType_3 gestureDetector {"hint":"Detects the photo gesture (pick the gesture on that component)"}'
     - '// @input bool showButton = true {"hint":"Show the blue button too (always works, also in the editor)"}'
     - '// @input Asset.Texture demoPhoto {"hint":"Photo used until real capture exists (M2), and in demo mode"}'
-    - '// @input Component.Text hintText {"hint":"Text that tells the user what to do next"}'
+    - '// @input Component.Text hintText {"hint":"Label template for the Keep / Cancel / Retry buttons (never shown itself; prompts go to the shared Prompts)"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Hints"}'
     - "// @input bool showHints = true {\"hint\":\"Show guidance texts. Switch off when E's onboarding takes over.\"}"
-    - '// @input vec3 hintOffset = {60,14,0} {"hint":"Hint position: forward / up / right of the head (cm)"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Behaviour"}'
     - '// @input string stealFrom = "hand" {"widget":"combobox", "values":[{"label":"From hand", "value":"hand"}, {"label":"In the air", "value":"air"}]}'
