@@ -1,0 +1,47 @@
+- !<AssetImportMetadata/144dc333-70bb-467c-ba1f-15a94dab4558>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> bca04589-44bf-4db8-a0f2-07ec91eace93
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> bca04589-44bf-4db8-a0f2-07ec91eace93
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 3d490091-ed66-4e96-a449-1c866ae8557f
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/3d490091-ed66-4e96-a449-1c866ae8557f>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: baedf98b-5085-43d8-ac68-97527f7a6c2b
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    silentInEditor: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - silentInEditor: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input bool silentInEditor = true {"hint":"Mute every sound while the Lens runs in Lens Studio. Specs always plays sound."}'
