@@ -1181,6 +1181,10 @@
   Enabled: true
   ScriptAsset: !<reference> 0bccd882-6275-4f62-bc63-952f5ba7c45b
   ScriptInputsDefault:
+    riggedPigeon: true
+    photoFaceName: true
+    pigeonLengthCm: true
+    cardWidthCm: true
     modelRotation: true
     projection: true
     spread: true
@@ -1190,6 +1194,11 @@
     {}
   ScriptInputs:
     "":
+      riggedPigeon: true
+      cardTemplate: !<reference.SceneObject> 201b58ca-c688-49ad-abd2-edea6762152f
+      photoFaceName: CardPhotoFace
+      pigeonLengthCm: !<float> 30.000000
+      cardWidthCm: !<float> 14.000000
       modelMesh: !<reference.RenderMesh> c6a55dab-c6ff-48ac-aa2b-67cfcc770d2b
       modelRotation: !<Vec3> {x: 0.000000, y: 0.000000, z: 0.000000}
       photoMaterial: !<reference.Material> 12f8ae19-4a27-4c29-861f-36f0f9ad1e1c
