@@ -1,11 +1,11 @@
 // The first few seconds of the walking area.
 //
 //  1. FootstepTrail's floor finder (Snap's AutoFloorFinder package) looks for
-//     the floor by itself. Usually nothing is asked of the wearer. If it has
-//     no answer after a moment, "Look at the floor" appears: the finder works
-//     best with open floor in view. No footprints yet.
-//  2. When the floor is found, the HatchAnchor ring appears on it a few steps
-//     straight ahead and the prompt becomes "Walk to the circle".
+//     the floor by itself and then locks it, which takes a few seconds.
+//     Meanwhile "Look at the floor" appears: the finder works best with open
+//     floor in view. No footprints yet.
+//  2. When the floor is locked, the HatchAnchor ring appears on it a few
+//     steps straight ahead and the prompt becomes "Walk to the circle".
 //     Footprints start here, so the walk is the first test of the trail.
 //  3. Inside the ring: onArrived listeners fire. The egg will spawn here
 //     (not part of this script).
@@ -21,6 +21,7 @@ import { SpaceAnchors } from "./SpaceAnchors"
 const UP = new vec3(0, 1, 0)
 const HATCH = "HatchAnchor"
 const ART = "ArtArea"
+const LOCK_WAIT = 8 // seconds to wait for the floor to lock after it is first seen
 const PROMPT_DELAY = 1.5 // seconds without a floor before the wearer is asked to look at it
 
 enum Stage {
@@ -68,6 +69,7 @@ export class FirstSteps extends BaseScriptComponent {
   private text: Text | null = null
   private textPlaced = false
   private hideTextAt = -1
+  private floorSeenAt = -1
 
 
   private hatchPosition: vec3 | null = null
@@ -133,13 +135,22 @@ export class FirstSteps extends BaseScriptComponent {
     // The anchors are created a few frames after start; wait for them.
     if (!this.anchors.getAnchor(HATCH)) return
 
-    if (!this.trail.isFloorDetected()) {
-      const waited = now - this.stageStart
-      if (!(global.deviceInfoSystem.isEditor() && waited > this.editorWait)) {
+    // Wait for the floor, and then for the finder to lock it, so the ring and
+    // the first prints land on a height that will not move under them.
+    const waited = now - this.stageStart
+    const previewSkip = global.deviceInfoSystem.isEditor() && waited > this.editorWait
+    if (!previewSkip) {
+      let ready = false
+      if (this.trail.isFloorDetected()) {
+        if (this.floorSeenAt < 0) this.floorSeenAt = now
+        ready = this.trail.isFloorLocked() || now - this.floorSeenAt > LOCK_WAIT
+      }
+      if (!ready) {
         if (waited > PROMPT_DELAY) this.setText("Look at the floor")
         return
       }
-      this.log("in the Preview, no floor found, continuing with the eye-height guess")
+    } else if (!this.trail.isFloorLocked()) {
+      this.log("in the Preview, continuing without a locked floor")
     }
     const floorY = this.trail.getFloorY()
     if (floorY === null) return

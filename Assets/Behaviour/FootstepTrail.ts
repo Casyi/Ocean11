@@ -13,9 +13,10 @@
 //
 // Units are centimetres, as everywhere in Lens Studio.
 
-import { AutoFloorFinder } from "AutoFloorFinder.lspkg/Scripts/AutoFloorFinder"
+import { AutoFloorFinder, FloorCalibrationState } from "AutoFloorFinder.lspkg/Scripts/AutoFloorFinder"
 
 const UP = new vec3(0, 1, 0)
+const SETTLE_TOLERANCE = 4 // cm: before the floor locks, changes smaller than this do not move the prints
 const MIN_FLOOR_BELOW_EYES = 125 // cm
 const FADE_INTERVAL = 0.25 // seconds between fade updates
 
@@ -331,6 +332,7 @@ export class FootstepTrail extends BaseScriptComponent {
       finder.minUserToFloorDistanceCm = MIN_FLOOR_BELOW_EYES
       holder.enabled = true
       finder.addOnFloorUpdated(this.onFloorUpdated)
+      finder.addOnCalibrationStateChanged(this.onCalibrationChanged)
       return finder
     } catch (e) {
       print("FootstepTrail: floor finder not available here (" + e + ")")
@@ -348,7 +350,19 @@ export class FootstepTrail extends BaseScriptComponent {
       this.log("floor corrected by " + (floorWorldY - this.floorY).toFixed(1) + " cm")
     }
     this.floorFallbackSet = true
+
+    // Until the finder locks it commits a fresh estimate every few seconds.
+    // Prints already on the ground would visibly hop with each one, so small
+    // changes wait for the lock; only a clear error moves them straight away.
+    const locked = this.floorFinder !== null && this.floorFinder.isLocked()
+    if (this.prints.length > 0 && !locked && Math.abs(floorWorldY - this.floorY) < SETTLE_TOLERANCE) return
     this.moveFloorTo(floorWorldY)
+  }
+
+  private onCalibrationChanged = (state: FloorCalibrationState): void => {
+    if (state !== FloorCalibrationState.Locked || !this.floorFinder) return
+    this.log("floor locked")
+    this.moveFloorTo(this.floorFinder.getFloorWorldY())
   }
 
 
