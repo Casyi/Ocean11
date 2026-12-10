@@ -33,6 +33,7 @@
     cardCatch: false
     cardDrop: false
     cardToHand: false
+    countdownTick: false
     doveArrive: false
     doveDepart: false
     doveSteal: false
@@ -62,6 +63,7 @@
       cardDrop: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       cardCatch: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       memoryOpen: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      countdownTick: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -78,3 +80,4 @@
     - // @input Asset.AudioTrackAsset cardDrop
     - // @input Asset.AudioTrackAsset cardCatch
     - // @input Asset.AudioTrackAsset memoryOpen
+    - // @input Asset.AudioTrackAsset countdownTick

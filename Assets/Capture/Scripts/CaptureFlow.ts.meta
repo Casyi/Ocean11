@@ -33,11 +33,14 @@
     captureButton: false
     card: false
     cardDistance: false
+    cardOnBirds: false
     cardPhoto: false
+    catchAt: false
     catchOffset: false
     circleDistance: false
     circleRadius: false
     circleSpeed: false
+    countdownSeconds: false
     demoPhoto: false
     dove: false
     flock: false
@@ -92,6 +95,9 @@
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
+      countdownSeconds: !<float> 3.000000
+      catchAt: front
+      cardOnBirds: carry
       circleDistance: !<float> 110.000000
       circleRadius: !<float> 35.000000
       circleSpeed: 0.400000
@@ -130,6 +136,9 @@
     - '// @input float flyOffDistance = 400 {"hint":"How far forward the courier flies before it vanishes (cm)"}'
     - '// @input float cardDistance = 50 {"hint":"Card distance in front when it appears (cm)"}'
     - '// @input vec3 catchOffset = {45,12,6} {"hint":"Catch point: forward / down / right of the head (cm)"}'
+    - '// @input float countdownSeconds = 3 {"hint":"Countdown before the photo (s), so the hands are out of the picture. 0 = no countdown."}'
+    - '// @input string catchAt = "front" {"hint":"Where the dropped photo lands: in front of you, or on your tracked left/right hand (follows it)", "widget":"combobox", "values":[{"label":"In front", "value":"front"}, {"label":"Left hand", "value":"left"}, {"label":"Right hand", "value":"right"}]}'
+    - '// @input string cardOnBirds = "carry" {"hint":"Returning birds carry the photo card, or the card only appears when you poke a bird", "widget":"combobox", "values":[{"label":"Birds carry the card", "value":"carry"}, {"label":"Card appears on poke", "value":"hidden"}]}'
     - "// @input float circleDistance = 65 {\"hint\":\"Circle the returning bird flies: distance in front, radius (cm). Within arm's reach so it can be poked.\"}"
     - // @input float circleRadius = 25
     - '// @input float circleSpeed = 0.4 {"hint":"Circling speed (radians per second)"}'

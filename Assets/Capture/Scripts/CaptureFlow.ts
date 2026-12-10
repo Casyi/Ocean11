@@ -8,6 +8,7 @@
 // Must NOT: find other areas' objects by name.
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { IK } from "InteractionKit.lspkg/IK"
 import { CaptureBus } from "./CaptureBus"
 import { CourierTrail } from "./CourierTrail"
 import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
@@ -25,7 +26,8 @@ enum Phase {
   ReturnIn,
   Circling,
   Drop,
-  Caught
+  Caught,
+  Countdown
 }
 
 interface Move {
@@ -156,6 +158,20 @@ export class CaptureFlow extends BaseScriptComponent {
   catchOffset: vec3 = new vec3(45, 12, 6)
 
   @input
+  @hint("Countdown before the photo (s), so the hands are out of the picture. 0 = no countdown.")
+  countdownSeconds: number = 3
+
+  @input
+  @hint("Where the dropped photo lands: in front of you, or on your tracked left/right hand (follows it)")
+  @widget(new ComboBoxWidget([new ComboBoxItem("In front", "front"), new ComboBoxItem("Left hand", "left"), new ComboBoxItem("Right hand", "right")]))
+  catchAt: string = "front"
+
+  @input
+  @hint("Returning birds carry the photo card, or the card only appears when you poke a bird")
+  @widget(new ComboBoxWidget([new ComboBoxItem("Birds carry the card", "carry"), new ComboBoxItem("Card appears on poke", "hidden")]))
+  cardOnBirds: string = "carry"
+
+  @input
   @hint("Circle the returning bird flies: distance in front, radius (cm). Within arm's reach so it can be poked.")
   circleDistance: number = 65
 
@@ -195,6 +211,9 @@ export class CaptureFlow extends BaseScriptComponent {
   private revealed = false
   private doveMat: Material | null = null
   private photoFov: number | null = null
+  private pendingShot: GestureShot | null = null
+  private countLeft = 0
+  private countShown = -1
   private memoryClient: MemoryClient | null = null
   private memoryState: "none" | "working" | "ready" | "failed" = "none"
   private memoryNote = ""
@@ -259,9 +278,9 @@ export class CaptureFlow extends BaseScriptComponent {
     this.dove.enabled = false
     this.returnBird.enabled = false
 
-    this.makeInteractable(this.captureButton, 6, () => this.startCapture(null))
+    this.makeInteractable(this.captureButton, 6, () => this.requestShot(null))
     if (this.gestureDetector) {
-      const onShot = (shot: GestureShot) => this.startCapture(shot)
+      const onShot = (shot: GestureShot) => this.requestShot(shot)
       const onProgress = (g: string, p: number) => this.onGestureProgress(g, p)
       this.gestureDetector.addShotListener(onShot)
       this.gestureDetector.addProgressListener(onProgress)
@@ -285,7 +304,7 @@ export class CaptureFlow extends BaseScriptComponent {
     this.listen<vec4>(CaptureBus.doveTint, (c) => this.applyDoveTint(c))
     if (this.flock) {
       const fl = this.flock
-      const onTouch = (_i: number) => this.onBirdTouched()
+      const onTouch = (i: number) => this.onBirdTouched(i)
       fl.addTouchListener(onTouch)
       this.busUnsubs.push(() => {
         if (!fl || isNull(fl)) return
@@ -293,7 +312,7 @@ export class CaptureFlow extends BaseScriptComponent {
       })
     }
 
-    this.listen<void>(CaptureBus.requestCapture, () => this.startCapture(null))
+    this.listen<void>(CaptureBus.requestCapture, () => this.requestShot(null))
     this.listen<void>(CaptureBus.forceReturn, () => {
       // In Waiting: return now. Earlier: takes effect as soon as the courier is out of sight.
       if (this.phase === Phase.Waiting) this.waitLeft = 0
@@ -349,7 +368,55 @@ export class CaptureFlow extends BaseScriptComponent {
   }
 
   private catchPoint(): vec3 {
+    const hand = this.handCatchPoint()
+    if (hand) return hand
     return this.inFront(this.catchOffset.x, -this.catchOffset.y, this.catchOffset.z)
+  }
+
+  /** Just above the palm of the chosen hand, or null (front mode, or the hand isn't tracked). */
+  private handCatchPoint(): vec3 | null {
+    if (this.catchAt !== "left" && this.catchAt !== "right") return null
+    try {
+      const hand = IK.HandInputData.getHand(this.catchAt as any)
+      if (!hand || !hand.isTracked()) return null
+      const palm = hand.getPalmCenter()
+      return palm ? palm.add(new vec3(0, 8, 0)) : null
+    } catch (e) {
+      return null
+    }
+  }
+
+  /** Button, gesture or bus: start the countdown (if any), then the photo. */
+  private requestShot(shot: GestureShot | null): void {
+    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
+    const n = this.demoMode ? 0 : Math.round(this.countdownSeconds)
+    if (n <= 0) {
+      this.startCapture(shot)
+      return
+    }
+    this.pendingShot = shot
+    this.phase = Phase.Countdown
+    this.countLeft = n
+    this.countShown = -1
+    this.hintTimer = 0
+    if (this.gestureDetector) this.gestureDetector.setEnabled(false)
+    this.captureButton.enabled = false
+    print("[CaptureFlow] countdown " + n + " s (" + (shot ? shot.gesture : "button") + ")")
+  }
+
+  private updateCountdown(dt: number): void {
+    this.countLeft -= dt
+    const shown = Math.ceil(this.countLeft)
+    if (shown > 0 && shown !== this.countShown) {
+      this.countShown = shown
+      this.setHint("Hands down!\nPhoto in " + shown)
+      this.sfx("countdown_tick", this.captureButton)
+    }
+    if (this.countLeft <= 0) {
+      const shot = this.pendingShot
+      this.pendingShot = null
+      this.startCapture(shot)
+    }
   }
 
   private idleHint(again: boolean): string {
@@ -397,7 +464,7 @@ export class CaptureFlow extends BaseScriptComponent {
   // ---------- the loop ----------
 
   private startCapture(shot: GestureShot | null): void {
-    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
+    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught && this.phase !== Phase.Countdown) return
     this.moves = []
     this.captureHead()
     this.photoCounter++
@@ -580,14 +647,15 @@ export class CaptureFlow extends BaseScriptComponent {
     const start = this.inFront(350, 120, 60)
     this.circleAngle = 0
     const circleStart = this.circlePoint(this.circleAngle)
-    this.card.enabled = true
+    const hideCard = this.cardOnBirds === "hidden"
+    this.card.enabled = !hideCard
     this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.6))
     if (this.flock) {
       // Photo birds: they fly in on their own; the carrier follows the circle point.
       this.flock.setPhoto(this.photoTex ? this.photoTex : this.demoPhoto)
       this.flock.setCenter(circleStart)
       this.flock.launch(start)
-      this.carrier = this.flock.carrierObject()
+      this.carrier = hideCard ? null : this.flock.carrierObject()
       this.returnTimer = 3
       this.sfx("flock_return", this.card)
       CaptureBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: this.flock.activeCount() })
@@ -613,11 +681,21 @@ export class CaptureFlow extends BaseScriptComponent {
       .add(this.headFwd.uniformScale(Math.sin(angle) * this.circleRadius * 0.5))
   }
 
-  private onBirdTouched(): void {
+  private onBirdTouched(index: number = -1): void {
     if (this.phase !== Phase.Circling && this.phase !== Phase.ReturnIn) return
     this.moves = this.moves.filter((m) => m.obj !== this.returnBird)
+    if (!this.card.enabled) {
+      // "Card appears on poke": the photo pops out of the bird that was touched.
+      let bird: SceneObject | null = this.flock ? this.flock.birdObject(index) : null
+      if (!bird && this.flock) bird = this.flock.carrierObject()
+      if (!bird) bird = this.returnBird
+      this.card.enabled = true
+      this.card.getTransform().setWorldPosition(bird.getTransform().getWorldPosition().add(new vec3(0, -6, 0)))
+      this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.6))
+      this.faceCamera(this.card)
+    }
     this.phase = Phase.Drop
-    this.setHint("Catch it!")
+    this.setHint(this.catchAt === "left" ? "Catch it!\nHold out your left hand" : this.catchAt === "right" ? "Catch it!\nHold out your right hand" : "Catch it!")
     this.carrier = null
     this.sfx("card_drop", this.card)
     this.captureHead()
@@ -721,6 +799,19 @@ export class CaptureFlow extends BaseScriptComponent {
   private onUpdate(): void {
     if (!this.ready) return
     const dt = getDeltaTime()
+    if (this.phase === Phase.Countdown) this.updateCountdown(dt)
+
+    // Caught on a hand: the photo rests on the palm and follows it (not while opened big).
+    if (this.phase === Phase.Caught && !this.revealed && (this.catchAt === "left" || this.catchAt === "right")) {
+      let moving = false
+      for (let i = 0; i < this.moves.length; i++) if (this.moves[i].obj === this.card) moving = true
+      const p = moving ? null : this.handCatchPoint()
+      if (p) {
+        const t = this.card.getTransform()
+        t.setWorldPosition(vec3.lerp(t.getWorldPosition(), p, Math.min(1, dt * 12)))
+        this.faceCamera(this.card)
+      }
+    }
 
     // Run moves (copy: callbacks may add new moves).
     const active = this.moves.slice()

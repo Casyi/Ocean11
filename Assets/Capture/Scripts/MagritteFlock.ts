@@ -35,6 +35,11 @@ export class MagritteFlock extends BaseScriptComponent {
   birdMaterial: Material
 
   @input
+  @hint("Photo on the wings (Magritte look) or plain glowing white doves")
+  @widget(new ComboBoxWidget([new ComboBoxItem("Photo on the wings", "photo"), new ComboBoxItem("Plain white doves", "plain")]))
+  birdLook: string = "photo"
+
+  @input
   @hint("How many birds come back (1-7). Bird 0 carries the photo.")
   @widget(new SliderWidget(1, 7, 1))
   birdCount: number = 5
@@ -81,8 +86,19 @@ export class MagritteFlock extends BaseScriptComponent {
   // ---------------------------------------------------------------- public API
 
   setPhoto(tex: Texture | null): void {
-    if (!tex || !this.material || !this.material.mainPass) return
-    this.material.mainPass.baseTex = tex
+    if (!this.material || !this.material.mainPass) return
+    if (this.birdLook === "plain") {
+      // The dove-shape mask is white inside: as the base texture it gives a plain white dove.
+      const mask = this.material.mainPass.opacityTex
+      if (mask) this.material.mainPass.baseTex = mask
+      return
+    }
+    if (tex) this.material.mainPass.baseTex = tex
+  }
+
+  /** The touch object of bird i (moves with that bird), or null. */
+  birdObject(i: number): SceneObject | null {
+    return i >= 0 && i < this.birds.length ? this.birds[i].touch : null
   }
 
   /** Birds appear at `from` (far away) and fly to the current centre. */
