@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/56feff7c-b5dd-48fd-b450-60dac6938b55>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> dda630c9-c66d-4b3d-9fd0-68e7f06852e0
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> dda630c9-c66d-4b3d-9fd0-68e7f06852e0
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ac4b2b96-7071-4a14-9b14-03ac4a25b274
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ac4b2b96-7071-4a14-9b14-03ac4a25b274>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: e08b9969-15db-40b2-9d06-a62b8bf35204
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    aboveSign: false
+    cardScale: false
+    cardTemplate: false
+    maxPhotos: false
+    templateFace: false
+    touchRadius: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cardTemplate: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      templateFace: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      cardScale: 0.420000
+      maxPhotos: !<float> 8.000000
+      aboveSign: !<float> 9.000000
+      touchRadius: 4.500000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject cardTemplate {"hint":"The capture card to copy the look from (PhotoCard: frame + photo face)"}'
+    - "// @input Component.RenderMeshVisual templateFace {\"hint\":\"The card's photo face inside the template (CardPhotoFace)\"}"
+    - '// @input float cardScale = 0.42 {"hint":"Size of a palette photo compared with the capture card"}'
+    - '// @input float maxPhotos = 8 {"hint":"Most photos kept in the palette; the oldest leaves first"}'
+    - '// @input float aboveSign = 9 {"hint":"Height of the fan above the palm, cm"}'
+    - '// @input float touchRadius = 4.5 {"hint":"Touch sphere radius of a palette photo, cm"}'

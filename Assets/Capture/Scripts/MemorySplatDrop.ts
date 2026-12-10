@@ -1,13 +1,22 @@
 // MemorySplatDrop.ts
 // Area C, M6: where the memory particles land, the splat memory grows out of them. On the floor it
 // can be grabbed and moved (one hand) and scaled (two hands); in the hand it rides above the palm.
-// A new memory replaces the old one. CaptureFlow calls show(asset, anchor, landing) and clear().
+// Several memories can stand in the room (maxSplats, oldest goes); showing a memory again with the
+// same key moves it. Callers use show(asset, anchor, landing, key) and clear(key?).
 //
 // The splat's size comes from the visual's own bounds, so any GaussianSplattingAsset works: a live
 // memory from the memory server or a prepared one.
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { InteractableManipulation } from "InteractionKit.lspkg/Components/Interaction/InteractableManipulation/InteractableManipulation"
+
+interface SplatEntry {
+  key: string
+  root: SceneObject
+  follow: SceneObject | null
+  growLeft: number
+  growTotal: number
+}
 
 @component
 export class MemorySplatDrop extends BaseScriptComponent {
@@ -29,10 +38,12 @@ export class MemorySplatDrop extends BaseScriptComponent {
   @hint("Seconds the memory takes to grow out of the particles")
   growSeconds: number = 1.6
 
-  private root: SceneObject | null = null
-  private follow: SceneObject | null = null
-  private growLeft = 0
-  private growTotal = 1
+  @input
+  @hint("How many memories can stand in the room at once; the oldest goes first")
+  @widget(new SliderWidget(1, 6, 1))
+  maxSplats: number = 3
+
+  private splats: SplatEntry[] = []
 
   onAwake(): void {
     this.createEvent("UpdateEvent").bind(() => this.update())
@@ -42,9 +53,14 @@ export class MemorySplatDrop extends BaseScriptComponent {
    * Shows `asset` at `anchor`. "floor": stands on the anchor (its bottom on the floor), grabbable.
    * "hand": a small memory floating just above the anchor, which C moves with the palm.
    */
-  show(asset: GaussianSplattingAsset, anchor: SceneObject, landing: string): void {
-    this.clear()
+  show(asset: GaussianSplattingAsset, anchor: SceneObject, landing: string, key: string = "default"): void {
+    this.clear(key)
     if (!asset || !anchor) return
+    const limit = Math.max(1, this.maxSplats || 3)
+    while (this.splats.length >= limit) {
+      const old = this.splats.shift()
+      if (old && !isNull(old.root)) old.root.destroy()
+    }
     const hand = landing === "hand"
 
     const root = global.scene.createSceneObject("MemorySplatRoot")
@@ -85,23 +101,28 @@ export class MemorySplatDrop extends BaseScriptComponent {
 
     if (!hand) this.makeGrabbable(root, size.uniformScale(s), new vec3(0, lift, 0))
 
-    this.root = root
-    this.follow = hand ? anchor : null
-    this.growTotal = Math.max(0.1, this.growSeconds)
-    this.growLeft = this.growTotal
+    const grow = Math.max(0.1, this.growSeconds || 1.6)
+    this.splats.push({ key, root, follow: hand ? anchor : null, growLeft: grow, growTotal: grow })
     rt.setLocalScale(new vec3(0.01, 0.01, 0.01))
     print("[MemorySplatDrop] memory " + (hand ? "in the hand" : "on the floor") + ", " +
       (size.x * s).toFixed(0) + " x " + (size.y * s).toFixed(0) + " x " + (size.z * s).toFixed(0) + " cm")
   }
 
-  clear(): void {
-    if (this.root && !isNull(this.root)) this.root.destroy()
-    this.root = null
-    this.follow = null
+  /** Removes the memory with this key, or every memory when no key is given. */
+  clear(key?: string): void {
+    const keep: SplatEntry[] = []
+    for (const s of this.splats) {
+      if (key === undefined || s.key === key) {
+        if (!isNull(s.root)) s.root.destroy()
+      } else keep.push(s)
+    }
+    this.splats = keep
   }
 
-  hasMemory(): boolean {
-    return this.root !== null
+  hasMemory(key?: string): boolean {
+    if (key === undefined) return this.splats.length > 0
+    for (const s of this.splats) if (s.key === key) return true
+    return false
   }
 
   /** One hand moves it, two hands scale it; no rotation (it stays upright, facing the user). */
@@ -132,16 +153,20 @@ export class MemorySplatDrop extends BaseScriptComponent {
   }
 
   private update(): void {
-    if (!this.root || isNull(this.root)) return
     const dt = getDeltaTime()
-    const t = this.root.getTransform()
-    if (this.follow && !isNull(this.follow)) {
-      const target = this.follow.getTransform().getWorldPosition()
+    for (const s of this.splats) this.updateOne(s, dt)
+  }
+
+  private updateOne(s: SplatEntry, dt: number): void {
+    if (isNull(s.root)) return
+    const t = s.root.getTransform()
+    if (s.follow && !isNull(s.follow)) {
+      const target = s.follow.getTransform().getWorldPosition()
       t.setWorldPosition(vec3.lerp(t.getWorldPosition(), target, Math.min(1, dt * 12)))
     }
-    if (this.growLeft > 0) {
-      this.growLeft -= dt
-      const x = 1 - Math.max(0, this.growLeft) / this.growTotal
+    if (s.growLeft > 0) {
+      s.growLeft -= dt
+      const x = 1 - Math.max(0, s.growLeft) / s.growTotal
       const k = 1 - Math.pow(1 - x, 3) // ease out
       const v = Math.max(0.01, k)
       t.setLocalScale(new vec3(v, v, v))

@@ -254,6 +254,10 @@
     - !<own> b646c105-9b71-4642-9652-38b44067425a
     - !<own> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
     - !<own> f172e9f4-71ed-4706-9f29-5fdd7ca232e1
+    - !<own> 9058c41d-344a-4aa6-813c-83c36f2c1de2
+    - !<own> 8145895a-476d-477e-b2c2-ac7e90ac032e
+    - !<own> ad080e78-d6b0-4403-a949-f7255f465e9d
+    - !<own> 7c005cdc-418a-49bf-bd1f-b9d22fc31495
 - !<SceneObject/4ade5a21-8ddf-4e33-aba9-b31dd889ac10>
   PrefabRemaps:
     []
@@ -327,6 +331,7 @@
     flyOffDistance: true
     cardDistance: true
     photoCheck: true
+    flowMode: true
     countdownSeconds: true
     catchAt: true
     cardOnBirds: true
@@ -367,7 +372,9 @@
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
       photoCheck: ask
-      viewfinder: !<MappingBased.AssignableType_7> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
+      flowMode: palette
+      courier: !<MappingBased.AssignableType_7> ad080e78-d6b0-4403-a949-f7255f465e9d
+      viewfinder: !<MappingBased.AssignableType_8> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
       countdownSeconds: !<float> 3.000000
       catchAt: front
       cardOnBirds: carry
@@ -375,6 +382,51 @@
       circleRadius: !<float> 25.000000
       circleSpeed: 0.400000
       modelYawOffset: !<float> 0.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/7c005cdc-418a-49bf-bd1f-b9d22fc31495>
+  PrefabRemaps:
+    []
+  Name: ARSnapshot
+  Enabled: true
+  ScriptAsset: !<reference> f772e88a-5133-4670-8b5a-f1a6b3069121
+  ScriptInputsDefault:
+    includeAR: true
+    uiRoots: true
+    layerSize: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      includeAR: true
+      uiRoots: !<reference.SceneObject[]>
+        []
+      layerSize: !<float> 640.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/8145895a-476d-477e-b2c2-ac7e90ac032e>
+  PrefabRemaps:
+    []
+  Name: PhotoPalette
+  Enabled: true
+  ScriptAsset: !<reference> dda630c9-c66d-4b3d-9fd0-68e7f06852e0
+  ScriptInputsDefault:
+    cardScale: true
+    maxPhotos: true
+    aboveSign: true
+    touchRadius: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cardTemplate: !<reference.SceneObject> 448f24e3-ec0e-45d0-8a4e-32bbfcf754db
+      templateFace: !<reference.RenderMeshVisual> bd63cc76-fe43-4029-87d8-72ec732398ea
+      cardScale: 0.420000
+      maxPhotos: !<float> 8.000000
+      aboveSign: !<float> 9.000000
+      touchRadius: 4.500000
   ScriptTypes:
     "":
       {}
@@ -428,6 +480,33 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/9058c41d-344a-4aa6-813c-83c36f2c1de2>
+  PrefabRemaps:
+    []
+  Name: PhotoBirds3D
+  Enabled: true
+  ScriptAsset: !<reference> 0bccd882-6275-4f62-bc63-952f5ba7c45b
+  ScriptInputsDefault:
+    projection: true
+    birdSize: true
+    spread: true
+    flapRate: true
+    touchRadius: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      modelVisual: !<reference.RenderMeshVisual> 9bfdbe88-44eb-4975-a2cd-8d00f2b3e151
+      modelRoot: !<reference.SceneObject> 174c6c38-5c76-4876-a8ed-a378ddf891d8
+      photoMaterial: !<reference.Material> 12f8ae19-4a27-4c29-861f-36f0f9ad1e1c
+      projection: top
+      birdSize: !<float> 20.000000
+      spread: !<float> 30.000000
+      flapRate: 2.400000
+      touchRadius: !<float> 11.000000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/9770ab37-c118-49c7-84e6-5fcc6a6dc3b7>
   PrefabRemaps:
     []
@@ -499,6 +578,38 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/ad080e78-d6b0-4403-a949-f7255f465e9d>
+  PrefabRemaps:
+    []
+  Name: MemoryCourier
+  Enabled: true
+  ScriptAsset: !<reference> 4513b8a7-3243-4758-bb9c-b944172849bc
+  ScriptInputsDefault:
+    maxAway: true
+    minAwaySeconds: true
+    maxMemoryWait: true
+    testMemory: true
+    landing: true
+    floorBelowHead: true
+    circleDistance: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      birds: !<MappingBased.AssignableType_1> 9058c41d-344a-4aa6-813c-83c36f2c1de2
+      palette: !<MappingBased.AssignableType_2> 8145895a-476d-477e-b2c2-ac7e90ac032e
+      particles: !<MappingBased.AssignableType_3> b646c105-9b71-4642-9652-38b44067425a
+      splatDrop: !<MappingBased.AssignableType_4> f172e9f4-71ed-4706-9f29-5fdd7ca232e1
+      maxAway: !<float> 5.000000
+      minAwaySeconds: !<float> 6.000000
+      maxMemoryWait: !<float> 120.000000
+      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
+      landing: floor
+      floorBelowHead: !<float> 150.000000
+      circleDistance: !<float> 70.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/b207a031-cd05-4a1f-b5f4-a0977efb0ed9>
   PrefabRemaps:
     - 06fb43fe-a437-4fe1-83d3-bd49737087d9: e778683c-c3b9-4212-54e7-5eb5d92f599e
@@ -537,6 +648,7 @@
       maxSize: !<float> 512.000000
       cropMode: framed
       demoMode: false
+      arSnapshot: !<MappingBased.AssignableType_1> 7c005cdc-418a-49bf-bd1f-b9d22fc31495
   ScriptTypes:
     "":
       {}
@@ -674,6 +786,7 @@
     floorSizeCm: true
     handSizeCm: true
     growSeconds: true
+    maxSplats: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -682,6 +795,7 @@
       floorSizeCm: !<float> 80.000000
       handSizeCm: !<float> 20.000000
       growSeconds: 1.600000
+      maxSplats: !<float> 3.000000
   ScriptTypes:
     "":
       {}

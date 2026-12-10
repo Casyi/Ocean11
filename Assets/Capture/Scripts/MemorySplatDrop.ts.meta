@@ -32,6 +32,7 @@
     floorSizeCm: false
     growSeconds: false
     handSizeCm: false
+    maxSplats: false
     splatMaterial: false
   ScriptTypesHidden:
     {}
@@ -46,6 +47,7 @@
       floorSizeCm: !<float> 80.000000
       handSizeCm: !<float> 20.000000
       growSeconds: 1.600000
+      maxSplats: !<float> 3.000000
   ScriptTypes:
     -
       {}
@@ -54,3 +56,4 @@
     - '// @input float floorSizeCm = 80 {"hint":"Longest side of the memory when it lands on the floor, cm", "widget":"slider", "min":30, "max":250, "step":5}'
     - '// @input float handSizeCm = 20 {"hint":"Longest side of the memory when it sits on the hand, cm", "widget":"slider", "min":8, "max":60, "step":1}'
     - '// @input float growSeconds = 1.6 {"hint":"Seconds the memory takes to grow out of the particles"}'
+    - '// @input float maxSplats = 3 {"hint":"How many memories can stand in the room at once; the oldest goes first", "widget":"slider", "min":1, "max":6, "step":1}'

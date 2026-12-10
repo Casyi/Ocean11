@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/46560547-54b7-4eea-a1c5-22619b65c9b9>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 0bccd882-6275-4f62-bc63-952f5ba7c45b
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 0bccd882-6275-4f62-bc63-952f5ba7c45b
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> e0b5ed85-f85a-4bf0-b988-a6b5167f16d7
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/e0b5ed85-f85a-4bf0-b988-a6b5167f16d7>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 9a7d96c6-af55-40de-abaa-db02574b63ec
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    birdSize: false
+    flapRate: false
+    modelRoot: false
+    modelVisual: false
+    photoMaterial: false
+    projection: false
+    spread: false
+    touchRadius: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - modelVisual: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      modelRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      photoMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      projection: top
+      birdSize: !<float> 20.000000
+      spread: !<float> 30.000000
+      flapRate: 2.400000
+      touchRadius: !<float> 11.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - "// @input Component.RenderMeshVisual modelVisual {\"hint\":\"The dove model's mesh visual (the shape is copied from it), e.g. the courier dove's mesh\"}"
+    - "// @input SceneObject modelRoot {\"hint\":\"The dove model's root object (its forward is +Z, up is +Y)\"}"
+    - '// @input Asset.Material photoMaterial {"hint":"Unlit material to copy for each bird; its Base Texture becomes the photo (the card photo material)"}'
+    - '// @input string projection = "top" {"hint":"Which way the photo is projected onto the dove", "widget":"combobox", "values":[{"label":"From above (wings show the photo)", "value":"top"}, {"label":"From the side (profile shows the photo)", "value":"side"}, {"label":"From the front", "value":"front"}]}'
+    - '// @input float birdSize = 20 {"hint":"Bird length (longest side), cm"}'
+    - '// @input float spread = 30 {"hint":"Circle radius around the centre, cm"}'
+    - '// @input float flapRate = 2.4 {"hint":"Wing beats per second"}'
+    - '// @input float touchRadius = 11 {"hint":"Touch sphere radius, cm"}'
