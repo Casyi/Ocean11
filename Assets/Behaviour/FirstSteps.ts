@@ -56,6 +56,10 @@ export class FirstSteps extends BaseScriptComponent {
   editorWait: number = 2.5
 
   @input
+  @hint("Show a small line of floor diagnostics low in the view, for testing on the glasses without the Logger")
+  showDebugReadout: boolean = true
+
+  @input
   debug: boolean = true
 
   private cameraTransform: Transform | null = null
@@ -66,6 +70,11 @@ export class FirstSteps extends BaseScriptComponent {
   private text: Text | null = null
   private textPlaced = false
   private hideTextAt = -1
+
+  private readoutObject: SceneObject | null = null
+  private readout: Text | null = null
+  private readoutPlaced = false
+  private readoutUpdatedAt = -1
 
   private reticle: SceneObject | null = null
   private reticleRing: SceneObject | null = null
@@ -107,6 +116,7 @@ export class FirstSteps extends BaseScriptComponent {
     this.anchors.setMarkerVisible(ART, false)
 
     this.createText()
+    if (this.showDebugReadout) this.createReadout()
     this.setText("Look at the floor")
 
     this.reticle = global.scene.createSceneObject("FloorReticle")
@@ -125,6 +135,7 @@ export class FirstSteps extends BaseScriptComponent {
     const head = this.cameraTransform.getWorldPosition()
 
     this.followText(head)
+    this.updateReadout(head, now)
     if (this.hideTextAt > 0 && now > this.hideTextAt && this.textObject) {
       this.textObject.enabled = false
       this.hideTextAt = -1
@@ -229,6 +240,42 @@ export class FirstSteps extends BaseScriptComponent {
     this.text.horizontalAlignment = HorizontalAlignment.Center
     this.text.verticalAlignment = VerticalAlignment.Center
     this.text.textFill.color = new vec4(1, 0.95, 0.8, 1)
+  }
+
+  // Floor diagnostics for testing on the glasses, where the Logger is out of
+  // reach. Small, dim and low in the view, so it stays clear of the prompt
+  // and of the floor ring the wearer is looking at.
+  private createReadout() {
+    this.readoutObject = global.scene.createSceneObject("DebugReadout")
+    this.readoutObject.setParent(this.getSceneObject()) // removed with this object on a test-menu restart
+    this.readoutObject.layer = this.getSceneObject().layer
+    this.readout = this.readoutObject.createComponent("Component.Text") as Text
+    this.readout.size = this.textSize / 3
+    this.readout.horizontalAlignment = HorizontalAlignment.Center
+    this.readout.verticalAlignment = VerticalAlignment.Center
+    this.readout.textFill.color = new vec4(0.45, 0.6, 0.55, 1)
+  }
+
+  private updateReadout(head: vec3, now: number) {
+    if (!this.readoutObject || !this.readout) return
+    if (now - this.readoutUpdatedAt > 0.25) {
+      this.readoutUpdatedAt = now
+      const line = this.trail.getDebugLine()
+      if (this.readout.text !== line) this.readout.text = line
+    }
+
+    const look = this.cameraTransform.forward.uniformScale(-1)
+    const up = this.cameraTransform.up
+    const target = head.add(look.uniformScale(this.textDistance)).add(up.uniformScale(-this.textDistance * 0.25))
+    const transform = this.readoutObject.getTransform()
+    let position = target
+    if (this.readoutPlaced) {
+      const t = 1 - Math.exp(-6 * getDeltaTime())
+      position = vec3.lerp(transform.getWorldPosition(), target, t)
+    }
+    this.readoutPlaced = true
+    transform.setWorldPosition(position)
+    transform.setWorldRotation(quat.lookAt(head.sub(position).normalize(), up))
   }
 
   private setText(message: string) {

@@ -75,6 +75,9 @@ export class FootstepTrail extends BaseScriptComponent {
   private floorSamples: number[] = [] // recent accepted floor heights
   private floorLocked = false // after calibration the height only moves on strong evidence
   private wantHighAccuracy = false
+  private sessionLabels = false // the running session was created with surface labels
+  private sessionHighAccuracy = false
+  private fixesSinceLock = 0 // "floor corrected by" events since lockFloor()
   private gazeFloorPoint: vec3 | null = null // last place the wearer's gaze met the floor
   private gazeFloorTime = -1
 
@@ -120,6 +123,7 @@ export class FootstepTrail extends BaseScriptComponent {
   beginCalibration() {
     this.wantHighAccuracy = true
     this.floorLocked = false
+    this.fixesSinceLock = 0
     if (this.cameraTransform) this.restartHitTestSession()
   }
 
@@ -130,6 +134,7 @@ export class FootstepTrail extends BaseScriptComponent {
    */
   lockFloor() {
     this.floorLocked = true
+    this.fixesSinceLock = 0
     if (this.wantHighAccuracy) {
       this.wantHighAccuracy = false
       this.restartHitTestSession()
@@ -141,6 +146,26 @@ export class FootstepTrail extends BaseScriptComponent {
   getGazeFloorPoint(maxAge: number): vec3 | null {
     if (!this.gazeFloorPoint || getTime() - this.gazeFloorTime > maxAge) return null
     return this.gazeFloorPoint
+  }
+
+  /**
+   * One short line of floor diagnostics for an on-glasses readout, for example
+   * "floor 158cm  hits 9/24  LOCKED  labels on  HA off  fixes 0".
+   */
+  getDebugLine(): string {
+    let floor = "guess " + this.eyeHeight.toFixed(0) + "cm"
+    if (this.floorDetected && this.cameraTransform) {
+      floor = "floor " + (this.cameraTransform.getWorldPosition().y - this.floorY).toFixed(0) + "cm"
+    }
+    const cluster = this.floorCluster()
+    return (
+      floor +
+      "  hits " + (cluster ? cluster.count : 0) + "/" + this.floorSamples.length +
+      "  " + (this.floorLocked ? "LOCKED" : "calibrating") +
+      "  labels " + (this.sessionLabels ? "on" : "off") +
+      "  HA " + (this.sessionHighAccuracy ? "on" : "off") +
+      "  fixes " + this.fixesSinceLock
+    )
   }
 
   /** True once World Query has found the real floor. */
@@ -300,11 +325,15 @@ export class FootstepTrail extends BaseScriptComponent {
       options.highAccuracy = highAccuracy
       const session = worldQuery.createHitTestSessionWithOptions(options) as HitTestSession
       session.start() // depth is only computed once the session is started
+      this.sessionLabels = true
+      this.sessionHighAccuracy = highAccuracy
       this.log("World Query on, surface labels on, high accuracy " + (highAccuracy ? "on" : "off"))
       return session
     } catch (e) {
       this.log("surface labels or high accuracy not available (" + e + "), using a plain session")
     }
+    this.sessionLabels = false
+    this.sessionHighAccuracy = false
     try {
       const options = HitTestSessionOptions.create()
       options.filter = false
@@ -415,6 +444,7 @@ export class FootstepTrail extends BaseScriptComponent {
     const change = Math.abs(cluster.y - this.floorY)
     if (this.floorLocked) {
       if (change < 2 || cluster.count < FLOOR_SAMPLES_NEEDED) return
+      this.fixesSinceLock++
       this.log("floor corrected by " + (cluster.y - this.floorY).toFixed(1) + " cm")
     } else if (change < 0.5) {
       return

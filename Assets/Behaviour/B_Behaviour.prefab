@@ -34,6 +34,7 @@
     arriveRadius: true
     textDistance: true
     editorWait: true
+    showDebugReadout: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -46,6 +47,7 @@
       textDistance: !<float> 90.000000
       textSize: !<float> 160.000000
       editorWait: 2.500000
+      showDebugReadout: true
       debug: true
   ScriptTypes:
     "":
