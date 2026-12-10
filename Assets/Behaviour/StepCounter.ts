@@ -1,8 +1,10 @@
-// A small step count that appears while the wearer walks.
+// A small step count, on from the start of the experience.
 //
-// Each footprint the trail puts down is one step. The count shows low in the
-// view when a step lands, follows the head softly, and fades away again a
-// few seconds after the wearer stops. It only reads from FootstepTrail.
+// Each footprint the trail puts down is one step. The count sits low in the
+// view, starts at "0 steps", follows the head softly and goes up as the
+// wearer walks. With hideWhenStill on it instead appears when a step lands
+// and fades away a few seconds after the wearer stops. It only reads from
+// FootstepTrail.
 //
 // SPECS displays are additive, so the text fades by its alpha, which reads
 // as getting dimmer. Units are centimetres.
@@ -27,7 +29,11 @@ export class StepCounter extends BaseScriptComponent {
   textSize: number = 120
 
   @input
-  @hint("Seconds without a new step before the counter starts to fade")
+  @hint("Off: the counter is always on. On: it shows only while walking and fades when the wearer stops")
+  hideWhenStill: boolean = false
+
+  @input
+  @hint("With hideWhenStill: seconds without a new step before the counter starts to fade")
   holdSeconds: number = 3
 
   @input
@@ -69,19 +75,24 @@ export class StepCounter extends BaseScriptComponent {
     this.text.size = this.textSize > 0 ? this.textSize : 120
     this.text.horizontalAlignment = HorizontalAlignment.Center
     this.text.verticalAlignment = VerticalAlignment.Center
+    this.text.text = this.label(this.trail.stepCount)
     this.textObject.enabled = false
 
     this.trail.onStep((position: vec3, stepCount: number) => {
       this.lastStepAt = getTime()
-      if (this.text) this.text.text = stepCount === 1 ? "1 step" : stepCount + " steps"
+      if (this.text) this.text.text = this.label(stepCount)
     })
+  }
+
+  private label(count: number): string {
+    return count === 1 ? "1 step" : count + " steps"
   }
 
   private onUpdate() {
     if (!this.cameraTransform || !this.textObject || !this.text) return
 
     const fade = this.fadeSeconds > 0.01 ? this.fadeSeconds : 0.01
-    const walking = getTime() - this.lastStepAt < this.holdSeconds
+    const walking = !this.hideWhenStill || getTime() - this.lastStepAt < this.holdSeconds
     const change = getDeltaTime() / fade
     this.shown = Math.max(0, Math.min(1, this.shown + (walking ? change : -change)))
 
