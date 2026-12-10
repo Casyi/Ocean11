@@ -116,6 +116,7 @@
     _enableYTranslation: true
     _enableZTranslation: true
     showRotationProperties: true
+    _rotationAxis: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -135,7 +136,7 @@
       _enableYTranslation: true
       _enableZTranslation: true
       showRotationProperties: false
-      _rotationAxis: !<string> Y
+      _rotationAxis: All
   ScriptTypes:
     "":
       {}

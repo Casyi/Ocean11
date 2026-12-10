@@ -147,7 +147,7 @@ Nodes:
           ItemIndex: 5
           ItemList: "xyzw : rgba : xyz : rgb : xy : x"
         Default:
-          Variable: [1.5, 1.5, 1.5, 1.5]
+          Variable: [0.8, 0.8, 0.8, 0.8]
         EnableMax:
           Variable: true
         EnableMin:
@@ -176,6 +176,45 @@ Nodes:
       TemplateID: nodes_inputs_parameters_float
       Title1: Float Parameter
       Title2: Max Splat Size (degrees)
+    Node8:
+      DependencyIndex: 8
+      LevelID: 10
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [50.0, 50.0, 50.0, 50.0]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Near fade
+        Max:
+          Variable: 300.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: thinStartCm
+        SortIndex:
+          Variable: 3
+        Step:
+          Variable: 1.0
+        Title:
+          String: Thin Start (cm)
+        Tooltip:
+          String: Closer than this, fewer splats are drawn (fewer the closer they are). 0 switches thinning off.
+      PositionX: -620
+      PositionY: 840
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Thin Start (cm)
     Node7:
       DependencyIndex: 6
       LevelID: 9
@@ -193,6 +232,8 @@ Nodes:
             input_float FadeStartCm;
             input_float HiddenWithinCm;
             input_float MaxSplatAngleDeg;
+            input_float ThinStartCm;
+            input_vec3 SplatCenterObject;
             output_vec3 Center;
             output_vec3 Scale;
 
@@ -200,6 +241,9 @@ Nodes:
             // view in many see-through layers, which is what makes a memory heavy up close.
             // Each splat shrinks as it nears the eyes and is moved out of view once fully faded,
             // and no splat may look larger than MaxSplatAngleDeg.
+            // Closer than ThinStartCm only a share of the splats is drawn, falling with the square of
+            // the distance, so the number of splats per patch of view stays about the same while the
+            // eyes approach. Which splats stay is fixed per splat, so nothing flickers.
             void main()
             {
             	vec3 camPos = system.getCameraPosition();
@@ -217,9 +261,17 @@ Nodes:
             		cap = min(1.0, maxRadius / max(radius, 0.00001));
             	}
 
-            	Scale = SplatScale * max(fade * cap, 0.0001);
-            	// Fully faded: push the splat far beyond the far plane so it is clipped instead of drawn as a dot.
-            	Center = (fade <= 0.001) ? camPos + normalize(toSplat + vec3(0.0, 0.0, 0.0001)) * 1.0e7 : SplatCenterWorld;
+            	float keep = 1.0;
+            	if (ThinStartCm > 0.0) {
+            		float r = dist / ThinStartCm;
+            		keep = clamp(r * r, 0.0, 1.0);
+            	}
+            	float pick = system.getRandomFloat(SplatCenterObject * 0.731);
+            	bool hide = fade <= 0.001 || pick > keep;
+
+            	Scale = hide ? SplatScale * 0.0001 : SplatScale * max(fade * cap, 0.0001);
+            	// Hidden: push the splat far beyond the far plane so it is clipped instead of drawn as a dot.
+            	Center = hide ? camPos + normalize(toSplat + vec3(0.0, 0.0, 0.0001)) * 1.0e7 : SplatCenterWorld;
             }
         CustomCodeNodeAsset:
           ClassType1: REFUID
@@ -248,7 +300,17 @@ Nodes:
           Connection0:
             NodeLevelID: 8
             PortID: Output
-          Variable: 1.5
+          Variable: 0.8
+        SplatCenterObject:
+          Connection0:
+            NodeLevelID: 5
+            PortID: Center
+          Variable: [0.0, 0.0, 0.0]
+        ThinStartCm:
+          Connection0:
+            NodeLevelID: 10
+            PortID: Output
+          Variable: 50.0
         Scale:
           IOType: 1
           Variable: [0.0, 0.0, 0.0]

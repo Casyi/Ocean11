@@ -21,11 +21,11 @@ The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`)
 
 ## Moving and resizing a memory
 
-In the prefab, `MemoryGrab` is the memory's handle, placed at its centre. It has a box collider (42 × 20 × 58 cm), Interaction Kit's Interactable and InteractableManipulation, and `Assets/Memories/Scripts/MemoryHandle.ts`. Pinch with one hand to move the memory anywhere; it only turns around the vertical, so it stays upright. Pinch with both hands, for example on two corners, and pull apart or together to resize it, from 0.25× to 20×. Four glowing corner markers show where to pinch; they keep their size while the memory grows and brighten while it is hovered or held. `MemorySplat` sits under `MemoryGrab`, offset so the splat is centred on it.
+In the prefab, `MemoryGrab` is the memory's handle, placed at its centre. It has a box collider (42 × 20 × 58 cm), Interaction Kit's Interactable and InteractableManipulation, and `Assets/Memories/Scripts/MemoryHandle.ts`. Pinch with one hand from a distance to move the memory anywhere (Interaction Kit does not rotate on a one-hand far pinch). Pinch with both hands, for example on two corners: pull apart or together to resize it from 0.25× to 20×, and turn your hands to rotate it in any direction. Four glowing corner markers show where to pinch; they keep their size while the memory grows and brighten while it is hovered or held. `MemorySplat` sits under `MemoryGrab`, offset so the splat is centred on it.
 
 ## Keeping close-ups light
 
-Up close, a memory fills the view with many layers of see-through splats, and the Lens slows down. `MemorySplat` uses the material `Assets/Memories/Materials/SplatNearFade.mat`. Its shader shrinks splats as they near the eyes and leaves out any within 12 cm. It also stops any single splat from looking larger than 1.5° from the eyes. Far away nothing changes. The three values are on the material: Fade Start, Hidden Within and Max Splat Size. Every memory shown on `MemorySplat` gets this automatically, including the ones the server sends.
+Up close, a memory fills the view with many layers of see-through splats, and the Lens slows down. `MemorySplat` uses the material `Assets/Memories/Materials/SplatNearFade.mat`. Its shader shrinks splats as they near the eyes and leaves out any within 12 cm. Closer than 50 cm it draws only a share of the splats, falling with the square of the distance, so the approach stays light. It also stops any single splat from looking larger than 0.8° from the eyes. Far away nothing changes. The four values are on the material: Fade Start, Hidden Within, Max Splat Size and Thin Start. Every memory shown on `MemorySplat` gets this automatically, including the ones the server sends.
 
 ## The pipeline
 
