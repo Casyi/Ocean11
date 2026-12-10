@@ -1,0 +1,70 @@
+- !<AssetImportMetadata/0f5baca5-c94c-4c92-8121-5aac8c4549f2>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> 1a975d90-b41e-4c45-98a3-84587d27db34
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> 1a975d90-b41e-4c45-98a3-84587d27db34
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> 16fb4f68-7e9e-4de0-b3c7-a7df23ab7b63
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/013f1ed8-950f-488a-7bff-d4f012024854>
+  PrefabRemaps:
+    []
+  Name: MemorySplat
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: -110.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 855b83cb-f5e2-4ce8-4982-5c2d75148e8e
+- !<ObjectPrefabAssetData/16fb4f68-7e9e-4de0-b3c7-a7df23ab7b63>
+  Prototype: !<ObjectOwner/440ac982-b674-44bf-8ccb-dcb4f2ede659>
+    PackagePath: ""
+    objects:
+      - !<own> e1496c37-70ac-4b17-5375-1c181ce98fbe
+- !<GaussianSplattingVisual/855b83cb-f5e2-4ce8-4982-5c2d75148e8e>
+  PrefabRemaps:
+    []
+  Name: Gaussian Splatting
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    []
+  Asset: !<reference> 00000000-0000-0000-0000-000000000000
+  FrostingShell: !<reference> 00000000-0000-0000-0000-000000000000
+  ActiveFrame: 0
+  AutoPlay: true
+  FPS: 30.000000
+- !<SceneObject/e1496c37-70ac-4b17-5375-1c181ce98fbe>
+  PrefabRemaps:
+    []
+  Name: Memories
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 013f1ed8-950f-488a-7bff-d4f012024854
+  Components:
+    []
