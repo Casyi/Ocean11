@@ -118,7 +118,7 @@ export class MemoryClient {
     report({status: "downloading"})
     const response = await this.internet.fetch(this.config.url + `/memories/${id}/splat`, {
       method: "GET",
-      headers: {"X-Memory-Key": this.config.key}
+      headers: this.baseHeaders()
     })
     if (response.status !== 200) throw new Error(`download failed (${response.status})`)
     const bytes = await response.bytes()
@@ -151,8 +151,14 @@ export class MemoryClient {
     })
   }
 
+  // The access key, plus a header that makes ngrok's free addresses skip their "you are visiting"
+  // warning page, which would otherwise answer instead of the server. Other tunnels ignore it.
+  private baseHeaders(): {[name: string]: string} {
+    return {"X-Memory-Key": this.config!.key, "ngrok-skip-browser-warning": "1"}
+  }
+
   private async callJson(method: string, path: string, body: string | null): Promise<{code: number; body: any}> {
-    const headers: {[name: string]: string} = {"X-Memory-Key": this.config!.key}
+    const headers: {[name: string]: string} = this.baseHeaders()
     if (body !== null) headers["Content-Type"] = "application/json"
     const options: any = {method, headers}
     if (body !== null) options.body = body

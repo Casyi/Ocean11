@@ -66,7 +66,7 @@ Up close, a memory fills the view with many layers of see-through splats, and th
 
 1. Area C hands over the photo the dove took.
 2. The Lens uploads it over https (`InternetModule.fetch`; plain http forces Experimental mode).
-3. A Cloudflare tunnel forwards it to the server on the laptop.
+3. A tunnel forwards it to the server on the laptop: ngrok on Justin's fixed address, or a Cloudflare quick tunnel as a fallback.
 4. The server runs Apple ML Sharp, thins the result to 100,000 splats and packs them into MSP1, about 1.70 MB.
 5. The Lens downloads the memory, decodes it into the four buffers of `GaussianSplattingAsset.createFromBuffers`, and puts the asset on `MemorySplat`.
 6. If anything fails or takes too long, the Lens shows the prepared fallback memory instead.
@@ -75,7 +75,7 @@ Up close, a memory fills the view with many layers of see-through splats, and th
 
 `server.py` runs on the laptop with ML Sharp loaded on the graphics card; `splat_pack.py` thins and packs the splats (same thinning as `sharp_to_specs.py`); `test_client.py` sends a photo and checks the memory that comes back.
 
-**Start it** from this folder: `.\run_server.ps1`. The server opens in its own window (about a minute to load), then the Cloudflare tunnel prints an address like `https://some-words.trycloudflare.com`. That address changes every time the tunnel restarts. Close Lens Studio during the demo if you can: sharing the graphics card makes each photo slower.
+**Start it** from this folder: `.\run_server.ps1 -NgrokDomain <Justin's ngrok dev domain>`. The server starts in the background (about a minute to load, output in `local\server.out.log`), then ngrok serves it at that fixed https address, which never changes, so the Lens config never has to either. ngrok (`TOOLS_vibecode\ngrok\ngrok.exe`) uses the authtoken in its own settings on this laptop; the token is in the ngrok dashboard under Identity & Access, and never goes into git or chat. Without `-NgrokDomain` the script starts a Cloudflare quick tunnel instead, whose `https://some-words.trycloudflare.com` address changes every time it restarts. Close Lens Studio during the demo if you can: sharing the graphics card makes each photo slower.
 
 **Access key.** Every request except `/health` needs the header `X-Memory-Key`. The key is created on first start in `MemoriesServer/local/server-key.txt` (git ignores `local/`) or taken from the environment variable `MEMORY_SERVER_KEY`. It travels inside the Lens, so treat it as a door lock against strangers, not as a real secret; never put it in git, a URL or a chat. To change it, delete the file and restart.
 
@@ -110,7 +110,7 @@ The Lens only talks to **https**: Lens Studio refuses `http://` addresses ("URL 
 1. Get `memory-server.json` from Justin, once. It holds `{"url": "<tunnel address>", "key": "<access key>"}`; Justin's copy is in `MemoriesServer/local/for-teammate/`. It does **not** come with `git pull`: git ignores it on purpose, because the key must never be in the repository or anywhere online. So it travels offline: a USB stick, a direct laptop-to-laptop transfer, or typing it in from his screen. Never by chat app or email.
 2. Put it in the project as `Assets/Local/memory-server.json` (create the `Local` folder). Git ignores that folder, so it never gets committed.
 3. Send to SPECS, pick **D Memories**, and pinch **Make a memory**. The first time, SPECS asks to allow the camera with internet; allow it.
-4. If the tunnel restarts, only the address changes; the key stays the same. The address is not a secret (it is useless without the key), so Justin can send the new one by any chat. Replace the `url` value in `Assets/Local/memory-server.json` and send to SPECS again. No new handover needed.
+4. Since 10 December the server has a fixed ngrok address, so the `url` no longer changes when the server or tunnel restarts. If Justin ever falls back to a Cloudflare quick tunnel, only the address changes; the key stays the same. The address is not a secret (it is useless without the key), so he can send it by any chat: replace the `url` value in `Assets/Local/memory-server.json` and send to SPECS again. The Lens sends a `ngrok-skip-browser-warning` header with every request, so ngrok's warning page for free addresses never gets in the way.
 
 The key also ends up inside the Lens on the glasses. That is expected: it stays on the device, not online or in git.
 
@@ -127,7 +127,8 @@ Without the file the log says "MemoryClient: no Assets/Local/memory-server.json"
 | ML Sharp (`sharp.exe`) | `C:\Users\cavan\Documents\TOOLS_vibecode\SPECS\ml-sharp\.venv\Scripts\sharp.exe` |
 | Thinning script | `C:\Users\cavan\Documents\TOOLS_vibecode\SPECS\ml-sharp\sharp_to_specs.py` |
 | Viewer for a quick check | `C:\Users\cavan\Documents\TOOLS_vibecode\SPECS\ml-sharp\quick_view.py` |
-| Cloudflare tunnel | `cloudflared` 2026.7.1, on the PATH |
+| Fixed address | ngrok 3.39.13 (`TOOLS_vibecode\ngrok\ngrok.exe`, signed by ngrok, Inc.), free dev domain |
+| Cloudflare tunnel (fallback) | `cloudflared` 2026.7.1, on the PATH |
 
 ## Detail of a live memory (10 Dec)
 
@@ -143,7 +144,7 @@ Rendered side by side from the cherry photo (front, and 20 degrees to the side):
 | 150,000, grow 0.65 | 2.55 MB | x1.7 | sharper, no holes from the side, but lagged on SPECS (10 Dec evening) |
 | 150,000, grow 0.5 | 2.55 MB | x1.3 | sharpest from the front, see-through holes from the side |
 
-On SPECS, 150,000 lagged; 100,000 ran smoothly on 9 Dec, so it is the default. To change the count, restart only the server; the tunnel address stays the same and the Lens needs no new deploy:
+150,000 was never tested on SPECS (the lag reported on 10 Dec came from the Greenwich place splat, see Docs/PLACES.md); 100,000 ran smoothly on 9 Dec, so it is the default. To change the count, restart only the server; the tunnel address stays the same and the Lens needs no new deploy:
 
     .\run_server.ps1 -NoTunnel -Count 75000
 
