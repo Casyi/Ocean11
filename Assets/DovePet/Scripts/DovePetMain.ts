@@ -160,6 +160,20 @@ export class DovePetMain extends BaseScriptComponent {
       this.pendingSpot = { position: position, rotation: rotation }
       return
     }
+    // A floor estimate can sit a little below the real floor: stand the eggs on the surface
+    // the world mesh actually finds there (as the table placement does), if it finds one.
+    this.placer.snapToSurface(position, (surfaceY) => {
+      let spot = position
+      if (surfaceY !== null && Math.abs(surfaceY - position.y) >= 0.5) {
+        spot = new vec3(position.x, surfaceY, position.z)
+        print("[DovePetMain] Spot moved " + (surfaceY - position.y).toFixed(1) + " cm onto the surface found there")
+      }
+      this.standEggsAt(spot, rotation)
+    })
+  }
+
+  private standEggsAt(position: vec3, rotation: quat): void {
+    if (!this.started) return
     if (this.state.phase === DovePetPhase.Pick) {
       this.state.reset()
     }
@@ -233,8 +247,9 @@ export class DovePetMain extends BaseScriptComponent {
         this.picker.setPickingEnabled(false)
         this.picker.hideAll()
         if (this.externalSpot) {
-          // Another area places the eggs: no table search and no prompt for it.
-          this.placer.stopPlacement()
+          // Another area places the eggs and gives the prompt. The ring still shows where a
+          // surface is found as the wearer looks around, but it chooses nothing.
+          this.placer.startPlacement(true)
           this.ui.hidePromptPanel()
           this.ui.hideEggLabels()
           this.ui.hideRestartButton()
