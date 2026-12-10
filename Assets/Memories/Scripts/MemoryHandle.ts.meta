@@ -1,0 +1,57 @@
+- !<AssetImportMetadata/9425f46c-3ed9-4b7b-adca-86c65c525c1e>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 671c81cb-7e22-429a-af11-7ee3df01103e
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 671c81cb-7e22-429a-af11-7ee3df01103e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> d05c1b68-ea3d-486e-b459-605b1e72b475
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/d05c1b68-ea3d-486e-b459-605b1e72b475>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 2ba962b3-f4e6-47a9-b98d-e54a2b1700d0
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    activeBrightness: false
+    cornerColor: false
+    corners: false
+    idleBrightness: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - corners: !<reference.SceneObject[]>
+        []
+      cornerColor: !<Vec4> {x: 0.750000, y: 0.950000, z: 1.000000, w: 1.000000}
+      idleBrightness: 0.450000
+      activeBrightness: !<float> 1.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject[] corners = {} {"hint":"Corner markers, children of this object"}'
+    - '// @input vec4 cornerColor = {0.75,0.95,1,1} {"hint":"Corner colour. The display only adds light, so keep it bright.", "widget":"color"}'
+    - '// @input float idleBrightness = 0.45 {"hint":"Corner brightness when nobody touches the memory, 0 to 1"}'
+    - '// @input float activeBrightness = 1 {"hint":"Corner brightness while the memory is hovered or held, 0 to 1"}'
