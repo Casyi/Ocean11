@@ -1,0 +1,56 @@
+- !<AssetImportMetadata/75435373-620d-4aa6-a7ed-6b2ef0b83d5d>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 0884a5c2-cc20-44e5-891a-733593d82b77
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 0884a5c2-cc20-44e5-891a-733593d82b77
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 360eebd9-0f62-4d8a-b76e-23ad920e2d89
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/360eebd9-0f62-4d8a-b76e-23ad920e2d89>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 102f5736-9aa1-4c58-99fa-f859c8e41bfe
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    floorSizeCm: false
+    growSeconds: false
+    handSizeCm: false
+    splatMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - splatMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      floorSizeCm: !<float> 80.000000
+      handSizeCm: !<float> 20.000000
+      growSeconds: 1.600000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material splatMaterial {"hint":"Material for the splat (SplatNearFade.mat from the Memories area)"}'
+    - '// @input float floorSizeCm = 80 {"hint":"Longest side of the memory when it lands on the floor, cm", "widget":"slider", "min":30, "max":250, "step":5}'
+    - '// @input float handSizeCm = 20 {"hint":"Longest side of the memory when it sits on the hand, cm", "widget":"slider", "min":8, "max":60, "step":1}'
+    - '// @input float growSeconds = 1.6 {"hint":"Seconds the memory takes to grow out of the particles"}'

@@ -253,6 +253,7 @@
     - !<own> 9c108247-1141-4443-94ea-46a4b0ba7e42
     - !<own> b646c105-9b71-4642-9652-38b44067425a
     - !<own> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
+    - !<own> f172e9f4-71ed-4706-9f29-5fdd7ca232e1
 - !<SceneObject/4ade5a21-8ddf-4e33-aba9-b31dd889ac10>
   PrefabRemaps:
     []
@@ -315,6 +316,7 @@
     showHints: true
     hintOffset: true
     stealFrom: true
+    testMemory: true
     landing: true
     floorBelowHead: true
     revealScale: true
@@ -352,6 +354,8 @@
       stealFrom: hand
       revealMode: particles
       particles: !<MappingBased.AssignableType_5> b646c105-9b71-4642-9652-38b44067425a
+      splatDrop: !<MappingBased.AssignableType_6> f172e9f4-71ed-4706-9f29-5fdd7ca232e1
+      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
       floorBelowHead: !<float> 150.000000
       revealScale: 2.600000
@@ -363,7 +367,7 @@
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
       photoCheck: ask
-      viewfinder: !<MappingBased.AssignableType_6> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
+      viewfinder: !<MappingBased.AssignableType_7> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
       countdownSeconds: !<float> 3.000000
       catchAt: front
       cardOnBirds: carry
@@ -660,6 +664,27 @@
     []
   Components:
     - !<own> 0b83645d-8dea-4175-bbb1-fd9b4ad7428d
+- !<ScriptComponent/f172e9f4-71ed-4706-9f29-5fdd7ca232e1>
+  PrefabRemaps:
+    []
+  Name: MemorySplatDrop
+  Enabled: true
+  ScriptAsset: !<reference> 0884a5c2-cc20-44e5-891a-733593d82b77
+  ScriptInputsDefault:
+    floorSizeCm: true
+    handSizeCm: true
+    growSeconds: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      splatMaterial: !<reference.Material> be8cfb1a-19ad-4371-ac53-09a7bc0b0c6d
+      floorSizeCm: !<float> 80.000000
+      handSizeCm: !<float> 20.000000
+      growSeconds: 1.600000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f6df7751-931e-4cc4-a982-267c17d9e6ec>
   PrefabRemaps:
     []

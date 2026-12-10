@@ -280,6 +280,8 @@
     stealFrom: true
     revealMode: true
     particles: true
+    splatDrop: true
+    testMemory: true
     landing: true
     floorBelowHead: true
     revealScale: true
@@ -319,6 +321,8 @@
       stealFrom: hand
       revealMode: pull
       particles: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      splatDrop: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
       floorBelowHead: !<float> 150.000000
       revealScale: 2.600000
@@ -330,7 +334,7 @@
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
       photoCheck: ask
-      viewfinder: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      viewfinder: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
       countdownSeconds: !<float> 3.000000
       catchAt: front
       cardOnBirds: carry
