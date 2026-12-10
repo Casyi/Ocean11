@@ -93,6 +93,7 @@
   Children:
     - !<own> 6f199d0f-04d4-4211-8d90-74ebee5d4978
     - !<own> 65ca6840-1f13-49d1-b8ea-b73a468bb8d6
+    - !<own> e6fd9aab-331c-4dfc-ac46-6a9da30b7c22
   Components:
     - !<own> 63a61b4f-84f1-45d6-b536-ed1843768c82
 - !<ScriptComponent/5ddda7c3-8992-46c6-b04e-66ed7eaa6317>
@@ -255,6 +256,42 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/87c6057b-5053-4b99-ab15-49bacb708233>
+  PrefabRemaps:
+    []
+  Name: PlaceStories
+  Enabled: true
+  ScriptAsset: !<reference> 6853ddd6-830c-4320-b767-07445e4c4196
+  ScriptInputsDefault:
+    storyDelaySeconds: true
+    storyVolume: true
+    showTestButtons: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      handle: !<MappingBased.AssignableType_1> 83b69c61-dad5-4e76-b3ef-87483833ddc4
+      splats: !<reference.GaussianSplattingAsset[]>
+        - !<reference> 6a523999-abbc-4e32-b5ec-b371d6e5d466
+        - !<reference> 295f6e5e-9633-444b-8bad-1690b2af0959
+        - !<reference> 0a7bbd56-161a-4569-bdc3-8794a9130a67
+        - !<reference> be6e8d33-cba5-4524-862d-16a8add115a4
+      stories: !<reference.AudioTrackAsset[]>
+        - !<reference> edb4a96e-00f4-4cf4-8c79-61e084109392
+        - !<reference> 82b76061-7939-439a-9aec-f353a0c9916c
+        - !<reference> 584c5b09-f80d-43c1-a2bb-b02f9001e855
+        - !<reference> 8167880c-8dbd-42e6-ab45-91f722d5e33b
+      names: !<string[]>
+        - Magritte Museum
+        - La Fleur en Papier Doré
+        - Le Greenwich
+        - Pigeon Soldier
+      storyDelaySeconds: !<float> 5.000000
+      storyVolume: !<float> 1.000000
+      showTestButtons: true
+  ScriptTypes:
+    "":
+      {}
 - !<RenderMeshVisual/8d14c635-99cd-4ebd-9b32-2cc14e450f48>
   PrefabRemaps:
     []
@@ -383,6 +420,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/e6fd9aab-331c-4dfc-ac46-6a9da30b7c22>
+  PrefabRemaps:
+    []
+  Name: PlaceStories
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -22.000000, y: -22.000000, z: -50.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 87c6057b-5053-4b99-ab15-49bacb708233
 - !<SceneObject/f9695356-bb8a-4c79-be42-50a3d9c1fd21>
   PrefabRemaps:
     []

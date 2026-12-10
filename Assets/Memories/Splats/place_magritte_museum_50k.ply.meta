@@ -1,0 +1,28 @@
+- !<AssetImportMetadata/f25d7185-24a1-4752-a23b-89aa7af97916>
+  ImportedAssetIds:
+    place_magritte_museum_50k: !<reference> 6a523999-abbc-4e32-b5ec-b371d6e5d466
+  ImporterName: GaussianSplattingAssetImporter
+  PrimaryAsset: !<reference> 6a523999-abbc-4e32-b5ec-b371d6e5d466
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    place_magritte_museum_50k: !<own> 89586a7d-9210-4feb-bc80-c3db081c1de8
+  DependentFiles:
+    []
+  ImporterSettings: !<GaussianSplattingImporterSettings>
+    CompressionProfile: Balanced
+    BitsCenter: 10
+    BitsScale: 10
+    BitsRotation: 8
+    QuatPackingMethod: Automatic
+    BitsColor: 7
+    PreserveOrder: false
+    MinimumOpacity: 0.000000
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<GaussianSplattingAssetData/89586a7d-9210-4feb-bc80-c3db081c1de8>
+  Recenter: false
+  Pivot: {x: 0.000000, y: 0.000000, z: 0.000000}
+  FlipXY: false
+  Scale: 1.000000

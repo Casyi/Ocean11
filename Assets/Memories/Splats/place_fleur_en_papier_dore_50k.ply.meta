@@ -1,0 +1,28 @@
+- !<AssetImportMetadata/c334f1e7-3a76-4e51-b37e-18f34facbc18>
+  ImportedAssetIds:
+    place_fleur_en_papier_dore_50k: !<reference> 295f6e5e-9633-444b-8bad-1690b2af0959
+  ImporterName: GaussianSplattingAssetImporter
+  PrimaryAsset: !<reference> 295f6e5e-9633-444b-8bad-1690b2af0959
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    place_fleur_en_papier_dore_50k: !<own> 09ff723a-f423-47fc-876d-da638ffc7c04
+  DependentFiles:
+    []
+  ImporterSettings: !<GaussianSplattingImporterSettings>
+    CompressionProfile: Balanced
+    BitsCenter: 10
+    BitsScale: 10
+    BitsRotation: 8
+    QuatPackingMethod: Automatic
+    BitsColor: 7
+    PreserveOrder: false
+    MinimumOpacity: 0.000000
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<GaussianSplattingAssetData/09ff723a-f423-47fc-876d-da638ffc7c04>
+  Recenter: false
+  Pivot: {x: 0.000000, y: 0.000000, z: 0.000000}
+  FlipXY: false
+  Scale: 1.000000

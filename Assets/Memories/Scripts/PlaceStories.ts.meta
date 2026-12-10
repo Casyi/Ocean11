@@ -1,0 +1,75 @@
+- !<AssetImportMetadata/cc2ec2ee-2b0d-40f3-bb84-75e70bd5b981>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 6853ddd6-830c-4320-b767-07445e4c4196
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 6853ddd6-830c-4320-b767-07445e4c4196
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 1b70726e-c091-4293-a890-93b5c85f2300
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/1b70726e-c091-4293-a890-93b5c85f2300>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 9da1a5e7-2cec-441d-bb99-e596fa18ecae
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    handle: false
+    names: false
+    showTestButtons: false
+    splats: false
+    stories: false
+    storyDelaySeconds: false
+    storyVolume: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - handle: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      splats: !<reference.GaussianSplattingAsset[]>
+        []
+      stories: !<reference.AudioTrackAsset[]>
+        []
+      names: !<string[]>
+        []
+      storyDelaySeconds: !<float> 5.000000
+      storyVolume: !<float> 1.000000
+      showTestButtons: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"<span style=\"color: #60A5FA;\">PlaceStories – a place splat and its spoken story</span>"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"References"}'
+    - '// @input AssignableType_1 handle {"hint":"The MemoryHandle on MemoryGrab, which shows the place"}'
+    - '// @input Asset.GaussianSplattingAsset[] splats = {} {"hint":"Prepared splats of the places, one per place"}'
+    - '// @input Asset.AudioTrackAsset[] stories = {} {"hint":"Story recordings, in the same order as the splats"}'
+    - '// @input string[] names = {} {"hint":"Place names for the test buttons and the counts, in the same order as the splats"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @ui {"widget":"group_start", "label":"Settings"}'
+    - '// @input float storyDelaySeconds = 5 {"hint":"Seconds between the place opening and the voice starting", "widget":"slider", "min":0, "max":15, "step":0.5}'
+    - '// @input float storyVolume = 1 {"hint":"Loudness of the voice, 0 to 1", "widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input bool showTestButtons = true {"hint":"Show one test button per place under this object. Switch off when another area opens the places."}'
+    - '// @ui {"widget":"group_end"}'
