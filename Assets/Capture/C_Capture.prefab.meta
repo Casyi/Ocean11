@@ -271,6 +271,9 @@
   ScriptAsset: !<reference> b4f0dc2d-bbb7-4e9e-ae2c-94a7ce344671
   ScriptInputsDefault:
     cameraObject: true
+    photoCapture: true
+    gestureDetector: true
+    showButton: true
     showHints: true
     hintOffset: true
     stealFrom: true
@@ -292,6 +295,9 @@
       returnBird: !<reference.SceneObject> 174c6c38-5c76-4876-5712-5c8722076e27
       captureButton: !<reference.SceneObject> 383375e6-47c3-4994-50b3-fa8e2d2d5996
       trail: !<MappingBased.AssignableType_1> 0b83645d-8dea-4175-444e-0264b528bd72
+      photoCapture: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      gestureDetector: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      showButton: true
       demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
       hintText: !<reference.Text> 03988c90-aa57-4338-5542-45873aaf27fb
       showHints: true

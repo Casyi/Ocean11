@@ -42,11 +42,14 @@
     dove: false
     flyOffDistance: false
     flyOffSpeed: false
+    gestureDetector: false
     hintOffset: false
     hintText: false
     modelYawOffset: false
+    photoCapture: false
     returnBird: false
     returnDelay: false
+    showButton: false
     showHints: false
     stealFrom: false
     trail: false
@@ -66,6 +69,9 @@
       returnBird: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       captureButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       trail: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      photoCapture: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      gestureDetector: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      showButton: true
       demoPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       hintText: !<reference.Text> 00000000-0000-0000-0000-000000000000
       showHints: true
@@ -92,6 +98,9 @@
     - '// @input SceneObject returnBird {"hint":"Bird that comes back carrying the card"}'
     - '// @input SceneObject captureButton {"hint":"3D button that takes the photo (poke or pinch it)"}'
     - // @input AssignableType_1 trail
+    - '// @input AssignableType_2 photoCapture {"hint":"Takes the real photo (camera). Empty: the demo photo is used."}'
+    - '// @input AssignableType_3 gestureDetector {"hint":"Detects the photo gesture (pick the gesture on that component)"}'
+    - '// @input bool showButton = true {"hint":"Show the blue button too (always works, also in the editor)"}'
     - '// @input Asset.Texture demoPhoto {"hint":"Photo used until real capture exists (M2), and in demo mode"}'
     - '// @input Component.Text hintText {"hint":"Text that tells the user what to do next"}'
     - '// @ui {"widget":"group_end"}'

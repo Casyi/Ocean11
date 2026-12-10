@@ -10,6 +10,8 @@
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { CaptureBus } from "./CaptureBus"
 import { CourierTrail } from "./CourierTrail"
+import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
+import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
 
 enum Phase {
   Idle,
@@ -68,6 +70,20 @@ export class CaptureFlow extends BaseScriptComponent {
   @input
   @allowUndefined
   trail: CourierTrail
+
+  @input
+  @allowUndefined
+  @hint("Takes the real photo (camera). Empty: the demo photo is used.")
+  photoCapture: PhotoCapture
+
+  @input
+  @allowUndefined
+  @hint("Detects the photo gesture (pick the gesture on that component)")
+  gestureDetector: PhotoGestureDetector
+
+  @input
+  @hint("Show the blue button too (always works, also in the editor)")
+  showButton: boolean = true
 
   @input
   @hint("Photo used until real capture exists (M2), and in demo mode")
@@ -203,22 +219,33 @@ export class CaptureFlow extends BaseScriptComponent {
     this.dove.enabled = false
     this.returnBird.enabled = false
 
-    this.makeInteractable(this.captureButton, 6, () => this.startCapture())
+    this.makeInteractable(this.captureButton, 6, () => this.startCapture(null))
+    if (this.gestureDetector) {
+      const onShot = (shot: GestureShot) => this.startCapture(shot)
+      const onProgress = (g: string, p: number) => this.onGestureProgress(g, p)
+      this.gestureDetector.addShotListener(onShot)
+      this.gestureDetector.addProgressListener(onProgress)
+      this.busUnsubs.push(() => {
+        this.gestureDetector.removeShotListener(onShot)
+        this.gestureDetector.removeProgressListener(onProgress)
+      })
+    }
     this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
 
-    this.listen<void>(CaptureBus.requestCapture, () => this.startCapture())
+    this.listen<void>(CaptureBus.requestCapture, () => this.startCapture(null))
     this.listen<void>(CaptureBus.forceReturn, () => {
       if (this.phase === Phase.Waiting) this.waitLeft = 0
       else this.returnNow = true // takes effect as soon as the courier is out of sight
     })
     this.listen<void>(CaptureBus.demoStart, () => {
       this.demoMode = true
-      this.startCapture()
+      if (this.photoCapture) this.photoCapture.demoMode = true
+      this.startCapture(null)
     })
 
     if (this.hintText) this.hintText.getSceneObject().enabled = this.showHints
     this.placeButton()
-    this.setHint("Poke the blue button to take a photo")
+    this.setHint(this.idleHint(false))
     this.ready = true
     print("[CaptureFlow] ready - poke the capture button")
   }
@@ -263,7 +290,31 @@ export class CaptureFlow extends BaseScriptComponent {
     return this.inFront(this.catchOffset.x, -this.catchOffset.y, this.catchOffset.z)
   }
 
+  private idleHint(again: boolean): string {
+    const mode = this.gestureDetector ? this.gestureDetector.mode : "none"
+    const what = again ? "another photo" : "a photo"
+    let g = ""
+    if (mode === "frame") g = "Frame it with both hands"
+    else if (mode === "pinchHold") g = "Pinch and hold"
+    else if (mode === "palmTap") g = "Tap your palm"
+    else if (mode === "any") g = "Frame it with both hands"
+    if (g !== "" && this.showButton) return g + "\nor poke the blue button for " + what
+    if (g !== "") return g + "\nto take " + what
+    return "Poke the blue button\nto take " + what
+  }
+
+  private onGestureProgress(gesture: string, p: number): void {
+    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
+    if (p > 0) this.setHint("Hold still...")
+    else this.setHint(this.idleHint(this.phase === Phase.Caught))
+  }
+
   private placeButton(): void {
+    if (this.gestureDetector) this.gestureDetector.setEnabled(true)
+    if (!this.showButton) {
+      this.captureButton.enabled = false
+      return
+    }
     this.captureHead()
     this.captureButton.getTransform().setWorldPosition(this.inFront(50, 4, 17))
     this.captureButton.enabled = true
@@ -282,16 +333,39 @@ export class CaptureFlow extends BaseScriptComponent {
 
   // ---------- the loop ----------
 
-  private startCapture(): void {
+  private startCapture(shot: GestureShot | null): void {
     if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
     this.moves = []
     this.captureHead()
     this.photoCounter++
     this.photoId = "photo_" + Date.now() + "_" + this.photoCounter
+    const id = this.photoId
     this.returnNow = false
-    const tex = this.demoPhoto
-    if (this.photoMaterial && this.photoMaterial.mainPass && tex) this.photoMaterial.mainPass.baseTex = tex
-    else if (tex) print("[CaptureFlow] WARNING: card photo material has no pass, photo not shown")
+    if (this.gestureDetector) this.gestureDetector.setEnabled(false)
+    print("[CaptureFlow] capture by " + (shot ? shot.gesture : "button"))
+
+    // The card shows the photo as soon as it exists (camera copy can take a frame or a still ~1-3 s).
+    if (this.photoCapture) {
+      this.setCardPhoto(null)
+      this.photoCapture.capture(this.frameRect(shot), (r: CaptureResult) => {
+        if (!this.ready || this.photoId !== id) return
+        this.setCardPhoto(r.texture)
+        print("[CaptureFlow] photo from " + r.source + " " + r.width + "x" + r.height)
+        if (r.texture) {
+          CaptureBus.onPhotoTaken.invoke({ photoId: id, texture: r.texture, width: r.width, height: r.height })
+        }
+      })
+    } else {
+      this.setCardPhoto(this.demoPhoto)
+      if (this.demoPhoto) {
+        CaptureBus.onPhotoTaken.invoke({
+          photoId: id,
+          texture: this.demoPhoto,
+          width: this.demoPhoto.getWidth(),
+          height: this.demoPhoto.getHeight()
+        })
+      }
+    }
     this.captureButton.enabled = false
     this.returnBird.enabled = false
 
@@ -303,14 +377,6 @@ export class CaptureFlow extends BaseScriptComponent {
     this.phase = Phase.CardAppear
     this.sfx("shutter", this.card)
     this.sfx("card_appear", this.card)
-    if (tex) {
-      CaptureBus.onPhotoTaken.invoke({
-        photoId: this.photoId,
-        texture: tex,
-        width: tex.getWidth(),
-        height: tex.getHeight()
-      })
-    }
     this.addMove(this.card, p, p, p, 0.5, 0.01, 1, false, () => {
       if (this.stealFrom === "air") {
         this.doveSteal()
@@ -318,6 +384,30 @@ export class CaptureFlow extends BaseScriptComponent {
         this.cardToHand()
       }
     })
+  }
+
+  private setCardPhoto(tex: Texture | null): void {
+    if (!this.photoMaterial || !this.photoMaterial.mainPass) {
+      print("[CaptureFlow] WARNING: card photo material has no pass, photo not shown")
+      return
+    }
+    // Until the photo arrives the face stays plain bright (no texture = base colour).
+    if (tex) this.photoMaterial.mainPass.baseTex = tex
+  }
+
+  /** Two-hand frame: the rectangle the fingers span, in camera-image coords. */
+  private frameRect(shot: GestureShot | null): ImageRect | null {
+    if (!shot || !shot.frameCorners || !this.photoCapture) return null
+    let minX = 1, minY = 1, maxX = 0, maxY = 0, n = 0
+    for (const c of shot.frameCorners) {
+      const uv = this.photoCapture.worldToImage(c)
+      if (!uv) continue
+      minX = Math.min(minX, uv.x); minY = Math.min(minY, uv.y)
+      maxX = Math.max(maxX, uv.x); maxY = Math.max(maxY, uv.y)
+      n++
+    }
+    if (n < 2 || maxX - minX < 0.05 || maxY - minY < 0.05) return null
+    return { min: new vec2(Math.max(0, minX), Math.max(0, minY)), max: new vec2(Math.min(1, maxX), Math.min(1, maxY)) }
   }
 
   private cardToHand(): void {
@@ -504,7 +594,7 @@ export class CaptureFlow extends BaseScriptComponent {
     if (!this.hintText || !this.showHints) return
     if (this.hintTimer > 0) {
       this.hintTimer -= dt
-      if (this.hintTimer <= 0 && this.phase === Phase.Caught) this.setHint("Poke the blue button to take another photo")
+      if (this.hintTimer <= 0 && this.phase === Phase.Caught) this.setHint(this.idleHint(true))
     }
     // Lazy follow: glide toward a spot in front of the eyes, facing the user.
     const camT = this.cameraObject.getTransform()

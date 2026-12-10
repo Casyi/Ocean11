@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/e6bb0477-8e36-44ca-846b-c059b5cb84f3>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 02f1f67d-e29e-4077-b300-4969a9631429
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 02f1f67d-e29e-4077-b300-4969a9631429
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 1539cb02-4839-466e-b00f-8c27296c6ec9
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/1539cb02-4839-466e-b00f-8c27296c6ec9>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 1aee23ac-7c2f-4c79-9282-de3cb2ab21c0
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cropMode: false
+    demoMode: false
+    demoPhoto: false
+    maxSize: false
+    useStillOnDevice: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - demoPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      useStillOnDevice: true
+      maxSize: !<float> 512.000000
+      cropMode: center
+      demoMode: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Texture demoPhoto {"hint":"Fallback photo; also always used when Demo Mode is on"}'
+    - '// @input bool useStillOnDevice = true {"hint":"On device, use a high-res still capture session (else a copy of the live stream frame)"}'
+    - '// @input float maxSize = 512 {"hint":"Output side limit in pixels"}'
+    - '// @input string cropMode = "center" {"widget":"combobox", "values":[{"label":"Center square", "value":"center"}, {"label":"Full frame", "value":"full"}, {"label":"Framed area", "value":"framed"}]}'
+    - '// @input bool demoMode {"hint":"Always return the demo photo (no camera)"}'

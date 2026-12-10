@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/bb281761-0173-45c7-bbf7-daaafa8a853f>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 7b203335-5725-4f3e-a7dd-50c98de0d00c
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 7b203335-5725-4f3e-a7dd-50c98de0d00c
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 308fa486-009c-4b2c-8d0f-9af61f42ee06
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/308fa486-009c-4b2c-8d0f-9af61f42ee06>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: b16107a6-b87a-4335-9ffa-cc133aaaa09b
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cooldownSeconds: false
+    holdSeconds: false
+    mode: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - mode: any
+      holdSeconds: 0.800000
+      cooldownSeconds: !<float> 2.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input string mode = "any" {"widget":"combobox", "values":[{"label":"Two-hand frame", "value":"frame"}, {"label":"Pinch and hold", "value":"pinchHold"}, {"label":"Palm tap", "value":"palmTap"}, {"label":"Any of them", "value":"any"}, {"label":"None (button only)", "value":"none"}]}'
+    - '// @input float holdSeconds = 0.8 {"hint":"Pinch hold time, and how long the two-hand frame must be held still (seconds)"}'
+    - '// @input float cooldownSeconds = 2 {"hint":"Ignore new shots for this long after one (seconds)"}'
