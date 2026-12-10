@@ -19,10 +19,15 @@ export interface Pigeon {
   setGrowth(g: number): void
 }
 
+import { Head } from "./Head"
+
 let service: PigeonService | null = null
 
 /** Beak-to-tail length (cm) of the adult pigeon under a holder of world scale 1. */
 const ADULT_LENGTH_AT_UNIT = 155
+
+/** Size of the sky picture behind a sky dove, relative to the prefab's. */
+const SKY_PICTURE_SCALE = 0.5
 
 function findBelow(obj: SceneObject, type: string): any {
   const own = obj.getComponent(type as any)
@@ -42,6 +47,48 @@ function hideMeshes(obj: SceneObject): void {
   for (let i = 0; i < n; i++) hideMeshes(obj.getChild(i))
 }
 
+/** Finds the first object with this name below obj (inclusive). */
+function findNamed(obj: SceneObject, name: string): SceneObject | null {
+  if (obj.name === name) return obj
+  const n = obj.getChildrenCount()
+  for (let i = 0; i < n; i++) {
+    const found = findNamed(obj.getChild(i), name)
+    if (found) return found
+  }
+  return null
+}
+
+/**
+ * Magritte's sky bird (storyboard step 13: "its body is a cut-out of blue sky with clouds"):
+ * the prefab's own sky picture ("Image", Casyi's MaskBehindModel + Image.mat with depth
+ * GreaterEqual) sits just behind the bird facing the camera and only draws where the bird
+ * covers it, after the bird. It shipped switched off and aimed at a camera of another scene.
+ */
+function makeSky(inst: SceneObject): void {
+  const img = findNamed(inst, "Image")
+  const cam = Head.object()
+  if (!img || !cam) {
+    print("Pigeons: no sky picture in the pigeon prefab")
+    return
+  }
+  const scripts = img.getComponents("Component.ScriptComponent") as any[]
+  for (let i = 0; i < scripts.length; i++) {
+    if (scripts[i] && scripts[i].depthOffset !== undefined) {
+      scripts[i].camera = cam
+      // The picture paints sky over anything in front of it: keep it just around the bird, so a
+      // photo card hanging below stays a photo.
+    }
+  }
+  const look = img.getComponent("Component.LookAtComponent") as LookAtComponent
+  if (look) look.target = cam
+  const image = img.getComponent("Component.Image") as Image
+  if (image) image.setRenderOrder(20) // after the bird, so it can replace the bird's colour
+  // MaskBehindModel reads its size on first enable, so shrink before switching it on.
+  const t = img.getTransform()
+  t.setLocalScale(t.getLocalScale().uniformScale(SKY_PICTURE_SCALE))
+  img.enabled = true
+}
+
 export const Pigeons = {
   available(): boolean {
     return service !== null && !isNull(service) && !isNull(service.pigeonPrefab)
@@ -51,7 +98,7 @@ export const Pigeons = {
    * Gives `bird` the pigeon's look. lengthCm: beak-to-tail length of the adult in world cm.
    * Returns null (and leaves the bird as it was) when there is no pigeon prefab.
    */
-  dress(bird: SceneObject, opts: { lengthCm?: number; growth?: number; clip?: string; name?: string } = {}): Pigeon | null {
+  dress(bird: SceneObject, opts: { lengthCm?: number; growth?: number; clip?: string; name?: string; sky?: boolean } = {}): Pigeon | null {
     if (!Pigeons.available() || !bird) return null
     const svc = service!
     try {
@@ -79,6 +126,8 @@ export const Pigeons = {
       const length = opts.lengthCm !== undefined ? opts.lengthCm : svc.defaultLengthCm
       const birdScale = Math.max(1e-6, bird.getTransform().getWorldScale().x)
       ht.setLocalScale(vec3.one().uniformScale(length / (ADULT_LENGTH_AT_UNIT * birdScale)))
+
+      if (opts.sky) makeSky(inst)
 
       let clipNow = ""
       const pigeon: Pigeon = {

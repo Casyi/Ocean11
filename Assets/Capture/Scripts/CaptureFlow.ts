@@ -153,6 +153,10 @@ export class CaptureFlow extends BaseScriptComponent {
   @input
   @hint("Length (cm) of the courier pigeon at full size")
   doveLengthCm: number = 26
+
+  @input
+  @hint("The courier is a sky dove: its body shows blue sky with clouds (storyboard step 13)")
+  skyDove: boolean = false
   @ui.group_end
 
   private phase: Phase = Phase.Idle
@@ -221,7 +225,7 @@ export class CaptureFlow extends BaseScriptComponent {
     this.cardBaseScale = this.card.getTransform().getLocalScale()
     this.doveBaseScale = this.dove.getTransform().getLocalScale()
     // The courier is the shared animated pigeon (adult, flapping); it faces the dove's +Z itself.
-    this.pigeon = Pigeons.dress(this.dove, { lengthCm: this.doveLengthCm || 26, growth: 1, clip: "Flap", name: "CourierPigeon" })
+    this.pigeon = Pigeons.dress(this.dove, { lengthCm: this.doveLengthCm || 26, growth: 1, clip: "Flap", name: "CourierPigeon", sky: this.skyDove })
     if (this.pigeon) this.modelYawOffset = 0
     if (this.cardPhoto) {
       this.photoMaterial = this.cardPhoto.mainMaterial.clone()
