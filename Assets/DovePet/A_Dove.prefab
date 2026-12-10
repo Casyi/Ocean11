@@ -657,10 +657,8 @@
   ScriptInputs:
     "":
       baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
-      cloudMaterial: !<reference.Material> e8caf8bd-0b39-45f2-b6d0-371843480b26
       adultBird: !<reference.SceneObject> 9c69ef6f-5f2a-4943-a15a-28af33b3cc32
       holeRadiusCm: !<float> 35.000000
-      openRadiusCm: !<float> 95.000000
       spotlightHeightCm: !<float> 230.000000
   ScriptTypes:
     "":

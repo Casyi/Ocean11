@@ -129,51 +129,6 @@
   ScriptTypes:
     "":
       {}
-- !<ScriptComponent/15bb4144-0990-48ba-a754-364b862ca23a>
-  PrefabRemaps:
-    []
-  Name: MagritteFlock
-  Enabled: true
-  ScriptAsset: !<reference> e73ec5f2-8de8-4fc2-8e15-1e830345f264
-  ScriptInputsDefault:
-    birdLook: true
-    birdCount: true
-    spread: true
-    flapRate: true
-    touchRadius: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      birdMaterial: !<reference.Material> 518389c9-1ccc-4cd8-a9b4-7119e9d457aa
-      birdLook: photo
-      birdCount: !<float> 5.000000
-      birdSize: !<float> 22.000000
-      spread: !<float> 28.000000
-      flapRate: 2.200000
-      touchRadius: !<float> 10.000000
-  ScriptTypes:
-    "":
-      {}
-- !<SceneObject/174c6c38-5c76-4876-a8ed-a378ddf891d8>
-  PrefabRemaps:
-    - 174c6c38-5c76-4876-a8ed-a378ddf891d8: a9fbd5de-2225-4af9-697e-5c751e54a904
-    - 4ade5a21-8ddf-4e33-aba9-b31dd889ac10: b66ae137-a1bb-4d33-62bf-53fa3e15aa82
-    - 818912a8-fbe6-4025-be47-bc4176cee562: 7b774e7d-6ecc-470c-7aac-3c3b7a7ec2ab
-    - 9bfdbe88-44eb-4975-a2cd-8d00f2b3e151: 25391b26-f7cf-41b8-43d1-77a709e5ba24
-    - b9995056-c484-4658-b887-e69f5c479378: e778683c-c3b9-4212-54e7-5eb5d92f599e
-  Name: ReturnBird
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 30.000000, y: 20.000000, z: -150.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 12.000000, y: 12.000000, z: 12.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> b9995056-c484-4658-b887-e69f5c479378
-  Components:
-    []
 - !<SceneObject/383375e6-47c3-4994-af4c-0571d2d2a669>
   PrefabRemaps:
     []
@@ -244,12 +199,10 @@
     - !<own> ecd32f25-5da0-4866-988b-a75ae04553d9
     - !<own> 82ad1619-92e8-4021-a330-6ea2b40e70ce
     - !<own> b207a031-cd05-4a1f-b5f4-a0977efb0ed9
-    - !<own> 174c6c38-5c76-4876-a8ed-a378ddf891d8
   Components:
     - !<own> 7b8c54e2-791c-4cb3-bccd-1dcc5ce84b47
     - !<own> b4e5a5fb-7f40-4c54-9f17-45adb58b0c02
     - !<own> be918207-95c4-442c-8948-deacec511045
-    - !<own> 15bb4144-0990-48ba-a754-364b862ca23a
     - !<own> 9c108247-1141-4443-94ea-46a4b0ba7e42
     - !<own> b646c105-9b71-4642-9652-38b44067425a
     - !<own> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
@@ -258,21 +211,6 @@
     - !<own> 8145895a-476d-477e-b2c2-ac7e90ac032e
     - !<own> ad080e78-d6b0-4403-a949-f7255f465e9d
     - !<own> 7c005cdc-418a-49bf-bd1f-b9d22fc31495
-- !<SceneObject/4ade5a21-8ddf-4e33-aba9-b31dd889ac10>
-  PrefabRemaps:
-    []
-  Name: geometry_0
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 9bfdbe88-44eb-4975-a2cd-8d00f2b3e151
 - !<RenderMeshVisual/6d72144b-0c0f-4d4a-9418-9579a9724cd4>
   PrefabRemaps:
     []
@@ -286,8 +224,8 @@
   ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
   ShadowDensity: 1.000000
   Materials:
-    - !<reference> 26d2ef2a-90d3-4f58-90e9-4dde2497bb93
-  Mesh: !<reference> 9c95fc03-984e-43a0-86f4-52dac61cbd40
+    - !<reference> d90c825d-4652-4e04-b3d8-26995a19b5c8
+  Mesh: !<reference> 30f42342-865c-4014-9b7f-4b49041715f1
   Skin: !<reference> 00000000-0000-0000-0000-000000000000
   BlendShapesEnabled: true
   BlendNormals: false
@@ -320,21 +258,12 @@
     showHints: true
     hintOffset: true
     stealFrom: true
-    testMemory: true
-    landing: true
-    revealScale: true
-    returnDelay: true
-    returnMode: true
-    maxMemoryWait: true
     flyOffSpeed: true
     flyOffDistance: true
     cardDistance: true
     photoCheck: true
-    flowMode: true
     countdownSeconds: true
     catchAt: true
-    cardOnBirds: true
-    circleSpeed: true
     modelYawOffset: true
   ScriptTypesDefault:
     {}
@@ -344,41 +273,25 @@
       card: !<reference.SceneObject> 448f24e3-ec0e-45d0-8a4e-32bbfcf754db
       cardPhoto: !<reference.RenderMeshVisual> bd63cc76-fe43-4029-87d8-72ec732398ea
       dove: !<reference.SceneObject> b207a031-cd05-4a1f-b5f4-a0977efb0ed9
-      returnBird: !<reference.SceneObject> 174c6c38-5c76-4876-a8ed-a378ddf891d8
       captureButton: !<reference.SceneObject> 383375e6-47c3-4994-af4c-0571d2d2a669
       trail: !<MappingBased.AssignableType_1> 0b83645d-8dea-4175-bbb1-fd9b4ad7428d
       photoCapture: !<MappingBased.AssignableType_2> b4e5a5fb-7f40-4c54-9f17-45adb58b0c02
       gestureDetector: !<MappingBased.AssignableType_3> be918207-95c4-442c-8948-deacec511045
       showButton: true
-      flock: !<MappingBased.AssignableType_4> 15bb4144-0990-48ba-a754-364b862ca23a
       demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
       hintText: !<reference.Text> 03988c90-aa57-4338-aabd-ba78c550d804
       showHints: true
       hintOffset: !<Vec3> {x: 60.000000, y: 14.000000, z: 0.000000}
       stealFrom: hand
-      revealMode: particles
-      particles: !<MappingBased.AssignableType_5> b646c105-9b71-4642-9652-38b44067425a
-      splatDrop: !<MappingBased.AssignableType_6> f172e9f4-71ed-4706-9f29-5fdd7ca232e1
-      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
-      landing: floor
-      revealScale: 2.600000
-      returnDelay: !<float> 6.000000
-      returnMode: delay
-      maxMemoryWait: !<float> 90.000000
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
       photoCheck: ask
-      flowMode: palette
-      courier: !<MappingBased.AssignableType_7> ad080e78-d6b0-4403-a949-f7255f465e9d
-      viewfinder: !<MappingBased.AssignableType_8> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
+      courier: !<MappingBased.AssignableType_4> ad080e78-d6b0-4403-a949-f7255f465e9d
+      viewfinder: !<MappingBased.AssignableType_5> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
       countdownSeconds: !<float> 3.000000
       catchAt: front
-      cardOnBirds: carry
-      circleDistance: !<float> 65.000000
-      circleRadius: !<float> 25.000000
-      circleSpeed: 0.400000
       modelYawOffset: !<float> 0.000000
   ScriptTypes:
     "":
@@ -428,21 +341,6 @@
   ScriptTypes:
     "":
       {}
-- !<SceneObject/818912a8-fbe6-4025-be47-bc4176cee562>
-  PrefabRemaps:
-    []
-  Name: Scene
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 4ade5a21-8ddf-4e33-aba9-b31dd889ac10
-  Components:
-    []
 - !<SceneObject/82ad1619-92e8-4021-a330-6ea2b40e70ce>
   PrefabRemaps:
     []
@@ -496,8 +394,6 @@
     "":
       modelMesh: !<reference.RenderMesh> c6a55dab-c6ff-48ac-aa2b-67cfcc770d2b
       modelRotation: !<Vec3> {x: 0.000000, y: 0.000000, z: 0.000000}
-      modelVisual: !<reference.RenderMeshVisual> 9bfdbe88-44eb-4975-a2cd-8d00f2b3e151
-      modelRoot: !<reference.SceneObject> 174c6c38-5c76-4876-a8ed-a378ddf891d8
       photoMaterial: !<reference.Material> 12f8ae19-4a27-4c29-861f-36f0f9ad1e1c
       projection: top
       birdSize: !<float> 22.000000
@@ -527,26 +423,6 @@
   ScriptTypes:
     "":
       {}
-- !<RenderMeshVisual/9bfdbe88-44eb-4975-a2cd-8d00f2b3e151>
-  PrefabRemaps:
-    []
-  Name: geometry_0
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> 26d2ef2a-90d3-4f58-90e9-4dde2497bb93
-  Mesh: !<reference> 9c95fc03-984e-43a0-86f4-52dac61cbd40
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
 - !<ScriptComponent/9c108247-1141-4443-94ea-46a4b0ba7e42>
   PrefabRemaps:
     []
@@ -610,11 +486,7 @@
       {}
 - !<SceneObject/b207a031-cd05-4a1f-b5f4-a0977efb0ed9>
   PrefabRemaps:
-    - 06fb43fe-a437-4fe1-83d3-bd49737087d9: e778683c-c3b9-4212-54e7-5eb5d92f599e
-    - 6d72144b-0c0f-4d4a-9418-9579a9724cd4: 25391b26-f7cf-41b8-43d1-77a709e5ba24
-    - b207a031-cd05-4a1f-b5f4-a0977efb0ed9: a9fbd5de-2225-4af9-697e-5c751e54a904
-    - cff99419-7b9e-42ae-a562-fc9fadb4e1ee: 7b774e7d-6ecc-470c-7aac-3c3b7a7ec2ab
-    - f6df7751-931e-4cc4-a982-267c17d9e6ec: b66ae137-a1bb-4d33-62bf-53fa3e15aa82
+    []
   Name: CourierDove
   Enabled: true
   Layers: 1
@@ -674,21 +546,6 @@
   ScriptTypes:
     "":
       {}
-- !<SceneObject/b9995056-c484-4658-b887-e69f5c479378>
-  PrefabRemaps:
-    []
-  Name: Scenes
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 818912a8-fbe6-4025-be47-bc4176cee562
-  Components:
-    []
 - !<RenderMeshVisual/bd63cc76-fe43-4029-87d8-72ec732398ea>
   PrefabRemaps:
     []

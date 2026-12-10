@@ -78,7 +78,16 @@ export interface DoveProvider {
   release(dove: SceneObject): void
 }
 
+export interface FloorOpenedArgs {
+  /** Centre of the hole, on the floor (world, cm). */
+  position: vec3
+}
+
 class GameBusImpl {
+  // ---- The hatch (FloorCrack sends; the sky dove and the egg follow) ----
+  /** The floor has broken open onto the sky. */
+  readonly floorOpened = new BusEvent<FloorOpenedArgs>()
+
   // ---- Sent by area C ----
   readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()
   readonly onCourierDeparted = new BusEvent<PhotoIdArgs>()

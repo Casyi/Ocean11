@@ -2,7 +2,7 @@
 // Area C, M7: one 3D dove per photo, with the photo projected across its body and wings (like a
 // slide projector shining the photo onto the model), so it reads as a bird cut out of the memory.
 //
-// The dove's shape is read once from the courier dove model (modelVisual) and split into a left
+// The dove's shape is read once from a mesh asset (modelMesh, the adult dove) and split into a left
 // and a right half that beat like wings. All birds share these two meshes; each bird only has its
 // own material (its photo). Birds circle a centre point given by setCenter(); poke or pinch one and
 // the touch listeners get its photo id.
@@ -31,22 +31,12 @@ interface PhotoBird {
 @component
 export class PhotoBirds3D extends BaseScriptComponent {
   @input
-  @allowUndefined
-  @hint("Bird shape: a mesh asset (e.g. the adult dove). If empty, the Model Visual below is used")
+  @hint("Bird shape: a mesh asset (the adult dove, Capture/Models)")
   modelMesh: RenderMesh
 
   @input
   @hint("Rotation applied to Model Mesh so its head points +Z and its back +Y (degrees)")
   modelRotation: vec3 = new vec3(0, 0, 0)
-
-  @input
-  @allowUndefined
-  @hint("Fallback shape: the dove model's mesh visual in the scene, e.g. the courier dove's mesh")
-  modelVisual: RenderMeshVisual
-
-  @input
-  @hint("The dove model's root object (its forward is +Z, up is +Y)")
-  modelRoot: SceneObject
 
   @input
   @hint("Unlit material to copy for each bird; its Base Texture becomes the photo (the card photo material)")
@@ -213,10 +203,9 @@ export class PhotoBirds3D extends BaseScriptComponent {
   private build(): void {
     if (this.built) return
     this.built = true
-    const useMesh = !!this.modelMesh
-    const mesh: RenderMesh | null = useMesh ? this.modelMesh : this.modelVisual ? this.modelVisual.mesh : null
+    const mesh: RenderMesh | null = this.modelMesh ? this.modelMesh : null
     if (!mesh) {
-      print("[PhotoBirds3D] WARNING: no model mesh or visual set")
+      print("[PhotoBirds3D] WARNING: no model mesh set")
       return
     }
     let pos: number[] = []
@@ -237,19 +226,10 @@ export class PhotoBirds3D extends BaseScriptComponent {
       print("[PhotoBirds3D] dove mesh is empty")
       return
     }
-    // Vertex positions in the model root's space (keeps the model's import rotation and scale).
-    let m: mat4
-    if (useMesh) {
-      const r = this.modelRotation || vec3.zero()
-      const q = quat.fromEulerAngles(r.x * MathUtils.DegToRad, r.y * MathUtils.DegToRad, r.z * MathUtils.DegToRad)
-      m = mat4.compose(vec3.zero(), q, vec3.one())
-    } else {
-      const visualWorld = this.modelVisual.getSceneObject().getTransform().getWorldTransform()
-      const rootInv = this.modelRoot
-        ? this.modelRoot.getTransform().getInvertedWorldTransform()
-        : this.modelVisual.getSceneObject().getTransform().getInvertedWorldTransform()
-      m = rootInv.mult(visualWorld)
-    }
+    // The model's rotation fix, so its head points +Z and its back +Y.
+    const r = this.modelRotation || vec3.zero()
+    const q = quat.fromEulerAngles(r.x * MathUtils.DegToRad, r.y * MathUtils.DegToRad, r.z * MathUtils.DegToRad)
+    const m = mat4.compose(vec3.zero(), q, vec3.one())
     const pts: vec3[] = []
     let mn = new vec3(1e9, 1e9, 1e9)
     let mx = new vec3(-1e9, -1e9, -1e9)

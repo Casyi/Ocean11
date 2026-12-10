@@ -125,9 +125,7 @@
     skyDepth: true
     chunkColor: true
     openDistance: true
-    openWithEggHatch: true
     replaceRing: true
-    replaceDoveHole: true
     testOpenAfter: true
     seed: true
     debug: true
@@ -149,9 +147,7 @@
       chunkColor: !<Vec4> {x: 0.950000, y: 0.920000, z: 0.860000, w: 1.000000}
       lineColor: !<Vec4> {x: 1.000000, y: 0.960000, z: 0.900000, w: 1.000000}
       openDistance: !<float> 130.000000
-      openWithEggHatch: false
       replaceRing: true
-      replaceDoveHole: true
       testOpenAfter: !<float> 0.000000
       seed: !<float> 7.000000
       debug: true
