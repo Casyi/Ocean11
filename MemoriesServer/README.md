@@ -17,6 +17,10 @@ The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`)
 
 `Assets/Memories/Splats/test_cherry_100k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
 
+## Keeping close-ups light
+
+Up close, a memory fills the view with many layers of see-through splats, and the Lens slows down. `MemorySplat` uses the material `Assets/Memories/Materials/SplatNearFade.mat`. Its shader shrinks splats as they near the eyes and leaves out any within 12 cm. It also stops any single splat from looking larger than 1.5° from the eyes. Far away nothing changes. The three values are on the material: Fade Start, Hidden Within and Max Splat Size. Every memory shown on `MemorySplat` gets this automatically, including the ones the server sends.
+
 ## The pipeline
 
 1. Area C hands over the photo the dove took.
