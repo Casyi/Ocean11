@@ -1,0 +1,80 @@
+- !<AssetImportMetadata/575bc656-e595-428f-8657-505cbf3c9859>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 11d3e8a7-94a5-4eba-901e-10062b37b27e
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 11d3e8a7-94a5-4eba-901e-10062b37b27e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 7d58eca6-f6bb-4588-9165-7b6e885f00af
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/7d58eca6-f6bb-4588-9165-7b6e885f00af>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: e769de82-d627-4bed-9ec3-0f301a6d85a4
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    breakMaterial: false
+    breakSound: false
+    controller: false
+    crackSound: false
+    debug: false
+    glowMaterial: false
+    openDistance: false
+    pictureGain: false
+    pieceCount: false
+    seed: false
+    testHoldAt: false
+    testOpenAfter: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - controller: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      breakMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      glowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      crackSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      breakSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      openDistance: !<float> 150.000000
+      testOpenAfter: !<float> 0.000000
+      testHoldAt: !<float> 0.000000
+      pictureGain: 1.300000
+      pieceCount: !<float> 17.000000
+      seed: !<float> 5.000000
+      debug: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 controller {"hint":"The floor window this breaks open. Turn on its Start Closed."}'
+    - '// @input Asset.Material breakMaterial {"hint":"Behaviour/Materials/FloorBreak.mat: plays the falling pieces from their position texture"}'
+    - '// @input Asset.Material glowMaterial {"hint":"Behaviour/Materials/FootprintGlow.mat: additive, for the glowing crack lines"}'
+    - '// @input Asset.AudioTrackAsset crackSound {"hint":"Optional. Played as the floor cracks"}'
+    - '// @input Asset.AudioTrackAsset breakSound {"hint":"Optional. Played as the pieces break away"}'
+    - "// @input float openDistance = 150 {\"hint\":\"Break when the wearer's head comes within this many cm of the middle of the hole, measured along the floor. 0 never breaks this way.\"}"
+    - '// @input float testOpenAfter {"hint":"For testing in the Preview: break this many seconds after the first crack appears. 0 waits for the wearer."}'
+    - '// @input float testHoldAt {"hint":"For screenshots in the Preview: stop the fall this many seconds after the floor breaks. 0 plays it through."}'
+    - "// @input float pictureGain = 1.3 {\"hint\":\"Brightness of the camera's picture of the floor on the pieces. Above 1 so they read on the see-through display.\"}"
+    - '// @input float pieceCount = 17 {"hint":"How many pieces the floor breaks into, 8 to 24"}'
+    - '// @input float seed = 5 {"hint":"The same number always gives the same break"}'
+    - // @input bool debug = true

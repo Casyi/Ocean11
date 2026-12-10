@@ -1,0 +1,250 @@
+- !<AssetImportMetadata/390fba64-39e1-4f55-9f71-3449421d1e83>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> 41009e36-8f57-43cf-8d1a-a58d18d231f6
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> 41009e36-8f57-43cf-8d1a-a58d18d231f6
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> ba76e878-f8d6-4ce3-8048-5ff8cf5dfe05
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/256b7547-b49a-494f-6568-b162d2e8a068>
+  PrefabRemaps:
+    []
+  Name: GlassSheenB
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 12.000000, y: -0.100000, z: 12.000000}
+    Rotation: {x: 0.000000, y: 40.000000, z: 0.000000}
+    Scale: {x: 50.000000, y: 1.000000, z: 3.400000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3b9275cb-25b1-4061-421b-456941bea5c2
+- !<SceneObject/30eb9c92-5ffb-44b4-40ed-a5e4acff91b5>
+  PrefabRemaps:
+    []
+  Name: Pigeons
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/3870bc8c-55a1-4931-7601-b30d3c66dce8>
+  PrefabRemaps:
+    []
+  Name: Sky
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: -900.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 12600.000000, y: 1.000000, z: 12600.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> aea29b7a-e5ad-433b-6045-8dbfb7a2a05a
+- !<RenderMeshVisual/3b9275cb-25b1-4061-421b-456941bea5c2>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 51
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> f4911e46-37e8-40da-a133-5fbc9adf8917
+  Mesh: !<reference> c5ef9fe6-db7b-4df5-abee-f9a483e0e4e2
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/41da8da6-4d2e-422c-66f7-b5974bce85f1>
+  PrefabRemaps:
+    []
+  Name: GlassSheenA
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -5.000000, y: -0.100000, z: -5.000000}
+    Rotation: {x: 0.000000, y: 40.000000, z: 0.000000}
+    Scale: {x: 78.000000, y: 1.000000, z: 8.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 76023662-4daf-4518-5f69-f4e350f097d7
+- !<SceneObject/43ad6b5c-6eaf-4b04-7f82-96de253b9feb>
+  PrefabRemaps:
+    []
+  Name: Crumbs
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<ScriptComponent/600ff3fd-b185-4620-5123-bd64baf10c09>
+  PrefabRemaps:
+    []
+  Name: FloorWindowController
+  Enabled: true
+  ScriptAsset: !<reference> 243cb4fa-1530-402a-b802-32808c8a0887
+  ScriptInputsDefault:
+    camera: true
+    shapeSeed: true
+    approachDistance: true
+    juvenileShare: true
+    youngestGrowth: true
+    oldestJuvenileGrowth: true
+    standAngle: true
+    standGap: true
+    signLine1: true
+    masterVolume: true
+    eyeHeight: true
+    autoPlace: true
+    debugTimeScale: true
+    startClosed: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      pigeonPrefab: !<reference.ObjectPrefab> 71aff2eb-f450-48be-82af-12ecf283ba68
+      crumbMesh: !<reference.RenderMesh> 507d3aff-63b8-4b90-b307-5d5f6ff17476
+      crumbMaterial: !<reference.Material> b2f57ff5-a289-4574-b6d1-707a83fdaf59
+      pigeonsRoot: !<reference.SceneObject> 30eb9c92-5ffb-44b4-40ed-a5e4acff91b5
+      crumbsRoot: !<reference.SceneObject> 43ad6b5c-6eaf-4b04-7f82-96de253b9feb
+      occluderMaterial: !<reference.Material> 4bb72064-a815-4d48-93e3-24b892d8d780
+      glassMaterial: !<reference.Material> 4b110113-4cf8-4253-ab91-98018db2380a
+      concreteMaterial: !<reference.Material> 1fe118ff-8606-4992-a0f5-f6af0e6b8fc1
+      breakMaterial: !<reference.Material> 64b9a2e4-212f-483b-9864-af717452d474
+      breakDarkMaterial: !<reference.Material> 4547a81a-6885-4227-96b0-5cb72975c3af
+      crackWallMaterial: !<reference.Material> 15382ab1-d5f7-4a18-a688-6d273aa8a717
+      crackWallDarkMaterial: !<reference.Material> 940c0928-c561-4f39-b6d8-1ab37ac08264
+      crackMaterial: !<reference.Material> 1f86187b-e245-4ff3-9e44-de915c4ebbde
+      openingSize: !<float> 180.000000
+      shapeSeed: !<float> 11.000000
+      pigeonCount: !<float> 7.000000
+      approachDistance: !<float> 100.000000
+      pigeonScale: 0.140000
+      juvenileShare: 0.450000
+      youngestGrowth: !<float> 0.000000
+      oldestJuvenileGrowth: 0.550000
+      standAngle: !<float> 28.000000
+      standGap: !<float> 50.000000
+      standPrefab: !<reference.ObjectPrefab> b85a2d77-a3b9-4f4f-a5bd-1dc7e2231a2d
+      rubblePrefab: !<reference.ObjectPrefab> 5f730e93-b6e9-4341-ada2-4951e38670de
+      signFont: !<reference.Font> c14307d3-3c7f-4f2b-84d9-a12cee485ca3
+      signLine1: Ne pas nourrir les oiseaux.
+      signLine2: Ce ne sont pas des oiseaux.
+      masterVolume: 0.800000
+      ambienceTrack: !<reference.AudioTrackAsset> 8339d554-dba9-4023-9154-91b11cb019d4
+      cooTrack1: !<reference.AudioTrackAsset> 1af913f1-c0df-4f31-9633-24e66a1a3bdf
+      cooTrack2: !<reference.AudioTrackAsset> e97901a5-c401-4c03-ad58-1e34bcc8a0b9
+      cooTrack3: !<reference.AudioTrackAsset> 94590a73-4f45-4eab-91a0-4c62e5c6e2de
+      flapTrack1: !<reference.AudioTrackAsset> 342fc67f-8439-40b6-8b29-353a575a7ed6
+      flapTrack2: !<reference.AudioTrackAsset> d2c4faed-384f-42c3-8e3a-91c6eea20caf
+      landTrack: !<reference.AudioTrackAsset> d3a56a98-9e40-48bd-bf24-18a90fa71ba0
+      peckTrack1: !<reference.AudioTrackAsset> 6888660c-f96f-4cd8-8475-9ae7f38ef085
+      peckTrack2: !<reference.AudioTrackAsset> 58ba086d-b4f0-4548-884e-5f869a27c091
+      peckTrack3: !<reference.AudioTrackAsset> ab8ce510-8084-495e-9758-ce42af0a893a
+      crumbLandTrack: !<reference.AudioTrackAsset> c46ff86d-e7b5-42fc-92d4-e2e2e0bd7d94
+      pickupTrack: !<reference.AudioTrackAsset> dc184f25-1348-47e7-9f58-11c4e29d3f0e
+      placeDistance: !<float> 250.000000
+      eyeHeight: !<float> 150.000000
+      autoPlace: true
+      debugTimeScale: !<float> 1.000000
+      startClosed: false
+  ScriptTypes:
+    "":
+      {}
+- !<RenderMeshVisual/76023662-4daf-4518-5f69-f4e350f097d7>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 51
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> f4911e46-37e8-40da-a133-5fbc9adf8917
+  Mesh: !<reference> c5ef9fe6-db7b-4df5-abee-f9a483e0e4e2
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/aea29b7a-e5ad-433b-6045-8dbfb7a2a05a>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 33783174-29a4-486d-b961-8a49a1ab27f0
+  Mesh: !<reference> c5ef9fe6-db7b-4df5-abee-f9a483e0e4e2
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/ba76e878-f8d6-4ce3-8048-5ff8cf5dfe05>
+  Prototype: !<ObjectOwner/e51ae264-0860-4c11-976e-b461ce3daf95>
+    PackagePath: ""
+    objects:
+      - !<own> cdc789e8-dac9-4a19-7acb-aa1072867635
+- !<SceneObject/cdc789e8-dac9-4a19-7acb-aa1072867635>
+  PrefabRemaps:
+    []
+  Name: FloorWindow
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3870bc8c-55a1-4931-7601-b30d3c66dce8
+    - !<own> 41da8da6-4d2e-422c-66f7-b5974bce85f1
+    - !<own> 256b7547-b49a-494f-6568-b162d2e8a068
+    - !<own> 30eb9c92-5ffb-44b4-40ed-a5e4acff91b5
+    - !<own> 43ad6b5c-6eaf-4b04-7f82-96de253b9feb
+  Components:
+    - !<own> 600ff3fd-b185-4620-5123-bd64baf10c09

@@ -255,6 +255,10 @@ export class FloorWindowController extends BaseScriptComponent {
   @hint("Recording aid: below 1 the Lens only advances while the preview is being captured frame by frame. Leave at 1.")
   debugTimeScale: number = 1
 
+  @input
+  @hint("Start with the floor whole: no hole, sky, glass, stand, sound or birds until reveal() is called (FloorBreakReveal does this)")
+  startClosed: boolean = false
+
   private pigeons: Pigeon[] = []
   private crumbs: Crumb[] = []
   /** Outline radii per angle step: floor edge, bottom of the slab edge, outer edge of the chipped lip. */
@@ -317,6 +321,14 @@ export class FloorWindowController extends BaseScriptComponent {
   private ripples: {obj: SceneObject; mat: Material; age: number}[] = []
   private cloudLayer: SceneObject | null = null
   private cloudShift = 0
+  // startClosed: what is hidden until reveal(), and the glass fading in after it
+  private started = false
+  private closed = false
+  private closedObjects: SceneObject[] = []
+  private hiddenGlass: SceneObject[] = []
+  private glassAlpha = 1
+  private glassFadeT = 1
+  private glassFades: {pass: Pass; color: vec4}[] = []
 
   onAwake() {
     if (!this.camera) {
@@ -376,6 +388,110 @@ export class FloorWindowController extends BaseScriptComponent {
       hand.onPinchUp.add(() => this.letGo(handType))
       hand.onPinchCancel.add(() => this.letGo(handType))
     }
+    if (this.startClosed) {
+      this.close()
+    }
+    this.started = true
+  }
+
+  // ---------------------------------------------------------------- closed floor (startClosed)
+
+  /** Hides everything under this object and silences the sky until reveal(). */
+  private close() {
+    this.closed = true
+    for (let i = 0; i < this.sceneObject.getChildrenCount(); i++) {
+      const child = this.sceneObject.getChild(i)
+      if (child.enabled) {
+        child.enabled = false
+        this.closedObjects.push(child)
+      }
+    }
+    if (this.ambience) {
+      this.ambience.stop(false)
+    }
+  }
+
+  private isGlass(o: SceneObject): boolean {
+    return o.name.indexOf("Glass") === 0
+  }
+
+  /** True once the window is placed and has stopped looking for the real floor. */
+  isReady(): boolean {
+    return this.started && !(this.autoPlace && this.camera && !this.placed) && !this.hitSession
+  }
+
+  /** The hole's outline: radius (cm) per rim sample, at angle i / count * 2π from +X toward +Z, in this object's space. */
+  getOutline(): number[] {
+    return this.rimTop.slice()
+  }
+
+  /** Thickness of the floor slab at the edge of the hole, cm. */
+  getSlabDepth(): number {
+    return SLAB_DEPTH
+  }
+
+  getCameraObject(): SceneObject | null {
+    return this.camera
+  }
+
+  /** Shows the hole, sky, stand and sound after startClosed, and lets the birds come. The glass waits for showGlass() unless showGlass is true. */
+  reveal(showGlass: boolean) {
+    if (this.closed) {
+      this.closed = false
+      for (const o of this.closedObjects) {
+        if (isNull(o)) {
+          continue
+        }
+        if (this.isGlass(o)) {
+          this.hiddenGlass.push(o)
+        } else {
+          o.enabled = true
+        }
+      }
+      this.closedObjects = []
+      if (this.ambience) {
+        this.ambience.play(-1)
+      }
+    }
+    if (showGlass) {
+      this.showGlass()
+    }
+  }
+
+  /** Brings in the glass held back by reveal(false), fading it in. */
+  showGlass() {
+    if (this.hiddenGlass.length === 0) {
+      return
+    }
+    this.glassFades = []
+    for (const o of this.hiddenGlass) {
+      if (isNull(o)) {
+        continue
+      }
+      o.enabled = true
+      const visual = o.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      if (visual && visual.mainMaterial && o.name !== "GlassPane") {
+        // The pane's own material is faded through glassAlpha in updateLook.
+        visual.mainMaterial = visual.mainMaterial.clone()
+        const pass = visual.mainMaterial.mainPass
+        this.glassFades.push({pass, color: pass.baseColor})
+      }
+    }
+    this.hiddenGlass = []
+    this.glassFadeT = 0
+    this.updateGlassFade(0)
+  }
+
+  isRevealed(): boolean {
+    return !this.closed
+  }
+
+  private updateGlassFade(dt: number) {
+    this.glassFadeT = Math.min(1, this.glassFadeT + dt / 0.6)
+    this.glassAlpha = this.smooth(0, 1, this.glassFadeT)
+    for (const f of this.glassFades) {
+      f.pass.baseColor = new vec4(f.color.x, f.color.y, f.color.z, f.color.w * this.glassAlpha)
+    }
   }
 
   /** A thin collider on the pane so pinching / clicking at the glass also drops a crumb there. */
@@ -408,7 +524,7 @@ export class FloorWindowController extends BaseScriptComponent {
    * the lifted piece there, or takes one from the dish and tosses it in one go.
    */
   private onScreenPress(screen: vec2) {
-    if (!this.placed || !this.camera) {
+    if (!this.placed || !this.camera || this.closed) {
       return
     }
     const cam = this.camera.getComponent("Component.Camera") as Camera
@@ -538,6 +654,9 @@ export class FloorWindowController extends BaseScriptComponent {
 
   /** Pinch at the dish: a piece of bread comes away between thumb and finger and stays there until the pinch opens. */
   private pickUp(handType: "left" | "right", force: boolean = false) {
+    if (this.closed) {
+      return
+    }
     for (const c of this.crumbs) {
       if (c.state === "held" && c.hand === handType) {
         return
@@ -1382,7 +1501,7 @@ export class FloorWindowController extends BaseScriptComponent {
       const len = Math.max(1, eye.length)
       const cos = Math.max(0, Math.min(1, eye.y / len))
       const fres = Math.pow(1 - cos, 3)
-      this.glassMaterial.mainPass.baseColor = new vec4(0.86, 0.93, 1, 0.08 + 0.36 * fres)
+      this.glassMaterial.mainPass.baseColor = new vec4(0.86, 0.93, 1, (0.08 + 0.36 * fres) * this.glassAlpha)
     }
   }
 
@@ -2189,7 +2308,7 @@ export class FloorWindowController extends BaseScriptComponent {
 
   /** The viewer has come up to the hole and is looking down into it: the first bird answers. */
   private updateApproach(dt: number) {
-    if (!this.camera || (this.autoPlace && !this.placed)) {
+    if (!this.camera || (this.autoPlace && !this.placed) || this.closed) {
       return
     }
     const camT = this.camera.getTransform()
@@ -2224,6 +2343,9 @@ export class FloorWindowController extends BaseScriptComponent {
   }
 
   private updateArrivals(dt: number) {
+    if (this.closed) {
+      return
+    }
     for (let i = this.pending.length - 1; i >= 0; i--) {
       this.pending[i] -= dt
       if (this.pending[i] <= 0) {
@@ -2567,6 +2689,9 @@ export class FloorWindowController extends BaseScriptComponent {
     const real = Math.min(getDeltaTime(), 0.05)
     this.realDt = real
     this.updatePlacement(real)
+    if (this.glassFadeT < 1) {
+      this.updateGlassFade(real)
+    }
     this.updateLook()
     if (this.recording) {
       // Capturing the preview drops it to a couple of frames a second. Each such frame advances

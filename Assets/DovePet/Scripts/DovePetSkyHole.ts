@@ -119,7 +119,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
     return this.phase >= Phase.Opening
   }
 
-  /** Crack and spotlight at the spot. Can be called again to move them until the crack opens. */
+  /** Crack and pool of light at the spot. Can be called again to move them until the crack opens. */
   begin(spot: vec3, rotation: quat, viewer: Transform | null): void {
     if (this.isBusy()) return
     this.spot = spot
@@ -134,7 +134,9 @@ export class DovePetSkyHole extends BaseScriptComponent {
       this.phaseStart = getTime()
       this.hole!.enabled = false
       this.crack!.enabled = true
-      this.spotlight!.enabled = true
+      // No cone of light from above: on SPECS its top is cut off at the edge of the view.
+      // The warm pool of light on the floor stays.
+      this.spotlight!.enabled = false
       this.lightPool!.enabled = true
       this.crack!.getTransform().setLocalScale(vec3.one().uniformScale(0.05))
     }
