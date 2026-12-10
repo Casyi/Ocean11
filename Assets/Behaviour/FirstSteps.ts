@@ -9,6 +9,9 @@
 //     Footprints start here, so the walk is the first test of the trail.
 //  3. Inside the ring: onArrived listeners fire.
 //
+// FloorCrack, when it is in the scene, draws the hatch spot as a crack in the
+// floor instead of the ring, and breaks it open as the wearer comes near.
+//
 // The ring marks where the dove hatches. When the dove area (A Dove) is
 // running too, its table search is switched off and its eggs are stood on the
 // floor inside the ring, so "Walk to the circle" leads to the eggs.
@@ -48,11 +51,15 @@ export class FirstSteps extends BaseScriptComponent {
 
   @input
   @hint("The wearer has arrived when their head is within this many cm of the ring's centre")
-  arriveRadius: number = 45
+  arriveRadius: number = 80
 
   @input
   @hint("Arrival distance in cm when the eggs stand in the ring, so the wearer stops short of them")
   arriveRadiusAtEggs: number = 90
+
+  @input
+  @hint("What the wearer is told once the hatch spot is on the floor")
+  walkPrompt: string = "Walk to the circle"
 
   @input
   @hint("Distance in cm from the eyes to the prompt text")
@@ -85,6 +92,7 @@ export class FirstSteps extends BaseScriptComponent {
 
   private hatchPosition: vec3 | null = null
   private hatchRotation: quat = quat.quatIdentity()
+  private ringHidden = false
   private arrivedListeners: ((position: vec3) => void)[] = []
 
   onAwake() {
@@ -100,6 +108,36 @@ export class FirstSteps extends BaseScriptComponent {
   /** True once the wearer has reached the hatch ring. */
   hasArrived(): boolean {
     return this.stage === Stage.Arrived
+  }
+
+  /** Where the hatch spot is on the floor, or null until the floor is found and it is placed. */
+  getHatchPosition(): vec3 | null {
+    return this.hatchPosition
+  }
+
+  /** How far the wearer's head is from the hatch spot, along the floor, in cm. Null until the spot is placed. */
+  getDistanceToHatch(): number | null {
+    if (this.hatchPosition === null || !this.cameraTransform) return null
+    const head = this.cameraTransform.getWorldPosition()
+    const dx = head.x - this.hatchPosition.x
+    const dz = head.z - this.hatchPosition.z
+    return Math.sqrt(dx * dx + dz * dz)
+  }
+
+  /** Where the wearer's head is, or null before the camera is found. */
+  getHeadPosition(): vec3 | null {
+    return this.cameraTransform ? this.cameraTransform.getWorldPosition() : null
+  }
+
+  /** The dove area's main script while that area is running, else null. */
+  getDove(): DovePetMain | null {
+    return this.dove !== null && !isNull(this.dove) ? this.dove : null
+  }
+
+  /** Hides or shows the placeholder ring at the hatch spot, for a script that draws something better there. */
+  setRingVisible(visible: boolean) {
+    this.ringHidden = !visible
+    if (this.hatchPosition !== null) this.anchors.setMarkerVisible(HATCH, visible)
   }
 
   private onStart() {
@@ -211,7 +249,7 @@ export class FirstSteps extends BaseScriptComponent {
     this.placeHatch(head, floorY)
     this.placeEggs()
     this.trail.printsEnabled = true
-    this.setText("Walk to the circle")
+    this.setText(this.walkPrompt || "Walk to the circle")
     this.hideTextAt = now + 6
     this.stage = Stage.Walk
     this.stageStart = now
@@ -233,7 +271,7 @@ export class FirstSteps extends BaseScriptComponent {
     this.hatchPosition = new vec3(head.x + ahead.x * this.hatchDistance, floorY, head.z + ahead.z * this.hatchDistance)
     this.hatchRotation = quat.angleAxis(Math.atan2(-ahead.x, -ahead.z), UP) // faces back to the wearer
     this.anchors.setAnchorPose(HATCH, this.hatchPosition, this.hatchRotation)
-    this.anchors.setMarkerVisible(HATCH, true)
+    this.anchors.setMarkerVisible(HATCH, !this.ringHidden)
   }
 
   // ---- stage 2: walk to the ring ----
