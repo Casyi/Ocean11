@@ -6,19 +6,16 @@
 //    offset left or right. The toes point the way the wearer faces, read from
 //    the head: along the travel when walking forward, against it when walking
 //    backward, and where the wearer looks when stepping sideways.
-//  - The floor height is the lowest height that several recent World Query
-//    hits agree on, taken where the wearer looks down and at the floor a
-//    little ahead. Once locked it only moves on strong evidence. Until a hit
-//    arrives (or in the Lens Studio Preview, where there are none) the floor
-//    is assumed to be eyeHeight below the head's starting position.
+//  - The floor height comes from Snap's AutoFloorFinder package, which
+//    estimates it from many World Query hits and keeps it honest over time.
+//    Until it has an answer the floor is assumed to be eyeHeight below the
+//    head's starting position.
 //
 // Units are centimetres, as everywhere in Lens Studio.
 
+import { AutoFloorFinder } from "AutoFloorFinder.lspkg/Scripts/AutoFloorFinder"
+
 const UP = new vec3(0, 1, 0)
-const FLOOR_SAMPLES_NEEDED = 8
-const FLOOR_CLUSTER_SPREAD = 4 // cm: hits this close together count as the same surface
-const FLOOR_MAX_RANGE = 350 // cm from the head: beyond this, depth is too coarse to trust
-const PLACED_FLOOR_BAND = 10 // cm: after setFloorHeight, our own hits may only refine the height this far
 
 type Print = {
   object: SceneObject
@@ -58,7 +55,7 @@ export class FootstepTrail extends BaseScriptComponent {
   /** Total prints dropped since the Lens started. Read this from other scripts. */
   stepCount: number = 0
 
-  /** Set false to stop new prints, for example until the floor is calibrated. Floor probing continues. */
+  /** Set false to stop new prints, for example until the floor is found. */
   printsEnabled: boolean = true
 
   private cameraTransform: Transform | null = null
@@ -73,21 +70,12 @@ export class FootstepTrail extends BaseScriptComponent {
   private floorY = 0
   private floorDetected = false
   private floorFallbackSet = false
-  private floorSamples: number[] = [] // recent accepted floor heights
-  private floorLocked = false // after calibration the height only moves on strong evidence
-  private placedFloorY: number | null = null // height given by setFloorHeight, if any
-  private wantHighAccuracy = false
-  private gazeFloorPoint: vec3 | null = null // last place the wearer's gaze met the floor
-  private gazeFloorTime = -1
-
-  private hitTestSession: HitTestSession | null = null
-  private lastHitTestTime = 0
+  private floorFinder: AutoFloorFinder | null = null
   private stepListeners: ((position: vec3, stepCount: number) => void)[] = []
 
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
-    this.createEvent("OnDestroyEvent").bind(() => this.stopHitTestSession())
   }
 
   /** Called with the floor position of each new print and the running count. */
@@ -101,70 +89,21 @@ export class FootstepTrail extends BaseScriptComponent {
     return ordered.map((p) => p.transform.getWorldPosition())
   }
 
-  /** Floor height in world space: detected if possible, otherwise the eyeHeight guess. Null before the first frame. */
+  /** Floor height in world space: found by AutoFloorFinder if possible, otherwise the eyeHeight guess. Null before the first frame. */
   getFloorY(): number | null {
     return this.floorFallbackSet ? this.floorY : null
   }
 
-  /**
-   * How settled the floor height is, 0 to 1. It reaches 1 when
-   * FLOOR_SAMPLES_NEEDED recent hits agree on the same height.
-   */
-  getFloorConfidence(): number {
-    const cluster = this.floorCluster()
-    return cluster ? Math.min(cluster.count / FLOOR_SAMPLES_NEEDED, 1) : 0
-  }
-
-  /**
-   * Call before asking the wearer to look at the floor. Switches World Query
-   * to its high-accuracy mode, which costs more power, until lockFloor().
-   */
-  beginCalibration() {
-    this.wantHighAccuracy = true
-    this.floorLocked = false
-    this.placedFloorY = null
-    if (this.cameraTransform) this.restartHitTestSession()
-  }
-
-  /**
-   * Call when the floor height is good enough to build on. Returns to the
-   * normal World Query mode; after this the height only changes when many
-   * new hits agree on a clearly different value.
-   */
-  lockFloor() {
-    this.floorLocked = true
-    if (this.wantHighAccuracy) {
-      this.wantHighAccuracy = false
-      this.restartHitTestSession()
-    }
-    this.log("floor locked at world y " + this.floorY.toFixed(1))
-  }
-
-  /**
-   * Sets the floor height from outside (world y, cm) and locks it, for example
-   * from a Surface Placement result. Prints already down move to it. After
-   * this, the trail's own hits only refine the height within a few cm, so a
-   * sofa or table seen later cannot pull the floor up.
-   */
-  setFloorHeight(y: number) {
-    this.placedFloorY = y
-    this.floorSamples = []
-    this.floorFallbackSet = true
-    this.floorDetected = true
-    this.moveFloorTo(y)
-    this.lockFloor()
-  }
-
-  /** Where the wearer's gaze last met the floor, or null if that was longer than maxAge seconds ago. */
-  getGazeFloorPoint(maxAge: number): vec3 | null {
-    if (!this.gazeFloorPoint || getTime() - this.gazeFloorTime > maxAge) return null
-    return this.gazeFloorPoint
-  }
-
-  /** True once World Query has found the real floor. */
+  /** True once the real floor has been found. */
   isFloorDetected(): boolean {
     return this.floorDetected
   }
+
+  /** True once the floor estimate has settled (AutoFloorFinder reports Locked). */
+  isFloorLocked(): boolean {
+    return this.floorFinder !== null && this.floorFinder.isLocked()
+  }
+
 
   private onStart() {
     const cameraObject = this.findCameraObject()
@@ -182,8 +121,8 @@ export class FootstepTrail extends BaseScriptComponent {
     this.material.mainPass.baseColor = this.printColor
 
     this.footMesh = this.buildFootMesh()
-    this.hitTestSession = this.createHitTestSession(this.wantHighAccuracy)
-    this.log("ready, floor detection " + (this.hitTestSession ? "on" : "off (using eyeHeight)"))
+    this.floorFinder = this.createFloorFinder(cameraObject)
+    this.log("ready, floor detection " + (this.floorFinder ? "on" : "off (using eyeHeight)"))
   }
 
   private onUpdate() {
@@ -195,11 +134,6 @@ export class FootstepTrail extends BaseScriptComponent {
     if (!this.floorFallbackSet) {
       this.floorY = head.y - this.eyeHeight
       this.floorFallbackSet = true
-    }
-
-    if (this.hitTestSession && now - this.lastHitTestTime > 0.25) {
-      this.lastHitTestTime = now
-      this.probeFloor(head)
     }
 
     this.animatePrints(now)
@@ -299,134 +233,41 @@ export class FootstepTrail extends BaseScriptComponent {
     }
   }
 
-  // ---- floor detection ----
+  // ---- floor height ----
 
-  // Each hit is used on its own (the floor height comes from many of them),
-  // so the session's built-in smoothing stays off: it assumes one steady ray,
-  // and here two different rays share the session.
-  private createHitTestSession(highAccuracy: boolean): HitTestSession | null {
-    const worldQuery = require("LensStudio:WorldQueryModule")
-    // While calibrating, ask for high accuracy. If that is not available,
-    // fall back to a plain session.
+  // Snap's AutoFloorFinder package owns the floor height. It needs its camera
+  // set before it wakes, and a prefab cannot hold a reference to the scene's
+  // camera, so it is created here on a disabled object, given the camera, and
+  // then enabled. It stops its own World Query session when destroyed.
+  private createFloorFinder(cameraObject: SceneObject): AutoFloorFinder | null {
     try {
-      const options = HitTestSessionOptions.create()
-      options.filter = false
-      options.highAccuracy = highAccuracy
-      const session = worldQuery.createHitTestSessionWithOptions(options) as HitTestSession
-      session.start() // depth is only computed once the session is started
-      this.log("World Query on, high accuracy " + (highAccuracy ? "on" : "off"))
-      return session
+      const holder = global.scene.createSceneObject("FloorFinder")
+      holder.setParent(this.getSceneObject()) // removed with this object on a test-menu restart
+      holder.enabled = false
+      const finder = holder.createComponent(AutoFloorFinder.getTypeName()) as AutoFloorFinder
+      finder.worldCamera = cameraObject.getComponent("Component.Camera")
+      holder.enabled = true
+      finder.addOnFloorUpdated(this.onFloorUpdated)
+      return finder
     } catch (e) {
-      this.log("high accuracy not available (" + e + "), using a plain session")
-    }
-    try {
-      const options = HitTestSessionOptions.create()
-      options.filter = false
-      const session = worldQuery.createHitTestSessionWithOptions(options) as HitTestSession
-      session.start()
-      return session
-    } catch (e) {
-      print("FootstepTrail: World Query not available here (" + e + ")")
+      print("FootstepTrail: floor finder not available here (" + e + ")")
       return null
     }
   }
 
-  private stopHitTestSession() {
-    if (!this.hitTestSession) return
-    try {
-      this.hitTestSession.stop() // high accuracy keeps drawing power until stopped
-    } catch (e) {
-      // already stopped or destroyed
-    }
-    this.hitTestSession = null
-  }
-
-  private restartHitTestSession() {
-    this.stopHitTestSession()
-    this.hitTestSession = this.createHitTestSession(this.wantHighAccuracy)
-  }
-
-  private probeFloor(head: vec3) {
-    const look = this.cameraTransform.forward.uniformScale(-1)
-
-    // 1. Wherever the wearer is looking, when that is downward. This is the
-    //    ray most likely to be inside the depth cameras' view.
-    if (look.y < -0.25) {
-      this.castFloorRay(head, head.add(look.uniformScale(500)), true)
-    }
-
-    // 2. A fixed ray at the floor about a metre ahead. The floor straight
-    //    under the head is hidden by the wearer's body.
-    const flatLook = new vec3(look.x, 0, look.z)
-    if (flatLook.length < 0.01) return // looking straight up or down
-    const ahead = flatLook.normalize()
-    this.castFloorRay(head, new vec3(head.x + ahead.x * 180, head.y - 300, head.z + ahead.z * 180), false)
-  }
-
-  private castFloorRay(head: vec3, end: vec3, isGaze: boolean) {
-    const session = this.hitTestSession
-    session.hitTest(head, end, (hit) => {
-      if (!hit || session !== this.hitTestSession) return
-      if (hit.normal.dot(UP) < 0.9) return // a wall or a slope, not a floor
-
-      // Depth gets less exact with distance, so far hits are not trusted.
-      if (hit.position.distance(head) > FLOOR_MAX_RANGE) return
-
-      // Reject tables and chairs: a floor is well below the head.
-      const below = head.y - hit.position.y
-      if (below < 110 || below > 230) return
-
-      if (isGaze) {
-        this.gazeFloorPoint = hit.position
-        this.gazeFloorTime = getTime()
-      }
-      this.addFloorSample(hit.position.y, below)
-    })
-  }
-
-  // The floor is the LOWEST height that several recent hits agree on. Lowest,
-  // because anything else flat and upward-facing (a sofa, a bench, a step)
-  // sits above the floor. Several, so one noisy reading below the real floor
-  // cannot drag it down.
-  private floorCluster(): { y: number; count: number } | null {
-    const sorted = this.floorSamples.slice().sort((a, b) => a - b)
-    const n = sorted.length
-    const need = Math.max(3, Math.ceil(n * 0.25))
-    for (let i = 0; i + need <= n; i++) {
-      let j = i
-      while (j < n && sorted[j] - sorted[i] <= FLOOR_CLUSTER_SPREAD) j++
-      const count = j - i
-      if (count >= need) return { y: sorted[i + Math.floor(count / 2)], count: count }
-    }
-    return null
-  }
-
-  private addFloorSample(y: number, below: number) {
-    this.floorSamples.push(y)
-    if (this.floorSamples.length > 24) this.floorSamples.shift()
-
-    const cluster = this.floorCluster()
-    if (!cluster) return
-
+  private onFloorUpdated = (floorWorldY: number): void => {
     if (!this.floorDetected) {
       this.floorDetected = true
-      this.log("floor found " + below.toFixed(0) + " cm below the head")
+      if (this.cameraTransform) {
+        this.log("floor found " + (this.cameraTransform.getWorldPosition().y - floorWorldY).toFixed(0) + " cm below the head")
+      }
+    } else if (Math.abs(floorWorldY - this.floorY) >= 2) {
+      this.log("floor corrected by " + (floorWorldY - this.floorY).toFixed(1) + " cm")
     }
-
-    // Before the lock the height follows the readings closely. After it, the
-    // prints and anchors are sitting on it, so it only moves when many hits
-    // agree it is off by more than the eye would forgive.
-    const change = Math.abs(cluster.y - this.floorY)
-    if (this.floorLocked) {
-      if (this.placedFloorY !== null && Math.abs(cluster.y - this.placedFloorY) > PLACED_FLOOR_BAND) return
-      if (change < 2 || cluster.count < FLOOR_SAMPLES_NEEDED) return
-      this.log("floor corrected by " + (cluster.y - this.floorY).toFixed(1) + " cm")
-    } else if (change < 0.5) {
-      return
-    }
-
-    this.moveFloorTo(cluster.y)
+    this.floorFallbackSet = true
+    this.moveFloorTo(floorWorldY)
   }
+
 
   // Moves the prints already on the ground to the new height as well.
   private moveFloorTo(y: number) {

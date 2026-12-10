@@ -44,7 +44,7 @@
       arriveRadius: !<float> 45.000000
       textDistance: !<float> 90.000000
       textSize: !<float> 160.000000
-      editorWait: !<float> 8.000000
+      editorWait: !<float> 4.000000
       debug: true
   ScriptTypes:
     "":
