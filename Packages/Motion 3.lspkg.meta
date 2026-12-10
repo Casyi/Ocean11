@@ -1,0 +1,37 @@
+- !<AssetImportMetadata/add8e5a0-3707-4f55-a855-e57c7f4805d7>
+  ImportedAssetIds:
+    ee835c73-427d-459c-999a-2f9c12ba7f1f: !<reference> aa442de8-8327-4826-925e-ca79449e6e4a
+    e6d4b2f2-a998-4b97-a2e2-fea58ff87270: !<reference> 19d49906-b546-4877-a501-b1ae6a3e040f
+    2b60dd8f-a058-4ee3-92ec-a692755296ff: !<reference> 9ccf6229-1309-4654-9106-fc179064df19
+    0767c1b9-fa53-4e1f-ac6b-f1431defa7c3: !<reference> 5271e429-c48e-4cfd-9daf-d42fb7f137ed
+    8b0b358d-00ec-422b-8b20-24544ee564fc: !<reference> 974b3067-d70b-45ce-9a49-e5394f603744
+    d68ea063-4eb1-4752-8d8c-b191b95b5837: !<reference> 687b8786-e7c0-48d6-a124-ae0f1d998ea3
+    b8fdc63d-6204-4af6-84af-0cde62285253: !<reference> 7288b2ab-88eb-4029-8e17-3d62f2a8be28
+    e2955f19-31b9-49fd-a0cc-8fc61b9b171d: !<reference> 2e461275-fcd6-474f-a471-024ca1a96d85
+    adfac75c-ee3a-486e-8af8-5bcafeee21aa: !<reference> 5c61a318-1993-42af-ab4d-01747d90c67b
+    1d9698b0-5d89-4a22-9ff8-b48aca481841: !<reference> cd658f0e-90f7-46a2-a114-f7e9a28e0e17
+    2a218bcb-675f-4cb1-8cfb-cf6dfe6faf94: !<reference> 5f9dd550-e6f1-4e3a-802a-62787999b003
+    57b3cdf9-528b-4014-9bde-c6d56e092ce7: !<reference> 6db23e52-19f2-4e20-8b8d-fec08e80c815
+    6814cc1b-1801-4fd6-bea6-a2b39b4145be: !<reference> d1fce018-ede9-42ec-9291-614230616629
+    dc501434-4db5-4779-a0f7-5b12bba6a048: !<reference> 68276963-4d0b-4017-af59-b160c9cdba32
+    1a094a33-403b-40c3-81f9-1fa8982c4e39: !<reference> f1ecab27-0fd0-45dd-8777-16c3fb0b4ed3
+    da218123-9fc6-415b-99ce-5116767a0906: !<reference> cb1a4da7-1902-43d0-8940-7e94b5b3d4ea
+    05eb2c6e-6df7-4671-83b6-8446e34fb6f9: !<reference> a1548e51-32c9-4977-bd7e-b0d5add1d187
+    307fcfbf-6476-49ba-8b9f-349bd3b03ced: !<reference> e19ecb39-c06f-4db4-b848-44fa29ae23d9
+    a46a75fc-35ad-4440-8128-604f9f3045b7: !<reference> 92aa4f3c-9e26-4100-aac6-92eaefafb0ef
+    25cc8d0a-e79e-4695-978f-6ee87c459af1: !<reference> ec9336c0-0063-4907-8bfe-a9bbfdf9b898
+    b6d97523-89e0-4f03-b36d-bff5e29c4127: !<reference> fcf26c63-5517-4b9d-aa4a-c2df5e2fa317
+    042455e3-f10d-4e61-bd5d-bb7f010cb8cd: !<reference> 5c17c707-161a-4dcf-841a-8b1fcea0d7c4
+  ImporterName: NativePackageImporter
+  PrimaryAsset: !<reference> 5c17c707-161a-4dcf-841a-8b1fcea0d7c4
+  PackageType: PackedNativePackageRoot
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    {}
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000

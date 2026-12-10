@@ -1,0 +1,28 @@
+{
+  "v": 1,
+  "rev": 2,
+  "ideas": [],
+  "talk": [
+    {
+      "id": "23b6f0f9",
+      "ts": 1796901984001,
+      "role": "system",
+      "by": null,
+      "text": "Cas plans now."
+    }
+  ],
+  "manager": {
+    "peerId": "d0c692cc5c28",
+    "name": "Cas",
+    "color": "#FF9F1C"
+  },
+  "status": "ideas",
+  "tasks": [],
+  "notes": [],
+  "source": null,
+  "draftedAt": 0,
+  "sentAt": 0,
+  "ratings": null,
+  "guide": null,
+  "ask": null
+}
