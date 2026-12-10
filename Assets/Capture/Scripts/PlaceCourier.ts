@@ -60,6 +60,23 @@ export class PlaceCourier extends BaseScriptComponent {
   placeLine: string = "Place Royale, Brussels: the world's largest collection of Magritte's work."
 
   @input
+  @hint("The places the doves bring, in order (names as in Memories' PlaceStories). Empty: placeName only.")
+  placeOrder: string[] = ["Greenwich", "La Fleur", "Magritte Museum", "Pigeon Soldier"]
+
+  @input
+  @hint("Full name shown for each place, in the same order")
+  placeTitles: string[] = ["Le Greenwich", "La Fleur en Papier Doré", "Magritte Museum", "Pigeon Soldier"]
+
+  @input
+  @hint("One line shown under each place's name, in the same order")
+  placeLines: string[] = [
+    "Rue des Chartreux: the chess café where Magritte played.",
+    "Rue des Alexiens: the surrealists' living room since 1944.",
+    "Place Royale: the world's largest collection of Magritte's work.",
+    "Square des Blindés: a monument to the pigeons of the First World War."
+  ]
+
+  @input
   @allowUndefined
   @hint("The voice that tells the story of the place (optional)")
   voice: AudioTrackAsset
@@ -101,6 +118,8 @@ export class PlaceCourier extends BaseScriptComponent {
   private marker: SceneObject | null = null
   private placeSpot = vec3.zero()
   private visits = 0
+  private deliveries = 0
+  private placeShown = false
 
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -188,9 +207,23 @@ export class PlaceCourier extends BaseScriptComponent {
   private take() {
     if (this.stage !== Stage.Hovering) return
     const now = getTime()
-    Sounds.play("memory_open", this.card.getTransform().getWorldPosition())
-    Prompts.show(this.placeName, this.placeLine)
+    const cardAt = this.card.getTransform().getWorldPosition()
+    Sounds.play("memory_open", cardAt)
+    const order = this.placeOrder || []
+    const i = order.length > 0 ? this.deliveries % order.length : -1
+    this.deliveries++
+    const title = i >= 0 && this.placeTitles && this.placeTitles[i] ? this.placeTitles[i] : i >= 0 ? order[i] : this.placeName
+    const line = i >= 0 && this.placeLines && this.placeLines[i] ? this.placeLines[i] : this.placeLine
+    Prompts.show(title, line)
     this.viewFor = this.viewSeconds
+    // The picture opens into the place itself (Memories' PlaceStories, where the card opens).
+    this.placeShown = false
+    if (i >= 0) {
+      const cam0 = Head.object().getTransform()
+      GameBus.placeRequested.invoke({ place: order[i], position: this.inFront(cam0, 90, 0, 0) })
+      this.placeShown = true
+      this.log("place requested: " + order[i])
+    }
     if (this.voice) {
       if (!this.audio) this.audio = this.getSceneObject().createComponent("Component.AudioComponent") as AudioComponent
       this.audio.audioTrack = this.voice
@@ -205,7 +238,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.leaveStart = now
     Sounds.play("dove_depart", this.leaveFrom)
     this.setStage(Stage.Viewing, now)
-    this.log("message taken: " + this.placeName)
+    this.log("message taken: " + title)
   }
 
   // ---- 15-16: the picture opens into a view of the place ----
@@ -218,7 +251,10 @@ export class PlaceCourier extends BaseScriptComponent {
     ct.setWorldPosition(vec3.lerp(ct.getWorldPosition(), spot, Math.min(1, getDeltaTime() * 4)))
     this.face(ct, head)
     ct.setLocalScale(this.cardScale.uniformScale(1 + 2.2 * this.smooth(grow)))
+    // The card opens into the place: once grown, the 3D place stands where it was.
+    this.card.enabled = !this.placeShown || t < GROW_SEC + 0.4
     if (t < this.viewFor) return
+    this.card.enabled = true
     Prompts.show("Go there", "and show it to your chick.")
     this.setStage(Stage.Kept, now)
   }

@@ -34,6 +34,12 @@ export interface PhotoTakenArgs {
   width: number
   height: number
 }
+/** C asks D to open a place (Justin's PlaceStories.openPlaceByName). position: where C wants it shown. */
+export interface PlaceRequestedArgs {
+  place: string
+  position?: vec3
+}
+
 export interface PhotoIdArgs {
   photoId: string
 }
@@ -106,6 +112,8 @@ class GameBusImpl {
   readonly chickFollowing = new BusEvent<void>()
   /** C: the wearer reached the place the carrier dove showed and took a picture there (Act 5): the chick grows. */
   readonly placeVisited = new BusEvent<void>()
+  /** C: the wearer took the picture from the sky dove's beak (storyboard 14): open this place (D). */
+  readonly placeRequested = new BusEvent<PlaceRequestedArgs>()
 
   // ---- Sent by area C ----
   readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()
