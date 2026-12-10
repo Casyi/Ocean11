@@ -29,7 +29,6 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    audio: false
     cameraObject: false
     debugColliders: false
     eggHint: false
@@ -71,10 +70,9 @@
     - debugColliders: false
       picker: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       hatch: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
-      audio: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
-      skyHole: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
-      handSeeds: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
-      treatTrail: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      skyHole: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      handSeeds: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      treatTrail: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
@@ -105,10 +103,9 @@
     - '// @input bool debugColliders {"hint":"Flip ON to wireframe every collider under A_Dove (takes effect on preview restart)"}'
     - // @input AssignableType_1 picker
     - // @input AssignableType_2 hatch
-    - // @input AssignableType_3 audio
-    - '// @input AssignableType_4 skyHole {"hint":"The adult dove bringing the egg out of the hole when the floor opens"}'
-    - '// @input AssignableType_5 handSeeds {"hint":"First feeding: glowing seeds to pick up and hold out to the dove. Leave empty to skip."}'
-    - "// @input AssignableType_6 treatTrail {\"hint\":\"After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.\"}"
+    - '// @input AssignableType_3 skyHole {"hint":"The adult dove bringing the egg out of the hole when the floor opens"}'
+    - '// @input AssignableType_4 handSeeds {"hint":"First feeding: glowing seeds to pick up and hold out to the dove. Leave empty to skip."}'
+    - "// @input AssignableType_5 treatTrail {\"hint\":\"After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.\"}"
     - '// @input SceneObject cameraObject {"hint":"Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime."}'
     - '// @input string hatchingTitle = "Hatching..."'
     - '// @input string hatchingHint = "Watch closely!"'

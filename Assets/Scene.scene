@@ -193,25 +193,25 @@
     []
   Components:
     []
-- !<SceneObject/0143baaf-6345-4660-903e-6d460acb583b>
+- !<ColliderComponent/0136a198-f31f-4b01-a93c-a4abb9cec4f0>
   PrefabRemaps:
-    - 0143baaf-6345-4660-903e-6d460acb583b: d9745c0a-230c-4d0a-7aaa-f3dc17daaffa
-    - 7dd064f5-4edd-4a7f-9bae-0e5551c7709f: 41acc48d-5bda-4de5-68a6-64d57ac37b56
-    - b2ee068e-77bf-407c-89a1-a566fbfafdfa: 03606f49-9053-4ff5-6305-d87523df6c36
-    - d8c3a12f-e8fe-48e7-b414-4e274582b021: 30785a95-f52f-42a5-4a90-8bc0195770f1
-    - dfb94336-de9a-4968-aa1a-71c4494b6bd7: dc68944e-2d3c-4922-6247-359f539d88af
-  Name: FireEggMesh
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 7.000000, y: 7.000000, z: 7.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 7dd064f5-4edd-4a7f-9bae-0e5551c7709f
-  Components:
     []
+  Name: Physics Collider
+  Enabled: true
+  Shape: !<Sphere>
+    FitVisual: false
+    Radius: 4.500000
+  Matter: !<reference> 00000000-0000-0000-0000-000000000000
+  Filter: !<reference> 00000000-0000-0000-0000-000000000000
+  OverlapFilter: !<reference> 00000000-0000-0000-0000-000000000000
+  WorldSettings: !<reference> 00000000-0000-0000-0000-000000000000
+  EnableSmoothing: false
+  PositionTension: 30.000000
+  RotationTension: 30.000000
+  ForceCompound: false
+  ExcludeFromParentCompounding: false
+  Intangible: false
+  ShowCollider: false
 - !<Skin/01f83969-d961-4ab0-81a0-25599e6962df>
   PrefabRemaps:
     []
@@ -267,22 +267,6 @@
     index-2: !<reference> 9e877b75-1daf-46e2-8810-e8cf84bd891c
     thumb-3_end_end_end_end: !<reference> b1445528-7fff-4079-8cab-619efe28de08
     wrist_to_pinky: !<reference> 38a9306a-89ba-4e57-922b-488e7241444a
-- !<SceneObject/024d0114-33ce-4504-9198-992d74589ca3>
-  PrefabRemaps:
-    []
-  Name: GrassEggHit
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> da6fed27-5cee-4600-931a-87bedbbc13ef
-    - !<own> 0c0d761c-fb16-4a2c-b006-ebd0608a5886
 - !<SceneObject/02c508f9-08aa-4968-a3b0-f956cc500607>
   PrefabRemaps:
     []
@@ -298,6 +282,28 @@
     - !<own> ed7d11c5-ea6b-4b0f-a465-c18db656df1d
   Components:
     []
+- !<ScriptComponent/02e212d3-6e8e-4318-bf82-8ba865e69133>
+  PrefabRemaps:
+    []
+  Name: DovePetClouds
+  Enabled: true
+  ScriptAsset: !<reference> 8485eec0-4e90-4148-acfc-650d3e4763d4
+  ScriptInputsDefault:
+    cloudScale: true
+    driftCm: true
+    driftSpeed: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      picker: !<MappingBased.AssignableType_1> 1443fc33-0360-4674-aed7-7e6f159fbe8b
+      cloudMaterial: !<reference.Material> e8caf8bd-0b39-45f2-b6d0-371843480b26
+      cloudScale: !<float> 1.000000
+      driftCm: 0.400000
+      driftSpeed: 0.800000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/03e5d190-5009-4724-a2a6-73358244de01>
   PrefabRemaps:
     []
@@ -326,6 +332,46 @@
   ScriptInputs:
     "":
       spatialImage: !<reference.SceneObject> 6aeceb15-a2a9-42e0-9206-e2582d49297a
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/04fc4eb1-f0f8-4bd6-9ee4-35933df7c2b9>
+  PrefabRemaps:
+    []
+  Name: Interactable
+  Enabled: true
+  ScriptAsset: !<reference> 652e631a-22d0-4941-9f74-2943df59f34c
+  ScriptInputsDefault:
+    targetingMode: true
+    targetingVisual: true
+    ignoreInteractionPlane: true
+    includeCollidersInPhysics: true
+    keepHoverOnTrigger: true
+    enableInstantDrag: true
+    isScrollable: true
+    allowMultipleInteractors: true
+    enablePokeDirectionality: true
+    acceptableXDirections: true
+    acceptableYDirections: true
+    acceptableZDirections: true
+    useFilteredPinch: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      targetingMode: !<float> 3.000000
+      targetingVisual: !<float> 1.000000
+      ignoreInteractionPlane: false
+      includeCollidersInPhysics: false
+      keepHoverOnTrigger: false
+      enableInstantDrag: false
+      isScrollable: false
+      allowMultipleInteractors: true
+      enablePokeDirectionality: false
+      acceptableXDirections: !<float> 0.000000
+      acceptableYDirections: !<float> 0.000000
+      acceptableZDirections: !<float> 1.000000
+      useFilteredPinch: false
   ScriptTypes:
     "":
       {}
@@ -389,70 +435,63 @@
     - !<own> fec649a8-9bf8-4262-afcc-31e4466a91a4
   Components:
     []
-- !<ScriptComponent/0aa0579f-45c3-4eef-801a-e63bf3a24f0d>
+- !<ScriptComponent/0a267e77-f2ef-4fcf-969f-d6fd8befb4b3>
   PrefabRemaps:
     []
-  Name: MemoryParticles
+  Name: PhotoCapture
   Enabled: true
-  ScriptAsset: !<reference> 049336f2-ca80-42cb-a13f-fb36bff3589b
+  ScriptAsset: !<reference> 02f1f67d-e29e-4077-b300-4969a9631429
   ScriptInputsDefault:
-    columns: true
-    particleSize: true
-    cloudRadius: true
-    floorRadius: true
+    useStillOnDevice: true
+    maxSize: true
+    demoMode: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      baseMaterial: !<reference.Material> 518389c9-1ccc-4cd8-a9b4-7119e9d457aa
-      maskTexture: !<reference.Texture> b3b584ca-81e7-4ff5-b966-cbb5decbd379
-      columns: !<float> 22.000000
-      particleSize: 1.300000
-      cloudRadius: !<float> 6.000000
-      floorRadius: !<float> 30.000000
+      demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
+      useStillOnDevice: true
+      maxSize: !<float> 512.000000
+      cropMode: framed
+      demoMode: false
+      arSnapshot: !<MappingBased.AssignableType_1> f1a4dbe5-1be1-4f2c-9192-116ea3d3d797
   ScriptTypes:
     "":
       {}
-- !<ScriptComponent/0c0d761c-fb16-4a2c-b006-ebd0608a5886>
+- !<SceneObject/0b0000cb-6891-4aac-a5cf-090cd8ad66b1>
+  PrefabRemaps:
+    - 0b0000cb-6891-4aac-a5cf-090cd8ad66b1: 780144f8-43d1-42ca-66b4-976a6fa12b20
+    - 2ee042bc-6bda-401e-9ee1-f1e5b9e6f383: e95f1ca7-7c14-4fbb-5192-8f899a61aad0
+    - 7dad0992-abff-488e-81ae-b6ce8d0e550b: a616f4db-15b5-4896-7226-2767e248aa18
+    - 912c075b-d737-471b-b456-a44ec81f81d3: 65203fbe-4b5e-42df-4d3a-dfdb885af5dd
+    - edd4e37d-139a-4681-bae1-806f44dd8322: 66b50220-34fc-4c78-4e55-becc128a9d95
+  Name: WaterEggMesh
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 7.000000, y: 7.000000, z: 7.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2ee042bc-6bda-401e-9ee1-f1e5b9e6f383
+  Components:
+    []
+- !<SceneObject/0db944f8-bfa5-4b56-b8c8-0552e7128996>
   PrefabRemaps:
     []
-  Name: Interactable
+  Name: Scenes
   Enabled: true
-  ScriptAsset: !<reference> 652e631a-22d0-4941-9f74-2943df59f34c
-  ScriptInputsDefault:
-    targetingMode: true
-    targetingVisual: true
-    ignoreInteractionPlane: true
-    includeCollidersInPhysics: true
-    keepHoverOnTrigger: true
-    enableInstantDrag: true
-    isScrollable: true
-    allowMultipleInteractors: true
-    enablePokeDirectionality: true
-    acceptableXDirections: true
-    acceptableYDirections: true
-    acceptableZDirections: true
-    useFilteredPinch: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      targetingMode: !<float> 3.000000
-      targetingVisual: !<float> 1.000000
-      ignoreInteractionPlane: false
-      includeCollidersInPhysics: false
-      keepHoverOnTrigger: false
-      enableInstantDrag: false
-      isScrollable: false
-      allowMultipleInteractors: true
-      enablePokeDirectionality: false
-      acceptableXDirections: !<float> 0.000000
-      acceptableYDirections: !<float> 0.000000
-      acceptableZDirections: !<float> 1.000000
-      useFilteredPinch: false
-  ScriptTypes:
-    "":
-      {}
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2111ff18-2ffa-44b8-91d6-460bb551447a
+  Components:
+    []
 - !<SceneObject/0f73a805-6289-461e-8643-cc1d436d1391>
   PrefabRemaps:
     []
@@ -468,25 +507,22 @@
     - !<own> 21ea0569-8530-4655-a09c-0493e1035042
   Components:
     []
-- !<ColliderComponent/11f214ff-abd1-4aac-854e-7837362cea53>
+- !<SceneObject/1057b890-fc7d-4fff-aa09-68cc70ef08b2>
   PrefabRemaps:
     []
-  Name: Physics Collider
+  Name: GrassEggSlot
   Enabled: true
-  Shape: !<Sphere>
-    FitVisual: false
-    Radius: 4.500000
-  Matter: !<reference> 00000000-0000-0000-0000-000000000000
-  Filter: !<reference> 00000000-0000-0000-0000-000000000000
-  OverlapFilter: !<reference> 00000000-0000-0000-0000-000000000000
-  WorldSettings: !<reference> 00000000-0000-0000-0000-000000000000
-  EnableSmoothing: false
-  PositionTension: 30.000000
-  RotationTension: 30.000000
-  ForceCompound: false
-  ExcludeFromParentCompounding: false
-  Intangible: false
-  ShowCollider: false
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -22.000000, y: 6.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 2.000000, y: 2.000000, z: 2.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> bf0b50ec-95f6-4865-bc5c-517cc9c1fa95
+    - !<own> 4f3aada0-45fd-470f-a409-d6ebe867bda2
+  Components:
+    []
 - !<SceneObject/12aa00d6-eaca-4e9a-a512-f1a7a7c97454>
   PrefabRemaps:
     []
@@ -502,24 +538,22 @@
     - !<own> 75f8edd3-c83d-4d64-a512-e976b9f93b38
   Components:
     []
-- !<SceneObject/132c36fd-4215-423f-8901-fa3b68477478>
+- !<SceneObject/133e9e5d-f334-4316-ac3a-9aea8c884a91>
   PrefabRemaps:
     []
-  Name: EggPickerRoot
+  Name: WaterEggSlot
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: -55.000000}
+    Position: {x: 22.000000, y: 6.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    Scale: {x: 2.000000, y: 2.000000, z: 2.000000}
     HasSegmentScaleCompensation: false
   Children:
-    - !<own> 94462777-b6d7-4e08-8e2d-37f4ccad6ffe
-    - !<own> 3b288a1c-de74-4661-ab46-e62462f8edb7
-    - !<own> afdd72da-a2a8-4c29-9a81-0b9efec4904a
-    - !<own> 1ffbdfed-9709-40ff-a12b-48e6dbc1c754
+    - !<own> 0b0000cb-6891-4aac-a5cf-090cd8ad66b1
+    - !<own> 4159f613-3a04-4168-92a6-5e39418b0cc2
   Components:
-    - !<own> 93bf34eb-4dba-4d98-b760-4ea230ed4288
+    []
 - !<SceneObject/1375ad37-b4c7-45eb-a481-a535fe7c4784>
   PrefabRemaps:
     []
@@ -552,26 +586,39 @@
   ScriptTypes:
     "":
       {}
-- !<RenderMeshVisual/13fb126c-0f56-4a57-b34f-20a0ca0c204e>
+- !<ScriptComponent/1443fc33-0360-4674-aed7-7e6f159fbe8b>
   PrefabRemaps:
     []
-  Name: geometry_0
+  Name: DovePetEggPicker
   Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> d90c825d-4652-4e04-b3d8-26995a19b5c8
-  Mesh: !<reference> 30f42342-865c-4014-9b7f-4b49041715f1
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
+  ScriptAsset: !<reference> 245c781c-f070-4e56-9c12-7c1375e31cca
+  ScriptInputsDefault:
+    distanceCm: true
+    hoverScale: true
+    bobAmplitudeCm: true
+    bobSpeed: true
+    directPinchOnly: true
+    rayPinchInPreview: true
+    carryWhilePinched: true
+  ScriptTypesDefault:
     {}
+  ScriptInputs:
+    "":
+      grassEgg: !<reference.SceneObject> 1057b890-fc7d-4fff-aa09-68cc70ef08b2
+      fireEgg: !<reference.SceneObject> 18e0caa1-66ee-48a8-8da9-559f8fa3dbd2
+      waterEgg: !<reference.SceneObject> 133e9e5d-f334-4316-ac3a-9aea8c884a91
+      eggSpacingCm: !<float> 22.000000
+      distanceCm: !<float> 55.000000
+      eggHeightOffsetCm: !<float> 0.000000
+      hoverScale: 1.150000
+      bobAmplitudeCm: 0.600000
+      bobSpeed: !<float> 2.000000
+      directPinchOnly: false
+      rayPinchInPreview: true
+      carryWhilePinched: true
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/15db56db-8f19-45a6-934d-6f0d99062edf>
   PrefabRemaps:
     []
@@ -602,42 +649,22 @@
     []
   Components:
     - !<own> 7ffb6f19-5353-4527-bb34-8dcc0f9f1d1d
-- !<SceneObject/17fd0eb0-3978-4072-9625-6bdc97d5d499>
+- !<SceneObject/18e0caa1-66ee-48a8-8da9-559f8fa3dbd2>
   PrefabRemaps:
     []
-  Name: WaterEggHit
+  Name: FireEggSlot
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
+    Position: {x: 0.000000, y: 6.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    Scale: {x: 2.000000, y: 2.000000, z: 2.000000}
     HasSegmentScaleCompensation: false
   Children:
-    []
+    - !<own> c5218456-dbf5-40e4-b908-2596ad9ae86f
+    - !<own> 1ec6b40a-0139-494b-a333-1a04fda46985
   Components:
-    - !<own> a5849b76-213a-4ad7-9f93-6fc3b7d319dd
-    - !<own> cf306ace-40a9-478c-88a4-0fe61e1aa2d8
-- !<RenderMeshVisual/1a53f9e6-acdb-4022-82aa-a40da98a56f6>
-  PrefabRemaps:
     []
-  Name: geometry_0
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> d90c825d-4652-4e04-b3d8-26995a19b5c8
-  Mesh: !<reference> 30f42342-865c-4014-9b7f-4b49041715f1
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
 - !<RenderMeshVisual/1b8a9061-2559-4c53-937e-4871e81d5634>
   PrefabRemaps:
     []
@@ -673,6 +700,22 @@
     - !<own> 30ba5e0b-40bb-47f5-8cd7-2f506969f682
   Components:
     []
+- !<SceneObject/1ec6b40a-0139-494b-a333-1a04fda46985>
+  PrefabRemaps:
+    []
+  Name: FireEggHit
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 633bc115-862d-411d-9f1b-d322873807e2
+    - !<own> 04fc4eb1-f0f8-4bd6-9ee4-35933df7c2b9
 - !<SceneObject/1f965ed8-5d9f-4327-a59c-3cfb07b01f9e>
   PrefabRemaps:
     []
@@ -688,21 +731,22 @@
     []
   Components:
     - !<own> d1f44886-2f70-4c84-abf7-951310a187be
-- !<SceneObject/1ffbdfed-9709-40ff-a12b-48e6dbc1c754>
+- !<SceneObject/201b58ca-c688-49ad-abd2-edea6762152f>
   PrefabRemaps:
     []
-  Name: EggClouds
+  Name: PhotoCard
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Position: {x: 0.000000, y: -3.000000, z: -50.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    []
+    - !<own> f0dfcbb1-4e33-4a2a-b7f1-0e5626246cc5
+    - !<own> 9aea0497-213e-47a2-b4df-8974f3adda23
   Components:
-    - !<own> 2051d68e-298c-4bc8-8614-c6476a0a36d6
+    []
 - !<ScriptComponent/204eb1fc-b579-4179-bd73-6789b75e083b>
   PrefabRemaps:
     []
@@ -731,28 +775,6 @@
   ScriptTypes:
     "":
       {}
-- !<ScriptComponent/2051d68e-298c-4bc8-8614-c6476a0a36d6>
-  PrefabRemaps:
-    []
-  Name: DovePetClouds
-  Enabled: true
-  ScriptAsset: !<reference> 8485eec0-4e90-4148-acfc-650d3e4763d4
-  ScriptInputsDefault:
-    cloudScale: true
-    driftCm: true
-    driftSpeed: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      picker: !<MappingBased.AssignableType_1> 93bf34eb-4dba-4d98-b760-4ea230ed4288
-      cloudMaterial: !<reference.Material> e8caf8bd-0b39-45f2-b6d0-371843480b26
-      cloudScale: !<float> 1.000000
-      driftCm: 0.400000
-      driftSpeed: 0.800000
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/20c66118-9de8-4a78-b534-1c9265416bcf>
   PrefabRemaps:
     []
@@ -768,26 +790,21 @@
     []
   Components:
     - !<own> 50f4fd5b-c49d-4a18-9d97-60df92a6d72d
-- !<ScriptComponent/215ab70d-d7b8-4709-9fed-f6826e03b1a6>
+- !<SceneObject/2111ff18-2ffa-44b8-91d6-460bb551447a>
   PrefabRemaps:
     []
-  Name: PhotoGestureDetector
+  Name: Scene
   Enabled: true
-  ScriptAsset: !<reference> 7b203335-5725-4f3e-a7dd-50c98de0d00c
-  ScriptInputsDefault:
-    mode: true
-    holdSeconds: true
-    cooldownSeconds: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      mode: any
-      holdSeconds: 0.800000
-      cooldownSeconds: !<float> 2.000000
-  ScriptTypes:
-    "":
-      {}
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> f165e221-0f9b-4c8b-85c6-e23e546ee09b
+  Components:
+    []
 - !<SceneObject/21ea0569-8530-4655-a09c-0493e1035042>
   PrefabRemaps:
     []
@@ -818,6 +835,24 @@
     []
   Components:
     []
+- !<SceneObject/2461679b-0ee1-4687-801d-55dcc27338ef>
+  PrefabRemaps:
+    []
+  Name: EggPickerRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: -55.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 1057b890-fc7d-4fff-aa09-68cc70ef08b2
+    - !<own> 18e0caa1-66ee-48a8-8da9-559f8fa3dbd2
+    - !<own> 133e9e5d-f334-4316-ac3a-9aea8c884a91
+    - !<own> e5ce624f-82fc-44be-aa4d-ed2e246d7d8e
+  Components:
+    - !<own> 1443fc33-0360-4674-aed7-7e6f159fbe8b
 - !<SceneObject/24ed9979-96e3-4f53-8b9f-1a564d14e5cd>
   PrefabRemaps:
     []
@@ -902,21 +937,6 @@
   BlendNormals: false
   BlendShapes:
     {}
-- !<SceneObject/2a74e815-8e4d-4b38-9860-98c97a6bb907>
-  PrefabRemaps:
-    []
-  Name: geometry_0
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 13fb126c-0f56-4a57-b34f-20a0ca0c204e
 - !<SceneObject/2a9cbb22-65a9-4226-a8de-a5075565391e>
   PrefabRemaps:
     []
@@ -932,6 +952,46 @@
     []
   Components:
     []
+- !<ScriptComponent/2a9fd7bb-a067-4068-9431-941cb4977c76>
+  PrefabRemaps:
+    []
+  Name: Interactable
+  Enabled: true
+  ScriptAsset: !<reference> 652e631a-22d0-4941-9f74-2943df59f34c
+  ScriptInputsDefault:
+    targetingMode: true
+    targetingVisual: true
+    ignoreInteractionPlane: true
+    includeCollidersInPhysics: true
+    keepHoverOnTrigger: true
+    enableInstantDrag: true
+    isScrollable: true
+    allowMultipleInteractors: true
+    enablePokeDirectionality: true
+    acceptableXDirections: true
+    acceptableYDirections: true
+    acceptableZDirections: true
+    useFilteredPinch: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      targetingMode: !<float> 3.000000
+      targetingVisual: !<float> 1.000000
+      ignoreInteractionPlane: false
+      includeCollidersInPhysics: false
+      keepHoverOnTrigger: false
+      enableInstantDrag: false
+      isScrollable: false
+      allowMultipleInteractors: true
+      enablePokeDirectionality: false
+      acceptableXDirections: !<float> 0.000000
+      acceptableYDirections: !<float> 0.000000
+      acceptableZDirections: !<float> 1.000000
+      useFilteredPinch: false
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/2af909fa-58b6-4cec-be6c-f56f06e4002c>
   PrefabRemaps:
     []
@@ -945,6 +1005,41 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> a9f7fc17-8ab4-4bb5-ae19-6f3dff7e0a48
+  Components:
+    []
+- !<RenderMeshVisual/2ed54ed7-9ddb-4743-8ff1-c85a7d6252e0>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 12f8ae19-4a27-4c29-861f-36f0f9ad1e1c
+  Mesh: !<reference> 6657bc0f-a0a5-437f-97e4-c0c57c119826
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/2ee042bc-6bda-401e-9ee1-f1e5b9e6f383>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> edd4e37d-139a-4681-bae1-806f44dd8322
   Components:
     []
 - !<SceneObject/2ef20afc-579a-4060-a03c-b6ecb120f28f>
@@ -1011,6 +1106,33 @@
     []
   Components:
     - !<own> 9c6e273f-9cf2-43e0-ac03-06030ad3c166
+- !<ScriptComponent/30b32d43-1f4d-4be7-8d31-10351ec04d3e>
+  PrefabRemaps:
+    []
+  Name: PhotoBirds3D
+  Enabled: true
+  ScriptAsset: !<reference> 0bccd882-6275-4f62-bc63-952f5ba7c45b
+  ScriptInputsDefault:
+    modelRotation: true
+    projection: true
+    spread: true
+    flapRate: true
+    touchRadius: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      modelMesh: !<reference.RenderMesh> c6a55dab-c6ff-48ac-aa2b-67cfcc770d2b
+      modelRotation: !<Vec3> {x: 0.000000, y: 0.000000, z: 0.000000}
+      photoMaterial: !<reference.Material> 12f8ae19-4a27-4c29-861f-36f0f9ad1e1c
+      projection: top
+      birdSize: !<float> 22.000000
+      spread: !<float> 30.000000
+      flapRate: 2.400000
+      touchRadius: !<float> 11.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/30ba5e0b-40bb-47f5-8cd7-2f506969f682>
   PrefabRemaps:
     []
@@ -1026,36 +1148,26 @@
     - !<own> 605a0d98-44ea-4c63-8a67-7a1ef4987efb
   Components:
     []
-- !<SceneObject/32608612-3d10-49bf-a3d7-e2fdff70c10c>
+- !<RenderMeshVisual/3337ba05-6f26-4c41-8c63-3ecef40b8425>
   PrefabRemaps:
     []
-  Name: Scenes
+  Name: geometry_0
   Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> a451aa7a-a5e0-4b71-a87c-85e154ad8787
-  Components:
-    []
-- !<SceneObject/32ef688a-b477-4d8b-a650-1eb6d3d1e582>
-  PrefabRemaps:
-    []
-  Name: Scenes
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 444cd7d0-086b-4aec-9758-bec0080fd451
-  Components:
-    []
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 5fdd3352-c95c-4dcf-847b-67ac9e30619c
+  Mesh: !<reference> d33ba42c-e1f1-4d1a-b7d1-1b0167eee3c3
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
 - !<ScriptComponent/382c3aa8-56a3-4ddf-ac50-62d9fa2b86a1>
   PrefabRemaps:
     []
@@ -1133,22 +1245,6 @@
     - !<own> 7f6091b0-571c-4590-a201-3fe0cb64a111
   Components:
     []
-- !<SceneObject/3b288a1c-de74-4661-ab46-e62462f8edb7>
-  PrefabRemaps:
-    []
-  Name: FireEggSlot
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 6.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 2.000000, y: 2.000000, z: 2.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 0143baaf-6345-4660-903e-6d460acb583b
-    - !<own> 73b2e0f3-457f-4e6c-8e5d-707fb193a53b
-  Components:
-    []
 - !<ScriptComponent/3c1a0b28-9099-4181-9d92-51846f246aa4>
   PrefabRemaps:
     []
@@ -1176,25 +1272,10 @@
   ScriptTypes:
     "":
       {}
-- !<SceneObject/3c28756a-3a87-4322-b8a8-a92db06ef2c9>
+- !<RenderMeshVisual/3dcd789d-0214-4f95-845c-843c3428a12d>
   PrefabRemaps:
     []
-  Name: HandSeeds
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> f67ba1f0-d371-45e6-a0ed-10029fcfdae3
-- !<Text/3df92fe7-0086-4ba0-973a-7c045c69dfca>
-  PrefabRemaps:
-    []
-  Name: Text
+  Name: geometry_0
   Enabled: true
   RenderOrder: 0
   StretchMode: Stretch
@@ -1203,79 +1284,14 @@
   MeshShadowMode: None
   ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
   ShadowDensity: 1.000000
-  Text: Poke the blue button to take a photo
-  CustomMaterial: !<reference> 00000000-0000-0000-0000-000000000000
-  Editable: false
-  ShowEditingPreview: true
-  TouchHandler: !<reference> 00000000-0000-0000-0000-000000000000
-  EnableRichText: false
-  SizeToFit: false
-  FontSize: 72.000000
-  FontSource: !<reference> 00000000-0000-0000-0000-000000000000
-  PreferredStyle: Regular
-  LayoutRect:
-    left: -7.500000
-    bottom: -2.250000
-    right: 7.500000
-    top: 2.250000
-  DebugRenderLayoutRect: false
-  OverflowVertical: Overflow
-  OverflowHorizontal: Overflow
-  Fill: !<TextFill>
-    Mode: Solid
-    Color: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-    Texture: !<reference> 00000000-0000-0000-0000-000000000000
-    ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-    TileCount: 5.000000
-    TileZone: Rect
-    TextureStretch: FitWidth
-  BlendMode: PremultipliedAlphaAuto
-  Outline: !<OutlineSettings>
-    Enabled: false
-    Fill: !<TextFill>
-      Mode: Solid
-      Color: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
-      Texture: !<reference> 00000000-0000-0000-0000-000000000000
-      ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-      TileCount: 5.000000
-      TileZone: Rect
-      TextureStretch: FitWidth
-    Size: 0.250000
-  Dropshadow: !<DropshadowSettings>
-    Enabled: false
-    Fill: !<TextFill>
-      Mode: Solid
-      Color: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
-      Texture: !<reference> 00000000-0000-0000-0000-000000000000
-      ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-      TileCount: 5.000000
-      TileZone: Rect
-      TextureStretch: FitWidth
-    OffsetX: 0.250000
-    OffsetY: 0.250000
-  Background: !<BackgroundSettings>
-    Enabled: false
-    Fill: !<TextFill>
-      Mode: Solid
-      Color: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
-      Texture: !<reference> 00000000-0000-0000-0000-000000000000
-      ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-      TileCount: 5.000000
-      TileZone: Rect
-      TextureStretch: FitWidth
-    Margins:
-      left: 0.000000
-      bottom: 0.000000
-      right: 0.000000
-      top: 0.000000
-    CornerRadius: 0.000000
-  AdvancedLayout: !<TextAdvancedLayout>
-    ExtentsTarget: !<reference> 00000000-0000-0000-0000-000000000000
-    LetterSpacing: 0.000000
-    LineSpacing: 1.000000
-    CapitalizationOverride: None
-  DepthTest: false
-  TwoSided: false
+  Materials:
+    - !<reference> d90c825d-4652-4e04-b3d8-26995a19b5c8
+  Mesh: !<reference> 30f42342-865c-4014-9b7f-4b49041715f1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
 - !<SceneObject/3e7125b5-0883-4e3a-a420-dfc73b38ff3c>
   PrefabRemaps:
     []
@@ -1291,38 +1307,70 @@
     - !<own> 7ca6c488-96f2-44f0-a920-c0df82c9a302
   Components:
     - !<own> 2fb5e45d-a21f-4831-99f1-ba6114e428a2
-- !<SceneObject/3f9fe0c6-5545-4133-9e6e-4c996315527f>
+- !<RenderMeshVisual/4092d073-e257-4108-a95d-b998f9d41373>
   PrefabRemaps:
     []
-  Name: CaptureButton
+  Name: geometry_0
   Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 18.000000, y: -12.000000, z: -45.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 5.000000, y: 5.000000, z: 5.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> e0607197-94ad-43a1-ab7b-6192e9d50c5d
-- !<SceneObject/43b414e8-6624-4f17-927d-b92458b34c73>
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> d90c825d-4652-4e04-b3d8-26995a19b5c8
+  Mesh: !<reference> 30f42342-865c-4014-9b7f-4b49041715f1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/4159f613-3a04-4168-92a6-5e39418b0cc2>
   PrefabRemaps:
-    - 43b414e8-6624-4f17-927d-b92458b34c73: 780144f8-43d1-42ca-66b4-976a6fa12b20
-    - 68df8fc0-1e45-4983-bfa0-f81c88f419a9: 66b50220-34fc-4c78-4e55-becc128a9d95
-    - 8f201e6f-1f0d-45f6-8608-547583870f5e: a616f4db-15b5-4896-7226-2767e248aa18
-    - c1d2436f-cba1-4603-8496-62b21b12c589: e95f1ca7-7c14-4fbb-5192-8f899a61aad0
-    - fd2bec43-088b-4d91-a4ea-fe702eb76c12: 65203fbe-4b5e-42df-4d3a-dfdb885af5dd
-  Name: WaterEggMesh
+    []
+  Name: WaterEggHit
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 3.500000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 7.000000, y: 7.000000, z: 7.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    - !<own> c1d2436f-cba1-4603-8496-62b21b12c589
+    []
+  Components:
+    - !<own> 0136a198-f31f-4b01-a93c-a4abb9cec4f0
+    - !<own> 2a9fd7bb-a067-4068-9431-941cb4977c76
+- !<SceneObject/41a90c17-f61e-405d-bd62-00f6cb957189>
+  PrefabRemaps:
+    []
+  Name: SkyHole
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> fa6b5ed8-4f8a-4ad1-ae0c-48342c17509b
+  Components:
+    - !<own> 926450bd-b494-4b51-b75d-cb5bdab1d7d5
+- !<SceneObject/42a96d85-8422-490b-a909-7e50019aa0e0>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 47ff6e08-f774-40e0-84f8-b0d7cb15f0b2
   Components:
     []
 - !<SceneObject/43d29e2b-122a-42c2-b18f-b89e369765ba>
@@ -1338,21 +1386,6 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 79e17391-8d41-4561-af95-04a7e0fb4d50
-  Components:
-    []
-- !<SceneObject/444cd7d0-086b-4aec-9758-bec0080fd451>
-  PrefabRemaps:
-    []
-  Name: Scene
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> e0c99a3c-0d70-4b9c-a020-39c48a010699
   Components:
     []
 - !<SceneObject/458078e8-16e3-4f40-84ec-9e3005412de3>
@@ -1385,47 +1418,10 @@
     []
   Components:
     []
-- !<SceneObject/4751dfa7-e6ba-4af8-b2c9-7f6819da38e8>
+- !<SceneObject/47ff6e08-f774-40e0-84f8-b0d7cb15f0b2>
   PrefabRemaps:
     []
-  Name: HintText
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 14.000000, z: -60.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 3df92fe7-0086-4ba0-973a-7c045c69dfca
-- !<SceneObject/479fd61b-4018-4168-841a-23a74a43efd7>
-  PrefabRemaps:
-    - 1a53f9e6-acdb-4022-82aa-a40da98a56f6: 6d72144b-0c0f-4d4a-6be7-6a86568db32b
-    - 32ef688a-b477-4d8b-a650-1eb6d3d1e582: 06fb43fe-a437-4fe1-7c2c-42b68c8f7826
-    - 3df92fe7-0086-4ba0-973a-7c045c69dfca: 03988c90-aa57-4338-5542-45873aaf27fb
-    - 3f9fe0c6-5545-4133-9e6e-4c996315527f: 383375e6-47c3-4994-50b3-fa8e2d2d5996
-    - 444cd7d0-086b-4aec-9758-bec0080fd451: cff99419-7b9e-42ae-5a9d-0360524b1e11
-    - 4751dfa7-e6ba-4af8-b2c9-7f6819da38e8: 82ad1619-92e8-4021-5ccf-915d4bf18f31
-    - 479fd61b-4018-4168-841a-23a74a43efd7: 4a02f84d-e407-4b2c-45d7-36cf6b0899e9
-    - 50769864-8234-4e97-8a26-c5eaeb7a09c9: e0c16dc9-32bb-4ea2-5ff2-058776717fe2
-    - 5cff6abc-983a-4502-8af7-65896406312e: 723433f8-40b4-4e88-7d12-6e5a0ee612b7
-    - 604a3268-4fb0-45f6-93a5-c44b30077363: 7b8c54e2-791c-4cb3-4332-e233a317b4b8
-    - 68cc61ab-c650-47cf-b809-d132fe6ce21d: 174c6c38-5c76-4876-5712-5c8722076e27
-    - 6943681c-f91d-403a-9301-7b9aba9fc460: 0b83645d-8dea-4175-444e-0264b528bd72
-    - 6d10e6f6-f458-49aa-a625-18726156dd96: 9bfdbe88-44eb-4975-5d32-72ff0d4c1eae
-    - 6d48c194-701c-4d5d-a871-f5bfc2246f09: 4ade5a21-8ddf-4e33-5456-4ce2277653ef
-    - a1ff3487-aeeb-4c90-ae05-0d0b4ba46d2d: 448f24e3-ec0e-45d0-75b1-cd440308ab24
-    - a71b67f2-aae0-4f98-b230-f5ef08ef8bfd: ecd32f25-5da0-4866-6774-58a51fbaac26
-    - aa2d333a-b838-44d4-9611-a21ffebbccaf: ff68c2c1-8bac-4821-7f1f-b7a2f8b78dac
-    - b400b7ed-bfe0-4c1c-ae44-85dd25f9487a: 818912a8-fbe6-4025-41b8-43be89311a9d
-    - b689b01e-6b1b-4646-b570-cf843118507f: bd63cc76-fe43-4029-7827-8d138cdc6715
-    - d5b77aa7-64b3-4f14-9477-40516e7766f8: b9995056-c484-4658-4778-1960a3b86c87
-    - e0607197-94ad-43a1-ab7b-6192e9d50c5d: 8f972be0-10cc-4c8c-6306-6deb2994e40c
-    - e0c99a3c-0d70-4b9c-a020-39c48a010699: f6df7751-931e-4cc4-567d-d983e8261913
-    - ee87029b-6320-49e8-81f8-6c728390a1a8: b207a031-cd05-4a1f-4a0b-5f688104f126
-  Name: CaptureAndCourier
+  Name: geometry_0
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
@@ -1434,23 +1430,9 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    - !<own> 3f9fe0c6-5545-4133-9e6e-4c996315527f
-    - !<own> a1ff3487-aeeb-4c90-ae05-0d0b4ba46d2d
-    - !<own> a71b67f2-aae0-4f98-b230-f5ef08ef8bfd
-    - !<own> 4751dfa7-e6ba-4af8-b2c9-7f6819da38e8
-    - !<own> ee87029b-6320-49e8-81f8-6c728390a1a8
+    []
   Components:
-    - !<own> 604a3268-4fb0-45f6-93a5-c44b30077363
-    - !<own> 979057a4-008e-4ae4-a5c6-352f222fd08d
-    - !<own> 215ab70d-d7b8-4709-9fed-f6826e03b1a6
-    - !<own> a811caae-1e2b-45bd-9df3-5aea0a768d72
-    - !<own> 0aa0579f-45c3-4eef-801a-e63bf3a24f0d
-    - !<own> 4ff8d2b6-df8f-4790-93a4-8294f1682859
-    - !<own> e733af9d-3748-4dec-9f0d-8921f7be6aa9
-    - !<own> 68938484-7b6a-40d1-a082-7efac9f29e0c
-    - !<own> 7092a45c-afd0-41de-a968-1ec9b3abd899
-    - !<own> 9e9b256b-65ad-457c-bdf8-ee80aa454a6c
-    - !<own> 6f330bf2-7ead-4602-b48c-5d2666475349
+    - !<own> ef2bdbde-e547-4625-b50b-9526c107b237
 - !<SceneObject/49603135-9b47-46e9-9d10-8b76f7de786d>
   PrefabRemaps:
     []
@@ -1494,26 +1476,6 @@
   ScriptTypes:
     "":
       {}
-- !<RenderMeshVisual/4abadb4d-b4f4-4a05-9475-412bbf5cf4a7>
-  PrefabRemaps:
-    []
-  Name: Render Mesh Visual
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> 3c9ac4ac-c3eb-4410-927a-62059449417d
-  Mesh: !<reference> a9229ff4-02af-4ff6-ab92-78dfab95f5be
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
 - !<SceneObject/4c01c4aa-e3c4-4ae8-a783-f7b0da4f811a>
   PrefabRemaps:
     []
@@ -1527,25 +1489,6 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> d0b4a412-348e-47fb-8e65-5018d89224a0
-  Components:
-    []
-- !<SceneObject/4c673729-be92-4471-81cb-4d6f30d5222c>
-  PrefabRemaps:
-    - 4c673729-be92-4471-81cb-4d6f30d5222c: bed3e90e-e57b-442b-7241-da93371411a1
-    - 9b6de6ab-6e91-42e1-9ca8-c5ce768c2e7e: 187283f7-8053-46e9-73b0-ce59da3a3664
-    - a6ab7d07-f0c1-4214-acc8-fa4b2a8dc28f: cafdc1c6-e47a-4674-7745-e4f72fbc8d1e
-    - ddc6e30b-c2d8-4874-976f-ad3447dcad7a: c230f3bd-b483-430c-7493-ffc4ecfc5a8c
-    - f70caee3-c13b-4663-897d-c2e478941c49: 4eea944f-c92b-49c2-72bd-d8ec3bf357ca
-  Name: GrassEggMesh
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 7.000000, y: 7.000000, z: 7.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> a6ab7d07-f0c1-4214-acc8-fa4b2a8dc28f
   Components:
     []
 - !<SceneObject/4d5f80fa-f79a-4b05-8932-f0a8c0d98acf>
@@ -1563,41 +1506,22 @@
     []
   Components:
     - !<own> 3c1a0b28-9099-4181-9d92-51846f246aa4
-- !<ScriptComponent/4ff8d2b6-df8f-4790-93a4-8294f1682859>
+- !<SceneObject/4f3aada0-45fd-470f-a409-d6ebe867bda2>
   PrefabRemaps:
     []
-  Name: Viewfinder
-  Enabled: true
-  ScriptAsset: !<reference> 8e5e1a59-1e62-49d7-bdfc-577177ba638c
-  ScriptInputsDefault:
-    color: true
-    thickness: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      baseMaterial: !<reference.Material> 518389c9-1ccc-4cd8-a9b4-7119e9d457aa
-      maskTexture: !<reference.Texture> b3b584ca-81e7-4ff5-b966-cbb5decbd379
-      color: !<Vec4> {x: 1.000000, y: 0.900000, z: 0.550000, w: 1.000000}
-      thickness: 0.500000
-  ScriptTypes:
-    "":
-      {}
-- !<SceneObject/50769864-8234-4e97-8a26-c5eaeb7a09c9>
-  PrefabRemaps:
-    []
-  Name: CardFrame
+  Name: GrassEggHit
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 14.000000, y: 14.000000, z: 0.400000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
     []
   Components:
-    - !<own> aa2d333a-b838-44d4-9611-a21ffebbccaf
+    - !<own> a8c6955b-0988-4645-a37f-4dfe289cde26
+    - !<own> f84caf5e-e2fe-4214-ad1c-8b076800f4d9
 - !<RenderMeshVisual/50f4fd5b-c49d-4a18-9d97-60df92a6d72d>
   PrefabRemaps:
     []
@@ -1633,6 +1557,36 @@
     - !<own> 24ed9979-96e3-4f53-8b9f-1a564d14e5cd
   Components:
     []
+- !<SceneObject/56834d53-1c25-4f97-9cce-b24ce887e0e6>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3337ba05-6f26-4c41-8c63-3ecef40b8425
+- !<SceneObject/58fbd72f-c0ed-4d27-8579-0dc777f1376e>
+  PrefabRemaps:
+    []
+  Name: HandSeeds
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 90d8eff6-9e8c-48fb-b68d-d90adda2f177
 - !<SceneObject/5be71b84-4f7f-4974-8ed9-4687ba6977d1>
   PrefabRemaps:
     []
@@ -1649,21 +1603,30 @@
     - !<own> ea809365-8119-4c93-84d8-8bd5ba3ba0a9
   Components:
     []
-- !<SceneObject/5cff6abc-983a-4502-8af7-65896406312e>
+- !<ScriptComponent/5c43ae32-c67e-4347-b4f5-8517144ab12b>
   PrefabRemaps:
     []
-  Name: CardPhotoFace
+  Name: PhotoPalette
   Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 12.000000, y: 12.000000, z: 0.500000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> b689b01e-6b1b-4646-b570-cf843118507f
+  ScriptAsset: !<reference> dda630c9-c66d-4b3d-9fd0-68e7f06852e0
+  ScriptInputsDefault:
+    cardScale: true
+    maxPhotos: true
+    aboveSign: true
+    touchRadius: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cardTemplate: !<reference.SceneObject> 201b58ca-c688-49ad-abd2-edea6762152f
+      templateFace: !<reference.RenderMeshVisual> 2ed54ed7-9ddb-4743-8ff1-c85a7d6252e0
+      cardScale: 0.420000
+      maxPhotos: !<float> 8.000000
+      aboveSign: !<float> 9.000000
+      touchRadius: 4.500000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/5d1fde7c-6e25-4199-9b06-629731be6ada>
   PrefabRemaps:
     []
@@ -1697,6 +1660,71 @@
     []
   Components:
     - !<own> f3a916be-5557-486c-8bb6-a281e97b87c3
+- !<SceneObject/5f08f3d0-fb09-4257-ae5f-b341d4099810>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 8f43c489-b347-4c5a-9938-24ba2f6d8683
+  Components:
+    []
+- !<ScriptComponent/5fe6e371-9408-4b6a-9e63-699c66714ec0>
+  PrefabRemaps:
+    []
+  Name: CaptureFlow
+  Enabled: true
+  ScriptAsset: !<reference> b4f0dc2d-bbb7-4e9e-ae2c-94a7ce344671
+  ScriptInputsDefault:
+    cameraObject: true
+    showButton: true
+    showHints: true
+    stealFrom: true
+    flyOffSpeed: true
+    flyOffDistance: true
+    cardDistance: true
+    photoCheck: true
+    countdownSeconds: true
+    catchAt: true
+    modelYawOffset: true
+    doveLengthCm: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      card: !<reference.SceneObject> 201b58ca-c688-49ad-abd2-edea6762152f
+      cardPhoto: !<reference.RenderMeshVisual> 2ed54ed7-9ddb-4743-8ff1-c85a7d6252e0
+      dove: !<reference.SceneObject> 7f1ff853-b22e-4c6c-a5fe-2e5455261e15
+      captureButton: !<reference.SceneObject> b655af19-d839-48aa-84a9-488700fb15e2
+      trail: !<MappingBased.AssignableType_1> f54fdfa8-c48b-41b2-a30b-912ba3da7bee
+      photoCapture: !<MappingBased.AssignableType_2> 0a267e77-f2ef-4fcf-969f-d6fd8befb4b3
+      gestureDetector: !<MappingBased.AssignableType_3> fe97783c-c050-4879-a743-fa86e0b1860b
+      showButton: true
+      demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
+      hintText: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
+      showHints: true
+      stealFrom: hand
+      flyOffSpeed: !<float> 45.000000
+      flyOffDistance: !<float> 400.000000
+      cardDistance: !<float> 50.000000
+      catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
+      photoCheck: ask
+      courier: !<MappingBased.AssignableType_4> d4b86997-a55b-480c-ac56-82d1fb1fb699
+      viewfinder: !<MappingBased.AssignableType_5> 8899e353-7bad-4b0c-8a25-3360d0b39561
+      countdownSeconds: !<float> 3.000000
+      catchAt: front
+      modelYawOffset: !<float> 0.000000
+      doveLengthCm: !<float> 26.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/60110da1-df55-42cc-8d94-0640842623b4>
   PrefabRemaps:
     - 04cdce92-6151-4a0f-844d-edbf41cccd32: da03cf81-baaf-466d-71e7-0705697872db
@@ -1728,56 +1756,6 @@
   Components:
     - !<own> 810d29ef-1ffa-456e-9cba-ad6ef61f52dc
     - !<own> 04cdce92-6151-4a0f-844d-edbf41cccd32
-- !<ScriptComponent/604a3268-4fb0-45f6-93a5-c44b30077363>
-  PrefabRemaps:
-    []
-  Name: CaptureFlow
-  Enabled: true
-  ScriptAsset: !<reference> b4f0dc2d-bbb7-4e9e-ae2c-94a7ce344671
-  ScriptInputsDefault:
-    cameraObject: true
-    showButton: true
-    showHints: true
-    stealFrom: true
-    flyOffSpeed: true
-    flyOffDistance: true
-    cardDistance: true
-    photoCheck: true
-    countdownSeconds: true
-    catchAt: true
-    modelYawOffset: true
-    doveLengthCm: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      card: !<reference.SceneObject> a1ff3487-aeeb-4c90-ae05-0d0b4ba46d2d
-      cardPhoto: !<reference.RenderMeshVisual> b689b01e-6b1b-4646-b570-cf843118507f
-      dove: !<reference.SceneObject> ee87029b-6320-49e8-81f8-6c728390a1a8
-      captureButton: !<reference.SceneObject> 3f9fe0c6-5545-4133-9e6e-4c996315527f
-      trail: !<MappingBased.AssignableType_1> 6943681c-f91d-403a-9301-7b9aba9fc460
-      photoCapture: !<MappingBased.AssignableType_2> 979057a4-008e-4ae4-a5c6-352f222fd08d
-      gestureDetector: !<MappingBased.AssignableType_3> 215ab70d-d7b8-4709-9fed-f6826e03b1a6
-      showButton: true
-      demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
-      hintText: !<reference.Text> 3df92fe7-0086-4ba0-973a-7c045c69dfca
-      showHints: true
-      stealFrom: hand
-      flyOffSpeed: !<float> 45.000000
-      flyOffDistance: !<float> 400.000000
-      cardDistance: !<float> 50.000000
-      catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
-      photoCheck: ask
-      courier: !<MappingBased.AssignableType_4> 9e9b256b-65ad-457c-bdf8-ee80aa454a6c
-      viewfinder: !<MappingBased.AssignableType_5> 4ff8d2b6-df8f-4790-93a4-8294f1682859
-      countdownSeconds: !<float> 3.000000
-      catchAt: front
-      modelYawOffset: !<float> 0.000000
-      doveLengthCm: !<float> 26.000000
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/605a0d98-44ea-4c63-8a67-7a1ef4987efb>
   PrefabRemaps:
     []
@@ -1838,6 +1816,25 @@
     - !<own> bf238ae0-58db-4128-abf2-00cf2b21159a
   Components:
     []
+- !<ColliderComponent/633bc115-862d-411d-9f1b-d322873807e2>
+  PrefabRemaps:
+    []
+  Name: Physics Collider
+  Enabled: true
+  Shape: !<Sphere>
+    FitVisual: false
+    Radius: 4.500000
+  Matter: !<reference> 00000000-0000-0000-0000-000000000000
+  Filter: !<reference> 00000000-0000-0000-0000-000000000000
+  OverlapFilter: !<reference> 00000000-0000-0000-0000-000000000000
+  WorldSettings: !<reference> 00000000-0000-0000-0000-000000000000
+  EnableSmoothing: false
+  PositionTension: 30.000000
+  RotationTension: 30.000000
+  ForceCompound: false
+  ExcludeFromParentCompounding: false
+  Intangible: false
+  ShowCollider: false
 - !<SceneObject/65b7c9f6-b839-4e09-a073-1f71d5a152ad>
   PrefabRemaps:
     []
@@ -1868,72 +1865,6 @@
     - !<own> f24b230a-432f-4edc-958d-b3929bb63ebc
   Components:
     []
-- !<ScriptComponent/68938484-7b6a-40d1-a082-7efac9f29e0c>
-  PrefabRemaps:
-    []
-  Name: PhotoBirds3D
-  Enabled: true
-  ScriptAsset: !<reference> 0bccd882-6275-4f62-bc63-952f5ba7c45b
-  ScriptInputsDefault:
-    modelRotation: true
-    projection: true
-    spread: true
-    flapRate: true
-    touchRadius: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      modelMesh: !<reference.RenderMesh> c6a55dab-c6ff-48ac-aa2b-67cfcc770d2b
-      modelRotation: !<Vec3> {x: 0.000000, y: 0.000000, z: 0.000000}
-      photoMaterial: !<reference.Material> 12f8ae19-4a27-4c29-861f-36f0f9ad1e1c
-      projection: top
-      birdSize: !<float> 22.000000
-      spread: !<float> 30.000000
-      flapRate: 2.400000
-      touchRadius: !<float> 11.000000
-  ScriptTypes:
-    "":
-      {}
-- !<SceneObject/68df8fc0-1e45-4983-bfa0-f81c88f419a9>
-  PrefabRemaps:
-    []
-  Name: Scene
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 8f201e6f-1f0d-45f6-8608-547583870f5e
-  Components:
-    []
-- !<ScriptComponent/6943681c-f91d-403a-9301-7b9aba9fc460>
-  PrefabRemaps:
-    []
-  Name: CourierTrail
-  Enabled: true
-  ScriptAsset: !<reference> 12d907f7-d3c3-4a91-b8a1-d022c9cf3d6b
-  ScriptInputsDefault:
-    cameraObject: true
-    points: true
-    width: true
-    minStep: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      target: !<reference.SceneObject> ee87029b-6320-49e8-81f8-6c728390a1a8
-      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      material: !<reference.Material> 99c20fc5-548d-4e14-b8d7-8cc576f871dc
-      points: !<float> 28.000000
-      width: !<float> 3.000000
-      minStep: !<float> 2.000000
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/6aeceb15-a2a9-42e0-9206-e2582d49297a>
   PrefabRemaps:
     []
@@ -2052,6 +1983,118 @@
     CapitalizationOverride: None
   DepthTest: false
   TwoSided: false
+- !<SceneObject/6c061b04-5365-4bdc-bbeb-f573ebfcb814>
+  PrefabRemaps:
+    - 1f005a1b-b646-426d-bd92-d7230345d961: 818912a8-fbe6-4025-41b8-43be89311a9d
+    - 201b58ca-c688-49ad-abd2-edea6762152f: 448f24e3-ec0e-45d0-75b1-cd440308ab24
+    - 2ed54ed7-9ddb-4743-8ff1-c85a7d6252e0: bd63cc76-fe43-4029-7827-8d138cdc6715
+    - 3dcd789d-0214-4f95-845c-843c3428a12d: 6d72144b-0c0f-4d4a-6be7-6a86568db32b
+    - 57145c9b-d3b0-4956-8a9c-b4181783bc44: b9995056-c484-4658-4778-1960a3b86c87
+    - 5c05d510-1bd7-4006-bdc7-addeae35e7d0: 9bfdbe88-44eb-4975-5d32-72ff0d4c1eae
+    - 5fe6e371-9408-4b6a-9e63-699c66714ec0: 7b8c54e2-791c-4cb3-4332-e233a317b4b8
+    - 6c061b04-5365-4bdc-bbeb-f573ebfcb814: 4a02f84d-e407-4b2c-45d7-36cf6b0899e9
+    - 7f1ff853-b22e-4c6c-a5fe-2e5455261e15: b207a031-cd05-4a1f-4a0b-5f688104f126
+    - 7fd24a85-3d6c-45b8-8718-8b3e0988af33: cff99419-7b9e-42ae-5a9d-0360524b1e11
+    - 8fbe65ff-a97d-404b-8b4f-d1a2203491ec: 174c6c38-5c76-4876-5712-5c8722076e27
+    - 9aea0497-213e-47a2-b4df-8974f3adda23: 723433f8-40b4-4e88-7d12-6e5a0ee612b7
+    - 9f4a8fdf-b742-4cd7-a302-7c19e0eaa0fd: 06fb43fe-a437-4fe1-7c2c-42b68c8f7826
+    - abdc12e3-e6e5-45a6-b689-d59aa8dd98bd: 4ade5a21-8ddf-4e33-5456-4ce2277653ef
+    - b02f93f9-2970-4bc6-bc3b-80640b263b40: 8f972be0-10cc-4c8c-6306-6deb2994e40c
+    - b655af19-d839-48aa-84a9-488700fb15e2: 383375e6-47c3-4994-50b3-fa8e2d2d5996
+    - beff3ab0-480e-48b6-9484-5693abae3334: f6df7751-931e-4cc4-567d-d983e8261913
+    - d5589577-9b46-423c-9c85-1c37b5549b6a: 03988c90-aa57-4338-5542-45873aaf27fb
+    - dc5974ef-6d11-4b45-b4cd-02931d2cd138: ecd32f25-5da0-4866-6774-58a51fbaac26
+    - e17b1c7b-bdf1-4fe2-a6a0-8421e5f96ba2: ff68c2c1-8bac-4821-7f1f-b7a2f8b78dac
+    - ea940334-7e1c-4d68-ad96-a5b41e1ea408: 82ad1619-92e8-4021-5ccf-915d4bf18f31
+    - f0dfcbb1-4e33-4a2a-b7f1-0e5626246cc5: e0c16dc9-32bb-4ea2-5ff2-058776717fe2
+    - f54fdfa8-c48b-41b2-a30b-912ba3da7bee: 0b83645d-8dea-4175-444e-0264b528bd72
+  Name: CaptureAndCourier
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b655af19-d839-48aa-84a9-488700fb15e2
+    - !<own> 201b58ca-c688-49ad-abd2-edea6762152f
+    - !<own> dc5974ef-6d11-4b45-b4cd-02931d2cd138
+    - !<own> ea940334-7e1c-4d68-ad96-a5b41e1ea408
+    - !<own> 7f1ff853-b22e-4c6c-a5fe-2e5455261e15
+  Components:
+    - !<own> 5fe6e371-9408-4b6a-9e63-699c66714ec0
+    - !<own> 0a267e77-f2ef-4fcf-969f-d6fd8befb4b3
+    - !<own> fe97783c-c050-4879-a743-fa86e0b1860b
+    - !<own> c89724c1-d0a7-4b62-9638-81afd539e228
+    - !<own> 8899e353-7bad-4b0c-8a25-3360d0b39561
+    - !<own> 9a4116eb-0124-4dba-86fa-0d4c9f2aa085
+    - !<own> 30b32d43-1f4d-4be7-8d31-10351ec04d3e
+    - !<own> 5c43ae32-c67e-4347-b4f5-8517144ab12b
+    - !<own> d4b86997-a55b-480c-ac56-82d1fb1fb699
+    - !<own> f1a4dbe5-1be1-4f2c-9192-116ea3d3d797
+- !<ScriptComponent/6d8290d8-36b4-4cae-9771-313636cbb640>
+  PrefabRemaps:
+    []
+  Name: DovePetMain
+  Enabled: true
+  ScriptAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
+  ScriptInputsDefault:
+    debugColliders: true
+    cameraObject: true
+    hatchingTitle: true
+    hatchingHint: true
+    hatchedTextTemplate: true
+    onHandTitle: true
+    walkTitle: true
+    walkHint: true
+    eggTitle: true
+    eggHint: true
+    feedTitle: true
+    feedHint: true
+    seedsHint: true
+    holdSeedsTitle: true
+    holdSeedsHint: true
+    fedTitle: true
+    fedHint: true
+    grewTitle: true
+    fullGrownHint: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      debugColliders: false
+      picker: !<MappingBased.AssignableType_1> 1443fc33-0360-4674-aed7-7e6f159fbe8b
+      hatch: !<MappingBased.AssignableType_2> 749d20f7-ab9d-4f00-a5d7-635ab94827bd
+      skyHole: !<MappingBased.AssignableType_3> 926450bd-b494-4b51-b75d-cb5bdab1d7d5
+      handSeeds: !<MappingBased.AssignableType_4> 90d8eff6-9e8c-48fb-b68d-d90adda2f177
+      treatTrail: !<MappingBased.AssignableType_5> c886c65c-f1c8-4b8a-81f2-99b0180745ac
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      hatchingTitle: Hatching...
+      hatchingHint: Watch closely!
+      hatchedTextTemplate: "Your {element} dove has hatched!"
+      hatchedHint: "Hold out your hand, palm up."
+      onHandTitle: "It's on your hand!"
+      onHandHint: Turn your hand over to let it down.
+      palmUpHint: Turn your palm up.
+      walkTitle: Something is cracking
+      walkHint: Walk up to the crack.
+      skyTitle: Something is coming
+      skyHint: Look up!
+      eggTitle: An egg!
+      eggHint: Pinch the egg.
+      feedTitle: Take a walk
+      feedHint: "It eats the treats in your steps. {left} steps to grow."
+      seedsHint: Pinch the glowing seeds to pick them up.
+      holdSeedsTitle: Hold out your hand
+      holdSeedsHint: Your dove is coming to eat.
+      fedTitle: It loves you!
+      fedHint: "Take a walk, it follows your steps."
+      grewTitle: Your dove grew!
+      fullGrownHint: "It's fully grown."
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/6d9b811e-7baf-4b90-b5dd-8b680d23653e>
   PrefabRemaps:
     []
@@ -2097,27 +2140,6 @@
     - !<own> 0553f973-c574-4033-b114-397afd87d2cf
   Components:
     []
-- !<ScriptComponent/6f330bf2-7ead-4602-b48c-5d2666475349>
-  PrefabRemaps:
-    []
-  Name: ARSnapshot
-  Enabled: true
-  ScriptAsset: !<reference> f772e88a-5133-4670-8b5a-f1a6b3069121
-  ScriptInputsDefault:
-    includeAR: true
-    uiRoots: true
-    layerSize: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      includeAR: true
-      uiRoots: !<reference.SceneObject[]>
-        []
-      layerSize: !<float> 640.000000
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/6f9eee35-7ae8-47ed-bd30-e558cf5598c1>
   PrefabRemaps:
     []
@@ -2133,30 +2155,6 @@
     - !<own> d7dfe169-2fa6-48fb-a50a-050cfa363a76
   Components:
     []
-- !<ScriptComponent/7092a45c-afd0-41de-a968-1ec9b3abd899>
-  PrefabRemaps:
-    []
-  Name: PhotoPalette
-  Enabled: true
-  ScriptAsset: !<reference> dda630c9-c66d-4b3d-9fd0-68e7f06852e0
-  ScriptInputsDefault:
-    cardScale: true
-    maxPhotos: true
-    aboveSign: true
-    touchRadius: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      cardTemplate: !<reference.SceneObject> a1ff3487-aeeb-4c90-ae05-0d0b4ba46d2d
-      templateFace: !<reference.RenderMeshVisual> b689b01e-6b1b-4646-b570-cf843118507f
-      cardScale: 0.420000
-      maxPhotos: !<float> 8.000000
-      aboveSign: !<float> 9.000000
-      touchRadius: 4.500000
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/7111f745-0ae3-43a7-88f2-99a98ecce5ac>
   PrefabRemaps:
     []
@@ -2229,22 +2227,6 @@
     []
   Components:
     - !<own> c3d3be8a-9441-4bb7-aa8e-e982eb947a3f
-- !<SceneObject/73b2e0f3-457f-4e6c-8e5d-707fb193a53b>
-  PrefabRemaps:
-    []
-  Name: FireEggHit
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 11f214ff-abd1-4aac-854e-7837362cea53
-    - !<own> 8b9050d5-1a6a-40d9-a48c-0f039b035da4
 - !<SceneObject/748b07a2-e3c3-43bd-af21-3141370f1c52>
   PrefabRemaps:
     []
@@ -2260,6 +2242,69 @@
     - !<own> 09ecda0d-f47a-4b86-a5fe-f8de77b2d1ba
   Components:
     []
+- !<ScriptComponent/749d20f7-ab9d-4f00-a5d7-635ab94827bd>
+  PrefabRemaps:
+    []
+  Name: DovePetHatchController
+  Enabled: true
+  ScriptAsset: !<reference> c4f62a3b-35ee-4384-8937-a66b8432ca8b
+  ScriptInputsDefault:
+    pigeonYawDeg: true
+    pigeonMaterial: true
+    pigeonTexture: true
+    chickTint: true
+    doveMaterial: true
+    wobbleCount: true
+    hatchDelaySec: true
+    dropHeightCm: true
+    proceduralIdle: true
+    doveFrontIsPlusZ: true
+    wanderRadiusCm: true
+    smile: true
+    smileOffset: true
+    smileWidth: true
+    blush: true
+    blushOffset: true
+    blushSize: true
+    heartsNearCm: true
+    petRadiusCm: true
+    elementAura: true
+    palmReachCm: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      babyDove: !<reference.SceneObject> a9029532-23e7-4f90-a47d-a59340381b7e
+      pigeonPrefab: !<reference.ObjectPrefab> 71aff2eb-f450-48be-82af-12ecf283ba68
+      pigeonScale: 0.150000
+      pigeonYawDeg: !<float> 0.000000
+      pigeonMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      pigeonTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      chickTint: !<Vec4> {x: 1.000000, y: 0.920000, z: 0.620000, w: 1.000000}
+      doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      effectMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
+      grassTint: !<Vec4> {x: 0.500000, y: 0.880000, z: 0.420000, w: 1.000000}
+      fireTint: !<Vec4> {x: 1.000000, y: 0.420000, z: 0.180000, w: 1.000000}
+      waterTint: !<Vec4> {x: 0.450000, y: 0.720000, z: 1.000000, w: 1.000000}
+      wobbleCount: !<float> 3.000000
+      hatchDelaySec: 2.500000
+      dropHeightCm: !<float> 15.000000
+      proceduralIdle: true
+      doveFrontIsPlusZ: true
+      wanderRadiusCm: !<float> 4.000000
+      smile: true
+      smileOffset: !<Vec3> {x: 0.000000, y: 0.050000, z: 0.470000}
+      smileWidth: 0.160000
+      blush: true
+      blushOffset: !<Vec3> {x: 0.190000, y: 0.200000, z: 0.360000}
+      blushSize: 0.050000
+      heartsNearCm: !<float> 45.000000
+      petRadiusCm: !<float> 8.000000
+      elementAura: true
+      palmReachCm: !<float> 30.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/75f8edd3-c83d-4d64-a512-e976b9f93b38>
   PrefabRemaps:
     []
@@ -2320,21 +2365,68 @@
     - !<own> 25064443-5947-4d08-9255-fb6ff93956f6
   Components:
     []
-- !<SceneObject/7a7f4ae7-844e-438c-b779-5cde5c2cf9bb>
+- !<ScriptComponent/7a5da89f-35d9-463a-9ec4-6b1054e03592>
   PrefabRemaps:
     []
-  Name: BabyDove
-  Enabled: false
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: -75.000000, z: -60.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> ff10c78c-ee41-4039-a41a-a146158462b0
-  Components:
-    []
+  Name: Sounds
+  Enabled: true
+  ScriptAsset: !<reference> 88075678-2fc5-4957-9577-5c2aef70d4fa
+  ScriptInputsDefault:
+    ambienceVolume: true
+    volume: true
+    spatial: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      names: !<string[]>
+        - egg_select
+        - egg_place
+        - egg_crack
+        - hatch_pop
+        - hatch_sparkle
+        - chick_chirp
+        - shutter
+        - card_appear
+        - card_to_hand
+        - dove_arrive
+        - dove_steal
+        - dove_depart
+        - flock_return
+        - card_drop
+        - card_catch
+        - memory_open
+        - countdown_tick
+        - memory_pull
+        - memory_land
+      tracks: !<reference.AudioTrackAsset[]>
+        - !<reference> e60d9fa2-0a56-45cc-808b-d064d15f53ad
+        - !<reference> 9741a720-fc80-442d-8efb-7f327be7e9d5
+        - !<reference> 132b3504-b741-44e9-b111-995c98226f13
+        - !<reference> e233fad8-414b-4176-87b9-d6db5f741800
+        - !<reference> a530aa14-82d8-494f-bfb4-bc289d14676e
+        - !<reference> 5735b56b-6096-480d-a2e6-d4b8d0b329be
+        - !<reference> 0cb0c9ab-682a-496a-a869-413febae713f
+        - !<reference> 401d2d47-fe33-4d7b-a006-d21a7366103f
+        - !<reference> a15f5781-40ae-41c7-a282-9d66b6737850
+        - !<reference> 1c60b172-7ce3-49bd-b73a-22885e522298
+        - !<reference> 69a3e19c-cf3d-40ad-a9de-2986164b2ea5
+        - !<reference> 0285c121-c968-4637-9fd7-dd552c90a293
+        - !<reference> f3479268-b78c-4fff-b0b9-cd4a6794bba8
+        - !<reference> 6d6b66e4-d74c-4f76-a0d7-85b5af7e5145
+        - !<reference> c86ce76b-6012-491e-b8c5-d3f58d9d6ab2
+        - !<reference> c1bcc43c-fff6-4d95-957d-df48052667c8
+        - !<reference> e0733595-f713-487e-b00e-49fb2de0c89f
+        - !<reference> 6bc1dc45-4106-496f-8104-323c951dbc5a
+        - !<reference> 39eea03d-4c2b-4bc4-9128-c1f1f1b06469
+      ambienceTrack: !<reference.AudioTrackAsset> 48cd32d6-1cf2-4a1c-9c66-c130081fda60
+      ambienceVolume: 0.350000
+      volume: 0.800000
+      spatial: true
+      debug: true
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/7afebcfe-3c1b-4fd5-bd60-83be4601b918>
   PrefabRemaps:
     []
@@ -2365,22 +2457,6 @@
     - !<own> 086ef229-8e1e-4387-aaee-ddd8acf9bfe2
   Components:
     []
-- !<ScriptComponent/7b9196fb-a97a-4452-92a3-ed4706781dea>
-  PrefabRemaps:
-    []
-  Name: ThemeManager
-  Enabled: true
-  ScriptAsset: !<reference> 7ae27bcb-2c1d-4c7a-b5e1-93a8109bd6a2
-  ScriptInputsDefault:
-    _theme: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      _theme: System3
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/7ca6c488-96f2-44f0-a920-c0df82c9a302>
   PrefabRemaps:
     []
@@ -2396,10 +2472,10 @@
     []
   Components:
     - !<own> 6bc58b93-bd9c-4554-8574-d93d41478229
-- !<SceneObject/7dd064f5-4edd-4a7f-9bae-0e5551c7709f>
+- !<SceneObject/7dad0992-abff-488e-81ae-b6ce8d0e550b>
   PrefabRemaps:
     []
-  Name: Scenes
+  Name: geometry_0
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
@@ -2408,9 +2484,9 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    - !<own> dfb94336-de9a-4968-aa1a-71c4494b6bd7
-  Components:
     []
+  Components:
+    - !<own> 912c075b-d737-471b-b456-a44ec81f81d3
 - !<SceneObject/7ee880c5-2275-474d-9887-5c940cd107bb>
   PrefabRemaps:
     []
@@ -2426,6 +2502,21 @@
     - !<own> b83dfcc4-e45e-4ede-8a8c-fbae8ffceb54
   Components:
     []
+- !<SceneObject/7f1ff853-b22e-4c6c-a5fe-2e5455261e15>
+  PrefabRemaps:
+    []
+  Name: CourierDove
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -30.000000, y: 20.000000, z: -150.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 12.000000, y: 12.000000, z: 12.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 9f4a8fdf-b742-4cd7-a302-7c19e0eaa0fd
+  Components:
+    []
 - !<SceneObject/7f6091b0-571c-4590-a201-3fe0cb64a111>
   PrefabRemaps:
     []
@@ -2439,6 +2530,21 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 2af909fa-58b6-4cec-be6c-f56f06e4002c
+  Components:
+    []
+- !<SceneObject/7fd24a85-3d6c-45b8-8718-8b3e0988af33>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> beff3ab0-480e-48b6-9484-5693abae3334
   Components:
     []
 - !<RenderMeshVisual/7ffb6f19-5353-4527-bb34-8dcc0f9f1d1d>
@@ -2553,55 +2659,23 @@
     - !<own> de4a0329-52a9-4fd4-b3f5-dd9f4e988037
   Components:
     []
-- !<ScriptComponent/85bce12a-4000-467e-bfb9-3a2766a02628>
+- !<ScriptComponent/8899e353-7bad-4b0c-8a25-3360d0b39561>
   PrefabRemaps:
     []
-  Name: DovePetAudioController
+  Name: Viewfinder
   Enabled: true
-  ScriptAsset: !<reference> 4b9ed067-44a9-4bf3-937d-45ceb7ffe974
+  ScriptAsset: !<reference> 8e5e1a59-1e62-49d7-bdfc-577177ba638c
   ScriptInputsDefault:
-    ambienceVolume: true
-    spatialSfx: true
-    sfxVolume: true
+    color: true
+    thickness: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      eggSelectTrack: !<reference.AudioTrackAsset> e60d9fa2-0a56-45cc-808b-d064d15f53ad
-      eggPlaceTrack: !<reference.AudioTrackAsset> 9741a720-fc80-442d-8efb-7f327be7e9d5
-      eggCrackTrack: !<reference.AudioTrackAsset> 132b3504-b741-44e9-b111-995c98226f13
-      hatchPopTrack: !<reference.AudioTrackAsset> e233fad8-414b-4176-87b9-d6db5f741800
-      hatchSparkleTrack: !<reference.AudioTrackAsset> a530aa14-82d8-494f-bfb4-bc289d14676e
-      hatchChirpTrack: !<reference.AudioTrackAsset> 5735b56b-6096-480d-a2e6-d4b8d0b329be
-      ambienceTrack: !<reference.AudioTrackAsset> 48cd32d6-1cf2-4a1c-9c66-c130081fda60
-      ambienceVolume: 0.350000
-      spatialSfx: true
-      sfxVolume: 0.800000
-  ScriptTypes:
-    "":
-      {}
-- !<ScriptComponent/8722e596-9b0f-454a-b8f5-14b3a2646c2f>
-  PrefabRemaps:
-    []
-  Name: DovePetTreatTrail
-  Enabled: true
-  ScriptAsset: !<reference> f71cc443-90ad-483c-aee7-5bbda4bc7a23
-  ScriptInputsDefault:
-    maxStages: true
-    growthPerStage: true
-    maxTreats: true
-    strideCm: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
-      stepsPerStage: !<float> 10.000000
-      maxStages: !<float> 3.000000
-      growthPerStage: 0.350000
-      maxTreats: !<float> 8.000000
-      strideCm: !<float> 65.000000
-      seedColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+      baseMaterial: !<reference.Material> 518389c9-1ccc-4cd8-a9b4-7119e9d457aa
+      maskTexture: !<reference.Texture> b3b584ca-81e7-4ff5-b966-cbb5decbd379
+      color: !<Vec4> {x: 1.000000, y: 0.900000, z: 0.550000, w: 1.000000}
+      thickness: 0.500000
   ScriptTypes:
     "":
       {}
@@ -2621,46 +2695,6 @@
     - !<own> dd18fbb1-90e3-4f16-a852-1b346be61b63
   Components:
     []
-- !<ScriptComponent/8b9050d5-1a6a-40d9-a48c-0f039b035da4>
-  PrefabRemaps:
-    []
-  Name: Interactable
-  Enabled: true
-  ScriptAsset: !<reference> 652e631a-22d0-4941-9f74-2943df59f34c
-  ScriptInputsDefault:
-    targetingMode: true
-    targetingVisual: true
-    ignoreInteractionPlane: true
-    includeCollidersInPhysics: true
-    keepHoverOnTrigger: true
-    enableInstantDrag: true
-    isScrollable: true
-    allowMultipleInteractors: true
-    enablePokeDirectionality: true
-    acceptableXDirections: true
-    acceptableYDirections: true
-    acceptableZDirections: true
-    useFilteredPinch: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      targetingMode: !<float> 3.000000
-      targetingVisual: !<float> 1.000000
-      ignoreInteractionPlane: false
-      includeCollidersInPhysics: false
-      keepHoverOnTrigger: false
-      enableInstantDrag: false
-      isScrollable: false
-      allowMultipleInteractors: true
-      enablePokeDirectionality: false
-      acceptableXDirections: !<float> 0.000000
-      acceptableYDirections: !<float> 0.000000
-      acceptableZDirections: !<float> 1.000000
-      useFilteredPinch: false
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/8be204be-aa38-4500-b623-2f83036f705e>
   PrefabRemaps:
     []
@@ -2695,10 +2729,10 @@
   ScriptTypes:
     "":
       {}
-- !<SceneObject/8f201e6f-1f0d-45f6-8608-547583870f5e>
+- !<SceneObject/8f43c489-b347-4c5a-9938-24ba2f6d8683>
   PrefabRemaps:
     []
-  Name: geometry_0
+  Name: Scene
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
@@ -2707,73 +2741,67 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    []
+    - !<own> 56834d53-1c25-4f97-9cce-b24ce887e0e6
   Components:
-    - !<own> fd2bec43-088b-4d91-a4ea-fe702eb76c12
-- !<SceneObject/8f9faeb3-1f5b-445d-a60e-87e30f16d91d>
+    []
+- !<ScriptComponent/90d8eff6-9e8c-48fb-b68d-d90adda2f177>
   PrefabRemaps:
     []
-  Name: ThemeManager
+  Name: DovePetHandSeeds
   Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 7b9196fb-a97a-4452-92a3-ed4706781dea
-- !<ScriptComponent/93bf34eb-4dba-4d98-b760-4ea230ed4288>
-  PrefabRemaps:
-    []
-  Name: DovePetEggPicker
-  Enabled: true
-  ScriptAsset: !<reference> 245c781c-f070-4e56-9c12-7c1375e31cca
+  ScriptAsset: !<reference> 7db56414-9b48-442a-8f25-85a03967c83d
   ScriptInputsDefault:
-    distanceCm: true
-    hoverScale: true
-    bobAmplitudeCm: true
-    bobSpeed: true
-    directPinchOnly: true
-    rayPinchInPreview: true
-    carryWhilePinched: true
+    {}
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      grassEgg: !<reference.SceneObject> 94462777-b6d7-4e08-8e2d-37f4ccad6ffe
-      fireEgg: !<reference.SceneObject> 3b288a1c-de74-4661-ab46-e62462f8edb7
-      waterEgg: !<reference.SceneObject> afdd72da-a2a8-4c29-9a81-0b9efec4904a
-      eggSpacingCm: !<float> 22.000000
-      distanceCm: !<float> 55.000000
-      eggHeightOffsetCm: !<float> 0.000000
-      hoverScale: 1.150000
-      bobAmplitudeCm: 0.600000
-      bobSpeed: !<float> 2.000000
-      directPinchOnly: false
-      rayPinchInPreview: true
-      carryWhilePinched: true
+      baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
+      glowColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
   ScriptTypes:
     "":
       {}
-- !<SceneObject/94462777-b6d7-4e08-8e2d-37f4ccad6ffe>
+- !<RenderMeshVisual/912c075b-d737-471b-b456-a44ec81f81d3>
   PrefabRemaps:
     []
-  Name: GrassEggSlot
+  Name: geometry_0
   Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: -22.000000, y: 6.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 2.000000, y: 2.000000, z: 2.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 4c673729-be92-4471-81cb-4d6f30d5222c
-    - !<own> 024d0114-33ce-4504-9198-992d74589ca3
-  Components:
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 63f23564-276e-4840-800d-a6877a014b58
+  Mesh: !<reference> e0c8afa3-4325-43a0-9189-f21ae62e9aef
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ScriptComponent/926450bd-b494-4b51-b75d-cb5bdab1d7d5>
+  PrefabRemaps:
     []
+  Name: DovePetSkyHole
+  Enabled: true
+  ScriptAsset: !<reference> 15fed898-254f-4e08-840b-eb0eb3816d40
+  ScriptInputsDefault:
+    adultLengthCm: true
+    spotlightHeightCm: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
+      adultBird: !<reference.SceneObject> fa6b5ed8-4f8a-4ad1-ae0c-48342c17509b
+      adultLengthCm: !<float> 34.000000
+      holeRadiusCm: !<float> 35.000000
+      spotlightHeightCm: !<float> 230.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/975c13e2-98e1-4d83-b705-c487e961c947>
   PrefabRemaps:
     []
@@ -2789,107 +2817,44 @@
     - !<own> 82661fbc-5f70-44bb-aca5-61048a18be35
   Components:
     []
-- !<ScriptComponent/979057a4-008e-4ae4-a5c6-352f222fd08d>
+- !<ScriptComponent/9a4116eb-0124-4dba-86fa-0d4c9f2aa085>
   PrefabRemaps:
     []
-  Name: PhotoCapture
+  Name: MemorySplatDrop
   Enabled: true
-  ScriptAsset: !<reference> 02f1f67d-e29e-4077-b300-4969a9631429
+  ScriptAsset: !<reference> 0884a5c2-cc20-44e5-891a-733593d82b77
   ScriptInputsDefault:
-    useStillOnDevice: true
-    maxSize: true
-    demoMode: true
+    floorSizeCm: true
+    handSizeCm: true
+    growSeconds: true
+    maxSplats: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
-      useStillOnDevice: true
-      maxSize: !<float> 512.000000
-      cropMode: framed
-      demoMode: false
-      arSnapshot: !<MappingBased.AssignableType_1> 6f330bf2-7ead-4602-b48c-5d2666475349
+      splatMaterial: !<reference.Material> be8cfb1a-19ad-4371-ac53-09a7bc0b0c6d
+      floorSizeCm: !<float> 80.000000
+      handSizeCm: !<float> 20.000000
+      growSeconds: 1.600000
+      maxSplats: !<float> 3.000000
   ScriptTypes:
     "":
       {}
-- !<ScriptComponent/9b0ab6aa-17ae-4f08-93c0-25271e051c8a>
+- !<SceneObject/9aea0497-213e-47a2-b4df-8974f3adda23>
   PrefabRemaps:
     []
-  Name: DovePetMain
-  Enabled: true
-  ScriptAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
-  ScriptInputsDefault:
-    debugColliders: true
-    cameraObject: true
-    hatchingTitle: true
-    hatchingHint: true
-    hatchedTextTemplate: true
-    onHandTitle: true
-    walkTitle: true
-    walkHint: true
-    eggTitle: true
-    eggHint: true
-    feedTitle: true
-    feedHint: true
-    seedsHint: true
-    holdSeedsTitle: true
-    holdSeedsHint: true
-    fedTitle: true
-    fedHint: true
-    grewTitle: true
-    fullGrownHint: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      debugColliders: false
-      picker: !<MappingBased.AssignableType_1> 93bf34eb-4dba-4d98-b760-4ea230ed4288
-      hatch: !<MappingBased.AssignableType_2> ebf4947b-f21c-45f0-9b45-918838ed40cf
-      audio: !<MappingBased.AssignableType_3> 85bce12a-4000-467e-bfb9-3a2766a02628
-      skyHole: !<MappingBased.AssignableType_4> ef0f3514-ada5-41bb-a295-b7b984594ceb
-      handSeeds: !<MappingBased.AssignableType_5> f67ba1f0-d371-45e6-a0ed-10029fcfdae3
-      treatTrail: !<MappingBased.AssignableType_6> 8722e596-9b0f-454a-b8f5-14b3a2646c2f
-      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      hatchingTitle: Hatching...
-      hatchingHint: Watch closely!
-      hatchedTextTemplate: "Your {element} dove has hatched!"
-      hatchedHint: "Hold out your hand, palm up."
-      onHandTitle: "It's on your hand!"
-      onHandHint: Turn your hand over to let it down.
-      palmUpHint: Turn your palm up.
-      walkTitle: Something is cracking
-      walkHint: Walk up to the crack.
-      skyTitle: Something is coming
-      skyHint: Look up!
-      eggTitle: An egg!
-      eggHint: Pinch the egg.
-      feedTitle: Take a walk
-      feedHint: "It eats the treats in your steps. {left} steps to grow."
-      seedsHint: Pinch the glowing seeds to pick them up.
-      holdSeedsTitle: Hold out your hand
-      holdSeedsHint: Your dove is coming to eat.
-      fedTitle: It loves you!
-      fedHint: "Take a walk, it follows your steps."
-      grewTitle: Your dove grew!
-      fullGrownHint: "It's fully grown."
-  ScriptTypes:
-    "":
-      {}
-- !<SceneObject/9b6de6ab-6e91-42e1-9ca8-c5ce768c2e7e>
-  PrefabRemaps:
-    []
-  Name: Scene
+  Name: CardPhotoFace
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    Scale: {x: 12.000000, y: 12.000000, z: 0.500000}
     HasSegmentScaleCompensation: false
   Children:
-    - !<own> ddc6e30b-c2d8-4874-976f-ad3447dcad7a
-  Components:
     []
+  Components:
+    - !<own> 2ed54ed7-9ddb-4743-8ff1-c85a7d6252e0
 - !<SceneObject/9b8d399b-cac3-4365-8f38-b6ca815ef504>
   PrefabRemaps:
     []
@@ -2932,6 +2897,78 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/9dd39408-aa2c-4c50-a238-1fec205a8f55>
+  PrefabRemaps:
+    - 0136a198-f31f-4b01-a93c-a4abb9cec4f0: d56af892-2f6b-47d3-47aa-df4b97c21410
+    - 04fc4eb1-f0f8-4bd6-9ee4-35933df7c2b9: e092ba84-3023-4710-5d03-685c2164e8f7
+    - 04fd3d46-a148-40ec-b860-d9867eec3de2: 5f95d939-a8eb-40d9-78b1-4634b92baee2
+    - 0b0000cb-6891-4aac-a5cf-090cd8ad66b1: 2f372dd0-b808-4094-4417-25ae6738515e
+    - 0db944f8-bfa5-4b56-b8c8-0552e7128996: e141904e-0cf5-4e8c-77f4-2ac5143470af
+    - 1057b890-fc7d-4fff-aa09-68cc70ef08b2: b86bece5-8268-44e4-4494-4776900957f9
+    - 133e9e5d-f334-4316-ac3a-9aea8c884a91: 7200c964-94d1-4563-57a7-5a8c8bcbfd39
+    - 1443fc33-0360-4674-aed7-7e6f159fbe8b: 37a55b0f-a209-41f7-713c-479a95dd998c
+    - 18e0caa1-66ee-48a8-8da9-559f8fa3dbd2: 1ffdc575-3679-4428-5710-785bc8960d56
+    - 1ec6b40a-0139-494b-a333-1a04fda46985: a7b6b743-7064-4d46-48af-2c39fc6ef5ad
+    - 2111ff18-2ffa-44b8-91d6-460bb551447a: a6f10cb6-7816-40a5-69f0-d08459a79067
+    - 2461679b-0ee1-4687-801d-55dcc27338ef: 3b2fe1d4-7034-4f32-5a84-652bc949631b
+    - 25f3f613-c4cc-4f14-9bd4-eb254fb6b939: 1e7e595a-baea-4e01-67e2-914adc9a8fad
+    - 26ae9da9-4dc4-4453-aded-f282dac26653: a7b0cd9b-dd5d-4fff-6dc1-500730d19864
+    - 2a529950-da3f-446d-ad2a-f896ac979039: 13c3c10b-cc0a-4eed-7c33-63d1171703cc
+    - 2a9fd7bb-a067-4068-9431-941cb4977c76: 440ddbb7-a32b-42ab-7b7b-f3828cfec320
+    - 2e39393d-dc2e-4ea1-b6f3-b9d108940a5c: 374a3c87-ef2c-421a-555b-b0334f4b6b4b
+    - 2ee042bc-6bda-401e-9ee1-f1e5b9e6f383: 7f692d74-be02-4f63-5e35-5243629f9681
+    - 3337ba05-6f26-4c41-8c63-3ecef40b8425: c99eea3f-e0e4-4db2-4214-617019a60ed9
+    - 4092d073-e257-4108-a95d-b998f9d41373: f6ab57bd-5fcd-40fc-44cb-4a6c7e024c6e
+    - 4159f613-3a04-4168-92a6-5e39418b0cc2: af40e087-250a-4a0d-77e4-32ded7592557
+    - 42a96d85-8422-490b-a909-7e50019aa0e0: 3c60e5ed-ec91-413f-631e-9bd4b411f490
+    - 46bc7458-39fd-4b8b-93ff-ec84c3b00e1c: 12f220f0-fb06-4b64-6c49-09f610f368c4
+    - 47ff6e08-f774-40e0-84f8-b0d7cb15f0b2: 859f46d2-c684-4e2e-5522-aed4b5564a3e
+    - 4f3aada0-45fd-470f-a409-d6ebe867bda2: 56e9cd68-b089-4ad3-753c-d55530d19a18
+    - 56834d53-1c25-4f97-9cce-b24ce887e0e6: 92ecc195-403d-473d-66ee-631c6dd6816c
+    - 5f08f3d0-fb09-4257-ae5f-b341d4099810: 277010ec-b05f-4a23-77b3-76badf1e5565
+    - 633bc115-862d-411d-9f1b-d322873807e2: c45e6ae6-e662-4048-6503-f4ac49531bc9
+    - 6c7bd37a-e73f-4388-8bfa-3c5b57d50f77: 3c5e7b0c-a4d8-427c-4764-d8e79035d2fb
+    - 6d8290d8-36b4-4cae-9771-313636cbb640: 26be0144-3514-453e-760d-814372bd9f19
+    - 749d20f7-ab9d-4f00-a5d7-635ab94827bd: 76b064bc-7224-4adf-58a8-a27ae5dba892
+    - 7dad0992-abff-488e-81ae-b6ce8d0e550b: 3a877cbb-9f38-4168-789e-28fa77e4aac2
+    - 8f43c489-b347-4c5a-9938-24ba2f6d8683: fc9d1d77-777f-446a-5038-da4542ba692d
+    - 912c075b-d737-471b-b456-a44ec81f81d3: e43c86ef-4055-4a25-7cce-37a0e43ae671
+    - 986e997e-946a-4f2b-a032-34bfbd789080: 921c51b4-c7e1-4dec-6414-b990101bf990
+    - 9b5e0eee-54a4-468b-9ad9-ef4ae305686e: 7f745c84-75e5-4800-6b43-d944cea415d2
+    - 9dd39408-aa2c-4c50-a238-1fec205a8f55: 3aeddcbc-0860-4db8-70d1-ecd9bd37663c
+    - a8c6955b-0988-4645-a37f-4dfe289cde26: 6ef77256-cee9-4f99-422d-b4300ad5d523
+    - a9029532-23e7-4f90-a47d-a59340381b7e: 27ff17de-6ac1-468f-509f-265f9914d3fe
+    - a97e3b22-5129-4ee8-8a42-7d0f265d3919: 7bd47786-d47e-4f52-4f3f-186df06cf361
+    - b12a7eab-639b-4cdc-980f-55a6c07d9c68: f606ce9b-f1b7-49b0-4459-641aa969a160
+    - b557b168-db5c-45c2-b428-f0217aed69ea: 31ec09a8-38c3-42a4-6079-673d43cac6f9
+    - bf0b50ec-95f6-4865-bc5c-517cc9c1fa95: d12614b5-cd18-42fe-41ea-a1ac9dcc2372
+    - c117d39c-fb78-4a6c-a2ff-93347b7c0314: 7c6671d3-9ecd-4013-73c2-b409de7b3784
+    - c381f4c7-6ce0-4c76-ba1e-f0adaefe6589: a8f015ac-c6cf-450b-7dc9-0132416d171c
+    - c5218456-dbf5-40e4-b908-2596ad9ae86f: 1eb56094-4d1a-4868-6b1b-2c28469af6b4
+    - e01cadf5-6c25-4fa6-9128-ef48f96fcd70: f45e28a7-2f64-4a4e-7a80-d7984bb2fc33
+    - edd4e37d-139a-4681-bae1-806f44dd8322: 4cebe2d4-ecf9-43d5-699f-83dd1507f734
+    - ef2bdbde-e547-4625-b50b-9526c107b237: db63b24d-6c52-4197-475e-fc6b4f3ed7ff
+    - f165e221-0f9b-4c8b-85c6-e23e546ee09b: 84452d50-3006-4f7f-5c7e-8440da60169f
+    - f84caf5e-e2fe-4214-ad1c-8b076800f4d9: c283d950-9bda-49c6-41b0-2cd16b5af3bb
+    - fd71e82d-e259-43f9-9ab0-82ea344c6c2b: ec6747a5-a299-4f01-6171-0ebc08e03184
+  Name: HatchAndChick
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b557b168-db5c-45c2-b428-f0217aed69ea
+    - !<own> 2461679b-0ee1-4687-801d-55dcc27338ef
+    - !<own> a9029532-23e7-4f90-a47d-a59340381b7e
+    - !<own> 41a90c17-f61e-405d-bd62-00f6cb957189
+    - !<own> be4a1ff2-3f45-4c96-a4f4-de78418ae315
+    - !<own> 58fbd72f-c0ed-4d27-8579-0dc777f1376e
+  Components:
+    - !<own> 749d20f7-ab9d-4f00-a5d7-635ab94827bd
+    - !<own> 6d8290d8-36b4-4cae-9771-313636cbb640
 - !<SceneObject/9e877b75-1daf-46e2-8810-e8cf84bd891c>
   PrefabRemaps:
     []
@@ -2947,36 +2984,21 @@
     - !<own> 9b8d399b-cac3-4365-8f38-b6ca815ef504
   Components:
     []
-- !<ScriptComponent/9e9b256b-65ad-457c-bdf8-ee80aa454a6c>
+- !<SceneObject/9f4a8fdf-b742-4cd7-a302-7c19e0eaa0fd>
   PrefabRemaps:
     []
-  Name: MemoryCourier
+  Name: Scenes
   Enabled: true
-  ScriptAsset: !<reference> 4513b8a7-3243-4758-bb9c-b944172849bc
-  ScriptInputsDefault:
-    maxAway: true
-    minAwaySeconds: true
-    maxMemoryWait: true
-    testMemory: true
-    landing: true
-    circleDistance: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      birds: !<MappingBased.AssignableType_1> 68938484-7b6a-40d1-a082-7efac9f29e0c
-      palette: !<MappingBased.AssignableType_2> 7092a45c-afd0-41de-a968-1ec9b3abd899
-      particles: !<MappingBased.AssignableType_3> 0aa0579f-45c3-4eef-801a-e63bf3a24f0d
-      splatDrop: !<MappingBased.AssignableType_4> e733af9d-3748-4dec-9f0d-8921f7be6aa9
-      maxAway: !<float> 5.000000
-      minAwaySeconds: !<float> 6.000000
-      maxMemoryWait: !<float> 120.000000
-      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
-      landing: floor
-      circleDistance: !<float> 70.000000
-  ScriptTypes:
-    "":
-      {}
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 7fd24a85-3d6c-45b8-8718-8b3e0988af33
+  Components:
+    []
 - !<SceneObject/9fb94ad3-0cd4-47b1-8f58-162323be291d>
   PrefabRemaps:
     []
@@ -3009,22 +3031,6 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> dc25c93b-e367-4d5e-85d6-5018a19f7aa1
-  Components:
-    []
-- !<SceneObject/a1ff3487-aeeb-4c90-ae05-0d0b4ba46d2d>
-  PrefabRemaps:
-    []
-  Name: PhotoCard
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: -3.000000, z: -50.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 50769864-8234-4e97-8a26-c5eaeb7a09c9
-    - !<own> 5cff6abc-983a-4502-8af7-65896406312e
   Components:
     []
 - !<ScriptComponent/a3e77eaa-dcef-4942-9ea6-045e059829ac>
@@ -3089,21 +3095,6 @@
     - !<own> 6f9eee35-7ae8-47ed-bd30-e558cf5598c1
   Components:
     []
-- !<SceneObject/a451aa7a-a5e0-4b71-a87c-85e154ad8787>
-  PrefabRemaps:
-    []
-  Name: Scene
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 2a74e815-8e4d-4b38-9860-98c97a6bb907
-  Components:
-    []
 - !<Image/a4dec190-27ad-4b44-b324-5b7d4489f6e8>
   PrefabRemaps:
     []
@@ -3143,25 +3134,6 @@
   Components:
     - !<own> 382c3aa8-56a3-4ddf-ac50-62d9fa2b86a1
     - !<own> 4a3dadfc-e46a-4383-b173-af8cd327a401
-- !<ColliderComponent/a5849b76-213a-4ad7-9f93-6fc3b7d319dd>
-  PrefabRemaps:
-    []
-  Name: Physics Collider
-  Enabled: true
-  Shape: !<Sphere>
-    FitVisual: false
-    Radius: 4.500000
-  Matter: !<reference> 00000000-0000-0000-0000-000000000000
-  Filter: !<reference> 00000000-0000-0000-0000-000000000000
-  OverlapFilter: !<reference> 00000000-0000-0000-0000-000000000000
-  WorldSettings: !<reference> 00000000-0000-0000-0000-000000000000
-  EnableSmoothing: false
-  PositionTension: 30.000000
-  RotationTension: 30.000000
-  ForceCompound: false
-  ExcludeFromParentCompounding: false
-  Intangible: false
-  ShowCollider: false
 - !<ScriptComponent/a5ec1304-53d5-4a05-806d-c8275e9fd592>
   PrefabRemaps:
     []
@@ -3196,36 +3168,6 @@
   ScriptTypes:
     "":
       {}
-- !<SceneObject/a6ab7d07-f0c1-4214-acc8-fa4b2a8dc28f>
-  PrefabRemaps:
-    []
-  Name: Scenes
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 9b6de6ab-6e91-42e1-9ca8-c5ce768c2e7e
-  Components:
-    []
-- !<SceneObject/a71b67f2-aae0-4f98-b230-f5ef08ef8bfd>
-  PrefabRemaps:
-    []
-  Name: CourierTrail
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 6943681c-f91d-403a-9301-7b9aba9fc460
 - !<SceneObject/a7e58f02-9be0-4de9-9945-780d7b29bebe>
   PrefabRemaps:
     []
@@ -3241,110 +3183,59 @@
     - !<own> fd2a8e9f-6679-46b5-a39b-5626570dcf96
   Components:
     []
-- !<ScriptComponent/a811caae-1e2b-45bd-9df3-5aea0a768d72>
+- !<ColliderComponent/a8c6955b-0988-4645-a37f-4dfe289cde26>
   PrefabRemaps:
     []
-  Name: CaptureSounds
+  Name: Physics Collider
   Enabled: true
-  ScriptAsset: !<reference> 1336133c-3219-487f-b8c9-97d621b320cb
-  ScriptInputsDefault:
-    playSounds: true
-    volume: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      playSounds: true
-      volume: 0.800000
-      shutter: !<reference.AudioTrackAsset> 0cb0c9ab-682a-496a-a869-413febae713f
-      cardAppear: !<reference.AudioTrackAsset> 401d2d47-fe33-4d7b-a006-d21a7366103f
-      cardToHand: !<reference.AudioTrackAsset> a15f5781-40ae-41c7-a282-9d66b6737850
-      doveArrive: !<reference.AudioTrackAsset> 1c60b172-7ce3-49bd-b73a-22885e522298
-      doveSteal: !<reference.AudioTrackAsset> 69a3e19c-cf3d-40ad-a9de-2986164b2ea5
-      doveDepart: !<reference.AudioTrackAsset> 0285c121-c968-4637-9fd7-dd552c90a293
-      flockReturn: !<reference.AudioTrackAsset> f3479268-b78c-4fff-b0b9-cd4a6794bba8
-      cardDrop: !<reference.AudioTrackAsset> 6d6b66e4-d74c-4f76-a0d7-85b5af7e5145
-      cardCatch: !<reference.AudioTrackAsset> c86ce76b-6012-491e-b8c5-d3f58d9d6ab2
-      memoryOpen: !<reference.AudioTrackAsset> c1bcc43c-fff6-4d95-957d-df48052667c8
-      countdownTick: !<reference.AudioTrackAsset> e0733595-f713-487e-b00e-49fb2de0c89f
-      memoryPull: !<reference.AudioTrackAsset> 6bc1dc45-4106-496f-8104-323c951dbc5a
-      memoryLand: !<reference.AudioTrackAsset> 39eea03d-4c2b-4bc4-9128-c1f1f1b06469
-  ScriptTypes:
-    "":
-      {}
-- !<SceneObject/a9699942-f3ef-4d27-9188-5b47664b6cbf>
+  Shape: !<Sphere>
+    FitVisual: false
+    Radius: 4.500000
+  Matter: !<reference> 00000000-0000-0000-0000-000000000000
+  Filter: !<reference> 00000000-0000-0000-0000-000000000000
+  OverlapFilter: !<reference> 00000000-0000-0000-0000-000000000000
+  WorldSettings: !<reference> 00000000-0000-0000-0000-000000000000
+  EnableSmoothing: false
+  PositionTension: 30.000000
+  RotationTension: 30.000000
+  ForceCompound: false
+  ExcludeFromParentCompounding: false
+  Intangible: false
+  ShowCollider: false
+- !<SceneObject/a9029532-23e7-4f90-a47d-a59340381b7e>
   PrefabRemaps:
-    - 0143baaf-6345-4660-903e-6d460acb583b: 1eb56094-4d1a-4868-6b1b-2c28469af6b4
-    - 024d0114-33ce-4504-9198-992d74589ca3: 56e9cd68-b089-4ad3-753c-d55530d19a18
-    - 0c0d761c-fb16-4a2c-b006-ebd0608a5886: c283d950-9bda-49c6-41b0-2cd16b5af3bb
-    - 11f214ff-abd1-4aac-854e-7837362cea53: c45e6ae6-e662-4048-6503-f4ac49531bc9
-    - 132c36fd-4215-423f-8901-fa3b68477478: 3b2fe1d4-7034-4f32-5a84-652bc949631b
-    - 13fb126c-0f56-4a57-b34f-20a0ca0c204e: f6ab57bd-5fcd-40fc-44cb-4a6c7e024c6e
-    - 17fd0eb0-3978-4072-9625-6bdc97d5d499: af40e087-250a-4a0d-77e4-32ded7592557
-    - 20d361c9-68d6-483b-bf03-17098f2573f9: 13c3c10b-cc0a-4eed-7c33-63d1171703cc
-    - 22e5f755-1afa-47dc-8928-d87458bc7046: 921c51b4-c7e1-4dec-6414-b990101bf990
-    - 2a74e815-8e4d-4b38-9860-98c97a6bb907: 84452d50-3006-4f7f-5c7e-8440da60169f
-    - 32608612-3d10-49bf-a3d7-e2fdff70c10c: e141904e-0cf5-4e8c-77f4-2ac5143470af
-    - 3b288a1c-de74-4661-ab46-e62462f8edb7: 1ffdc575-3679-4428-5710-785bc8960d56
-    - 43b414e8-6624-4f17-927d-b92458b34c73: 2f372dd0-b808-4094-4417-25ae6738515e
-    - 4c673729-be92-4471-81cb-4d6f30d5222c: d12614b5-cd18-42fe-41ea-a1ac9dcc2372
-    - 4dc12d5e-9cd9-476c-8226-9184f4f6de51: ec6747a5-a299-4f01-6171-0ebc08e03184
-    - 51c688b4-ad88-49a3-b154-055bed88d902: a7b0cd9b-dd5d-4fff-6dc1-500730d19864
-    - 56a132f9-158a-4f39-81df-ba02e6bab9ae: 374a3c87-ef2c-421a-555b-b0334f4b6b4b
-    - 68df8fc0-1e45-4983-bfa0-f81c88f419a9: 4cebe2d4-ecf9-43d5-699f-83dd1507f734
-    - 73b2e0f3-457f-4e6c-8e5d-707fb193a53b: a7b6b743-7064-4d46-48af-2c39fc6ef5ad
-    - 7a7f4ae7-844e-438c-b779-5cde5c2cf9bb: 27ff17de-6ac1-468f-509f-265f9914d3fe
-    - 7b9196fb-a97a-4452-92a3-ed4706781dea: f45e28a7-2f64-4a4e-7a80-d7984bb2fc33
-    - 7dd064f5-4edd-4a7f-9bae-0e5551c7709f: f606ce9b-f1b7-49b0-4459-641aa969a160
-    - 85bce12a-4000-467e-bfb9-3a2766a02628: 3c5e7b0c-a4d8-427c-4764-d8e79035d2fb
-    - 8b9050d5-1a6a-40d9-a48c-0f039b035da4: e092ba84-3023-4710-5d03-685c2164e8f7
-    - 8d3f3e74-1a99-4d15-88de-d75e2f8f551c: a8f015ac-c6cf-450b-7dc9-0132416d171c
-    - 8f201e6f-1f0d-45f6-8608-547583870f5e: 3a877cbb-9f38-4168-789e-28fa77e4aac2
-    - 8f9faeb3-1f5b-445d-a60e-87e30f16d91d: 31ec09a8-38c3-42a4-6079-673d43cac6f9
-    - 93bf34eb-4dba-4d98-b760-4ea230ed4288: 37a55b0f-a209-41f7-713c-479a95dd998c
-    - 94462777-b6d7-4e08-8e2d-37f4ccad6ffe: b86bece5-8268-44e4-4494-4776900957f9
-    - 9b0ab6aa-17ae-4f08-93c0-25271e051c8a: 26be0144-3514-453e-760d-814372bd9f19
-    - 9b6de6ab-6e91-42e1-9ca8-c5ce768c2e7e: fc9d1d77-777f-446a-5038-da4542ba692d
-    - 9b803b17-5932-409f-979e-8d3bb97203e3: 5f95d939-a8eb-40d9-78b1-4634b92baee2
-    - 9e1ea9fe-6d83-45cd-bdf6-46002b1d0927: 7c6671d3-9ecd-4013-73c2-b409de7b3784
-    - a451aa7a-a5e0-4b71-a87c-85e154ad8787: a6f10cb6-7816-40a5-69f0-d08459a79067
-    - a5849b76-213a-4ad7-9f93-6fc3b7d319dd: d56af892-2f6b-47d3-47aa-df4b97c21410
-    - a65201f6-23af-4fdf-9d23-0d5ce5b8e15e: 7f745c84-75e5-4800-6b43-d944cea415d2
-    - a6ab7d07-f0c1-4214-acc8-fa4b2a8dc28f: 277010ec-b05f-4a23-77b3-76badf1e5565
-    - a9699942-f3ef-4d27-9188-5b47664b6cbf: 3aeddcbc-0860-4db8-70d1-ecd9bd37663c
-    - afdd72da-a2a8-4c29-9a81-0b9efec4904a: 7200c964-94d1-4563-57a7-5a8c8bcbfd39
-    - b2ee068e-77bf-407c-89a1-a566fbfafdfa: 859f46d2-c684-4e2e-5522-aed4b5564a3e
-    - c1d2436f-cba1-4603-8496-62b21b12c589: 7f692d74-be02-4f63-5e35-5243629f9681
-    - cf306ace-40a9-478c-88a4-0fe61e1aa2d8: 440ddbb7-a32b-42ab-7b7b-f3828cfec320
-    - d8c3a12f-e8fe-48e7-b414-4e274582b021: db63b24d-6c52-4197-475e-fc6b4f3ed7ff
-    - da6fed27-5cee-4600-931a-87bedbbc13ef: 6ef77256-cee9-4f99-422d-b4300ad5d523
-    - ddc6e30b-c2d8-4874-976f-ad3447dcad7a: 92ecc195-403d-473d-66ee-631c6dd6816c
-    - dfb94336-de9a-4968-aa1a-71c4494b6bd7: 3c60e5ed-ec91-413f-631e-9bd4b411f490
-    - e20f6106-5f65-4a68-9c25-2086c2fef140: 12f220f0-fb06-4b64-6c49-09f610f368c4
-    - ebf4947b-f21c-45f0-9b45-918838ed40cf: 76b064bc-7224-4adf-58a8-a27ae5dba892
-    - f502b821-9191-4dee-ae03-c0b8c06daf57: 1e7e595a-baea-4e01-67e2-914adc9a8fad
-    - f70caee3-c13b-4663-897d-c2e478941c49: c99eea3f-e0e4-4db2-4214-617019a60ed9
-    - fd2bec43-088b-4d91-a4ea-fe702eb76c12: e43c86ef-4055-4a25-7cce-37a0e43ae671
-    - ff10c78c-ee41-4039-a41a-a146158462b0: 7bd47786-d47e-4f52-4f3f-186df06cf361
-  Name: HatchAndChick
-  Enabled: true
+    []
+  Name: BabyDove
+  Enabled: false
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Position: {x: 0.000000, y: -75.000000, z: -60.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    - !<own> 8f9faeb3-1f5b-445d-a60e-87e30f16d91d
-    - !<own> 132c36fd-4215-423f-8901-fa3b68477478
-    - !<own> 7a7f4ae7-844e-438c-b779-5cde5c2cf9bb
-    - !<own> c7324069-82d2-46a8-a29d-8eb7e3168445
-    - !<own> f0940f72-f3f9-434e-85cd-4a0089c1d4e4
-    - !<own> 3c28756a-3a87-4322-b8a8-a92db06ef2c9
+    - !<own> a97e3b22-5129-4ee8-8a42-7d0f265d3919
   Components:
-    - !<own> 85bce12a-4000-467e-bfb9-3a2766a02628
-    - !<own> ebf4947b-f21c-45f0-9b45-918838ed40cf
-    - !<own> 9b0ab6aa-17ae-4f08-93c0-25271e051c8a
+    []
+- !<SceneObject/a97e3b22-5129-4ee8-8a42-7d0f265d3919>
+  PrefabRemaps:
+    - 0db944f8-bfa5-4b56-b8c8-0552e7128996: d3845c8d-8957-4541-59ea-d9f78a7a4d3b
+    - 2111ff18-2ffa-44b8-91d6-460bb551447a: 8ecfc098-dc07-48bf-636b-23f4fb8f9f53
+    - 4092d073-e257-4108-a95d-b998f9d41373: 0310bf08-d1f0-475b-6bd6-d7424284b832
+    - a97e3b22-5129-4ee8-8a42-7d0f265d3919: 39638fb6-ab60-4cfc-48d7-df146949d852
+    - f165e221-0f9b-4c8b-85c6-e23e546ee09b: 7c975e97-4852-42a6-6a5c-5dd5d2bfd3d9
+  Name: BabyDoveMesh
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 4.350000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 9.000000, y: 9.000000, z: 9.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 0db944f8-bfa5-4b56-b8c8-0552e7128996
+  Components:
+    []
 - !<SceneObject/a9e79a10-33bf-48c7-b089-bdd9281c8f05>
   PrefabRemaps:
     []
@@ -3375,26 +3266,6 @@
     - !<own> e05ce865-98b0-4cf4-a2b0-46b3ab090da7
   Components:
     []
-- !<RenderMeshVisual/aa2d333a-b838-44d4-9611-a21ffebbccaf>
-  PrefabRemaps:
-    []
-  Name: Render Mesh Visual
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> b2596830-dea3-4444-8f04-4a06cf8df5d1
-  Mesh: !<reference> 6657bc0f-a0a5-437f-97e4-c0c57c119826
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
 - !<SceneObject/ab6581ba-7786-440b-adba-5036d16d3f86>
   PrefabRemaps:
     []
@@ -3440,20 +3311,39 @@
     - !<own> 61b2763e-1154-459f-a1c1-67d07ba9954a
   Components:
     []
-- !<SceneObject/afdd72da-a2a8-4c29-9a81-0b9efec4904a>
+- !<RenderMeshVisual/b02f93f9-2970-4bc6-bc3b-80640b263b40>
   PrefabRemaps:
     []
-  Name: WaterEggSlot
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> c0fe5069-c377-4663-9600-558723e0605b
+  Mesh: !<reference> ca8444da-03b5-4f69-8edf-90646809c4e3
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b12a7eab-639b-4cdc-980f-55a6c07d9c68>
+  PrefabRemaps:
+    []
+  Name: Scenes
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 22.000000, y: 6.000000, z: 0.000000}
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 2.000000, y: 2.000000, z: 2.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    - !<own> 43b414e8-6624-4f17-927d-b92458b34c73
-    - !<own> 17fd0eb0-3978-4072-9625-6bdc97d5d499
+    - !<own> 42a96d85-8422-490b-a909-7e50019aa0e0
   Components:
     []
 - !<SceneObject/b1445528-7fff-4079-8cab-619efe28de08>
@@ -3471,21 +3361,6 @@
     []
   Components:
     []
-- !<SceneObject/b2ee068e-77bf-407c-89a1-a566fbfafdfa>
-  PrefabRemaps:
-    []
-  Name: geometry_0
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> d8c3a12f-e8fe-48e7-b414-4e274582b021
 - !<SceneObject/b3789114-f1a5-43c2-b0b1-c09a22919b3b>
   PrefabRemaps:
     []
@@ -3571,6 +3446,36 @@
     - !<own> 7317df02-cf35-4847-92df-8da0c5241633
   Components:
     []
+- !<SceneObject/b557b168-db5c-45c2-b428-f0217aed69ea>
+  PrefabRemaps:
+    []
+  Name: ThemeManager
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e01cadf5-6c25-4fa6-9128-ef48f96fcd70
+- !<SceneObject/b655af19-d839-48aa-84a9-488700fb15e2>
+  PrefabRemaps:
+    []
+  Name: CaptureButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 18.000000, y: -12.000000, z: -45.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 5.000000, y: 5.000000, z: 5.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b02f93f9-2970-4bc6-bc3b-80640b263b40
 - !<ScriptComponent/b680db86-f262-4174-b371-feabd44e62d5>
   PrefabRemaps:
     []
@@ -3587,26 +3492,6 @@
   ScriptTypes:
     "":
       {}
-- !<RenderMeshVisual/b689b01e-6b1b-4646-b570-cf843118507f>
-  PrefabRemaps:
-    []
-  Name: Render Mesh Visual
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> 12f8ae19-4a27-4c29-861f-36f0f9ad1e1c
-  Mesh: !<reference> 6657bc0f-a0a5-437f-97e4-c0c57c119826
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
 - !<SceneObject/b6ada40c-290e-4cde-8dc0-d847c0ca5c28>
   PrefabRemaps:
     []
@@ -3699,6 +3584,55 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/be4a1ff2-3f45-4c96-a4f4-de78418ae315>
+  PrefabRemaps:
+    []
+  Name: TreatTrail
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c886c65c-f1c8-4b8a-81f2-99b0180745ac
+- !<SceneObject/beff3ab0-480e-48b6-9484-5693abae3334>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 3dcd789d-0214-4f95-845c-843c3428a12d
+- !<SceneObject/bf0b50ec-95f6-4865-bc5c-517cc9c1fa95>
+  PrefabRemaps:
+    - 3337ba05-6f26-4c41-8c63-3ecef40b8425: 4eea944f-c92b-49c2-72bd-d8ec3bf357ca
+    - 56834d53-1c25-4f97-9cce-b24ce887e0e6: c230f3bd-b483-430c-7493-ffc4ecfc5a8c
+    - 5f08f3d0-fb09-4257-ae5f-b341d4099810: cafdc1c6-e47a-4674-7745-e4f72fbc8d1e
+    - 8f43c489-b347-4c5a-9938-24ba2f6d8683: 187283f7-8053-46e9-73b0-ce59da3a3664
+    - bf0b50ec-95f6-4865-bc5c-517cc9c1fa95: bed3e90e-e57b-442b-7241-da93371411a1
+  Name: GrassEggMesh
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 7.000000, y: 7.000000, z: 7.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 5f08f3d0-fb09-4257-ae5f-b341d4099810
+  Components:
+    []
 - !<SceneObject/bf238ae0-58db-4128-abf2-00cf2b21159a>
   PrefabRemaps:
     []
@@ -3729,21 +3663,6 @@
     - !<own> 7111f745-0ae3-43a7-88f2-99a98ecce5ac
   Components:
     - !<own> e1b890ae-9848-458a-ba0d-a76b79fd933c
-- !<SceneObject/c1d2436f-cba1-4603-8496-62b21b12c589>
-  PrefabRemaps:
-    []
-  Name: Scenes
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 68df8fc0-1e45-4983-bfa0-f81c88f419a9
-  Components:
-    []
 - !<SceneObject/c20f29be-da51-40cf-b4bb-c6fc12601aac>
   PrefabRemaps:
     []
@@ -3779,21 +3698,25 @@
   BlendNormals: false
   BlendShapes:
     {}
-- !<SceneObject/c7324069-82d2-46a8-a29d-8eb7e3168445>
+- !<SceneObject/c5218456-dbf5-40e4-b908-2596ad9ae86f>
   PrefabRemaps:
-    []
-  Name: SkyHole
+    - 42a96d85-8422-490b-a909-7e50019aa0e0: dc68944e-2d3c-4922-6247-359f539d88af
+    - 47ff6e08-f774-40e0-84f8-b0d7cb15f0b2: 03606f49-9053-4ff5-6305-d87523df6c36
+    - b12a7eab-639b-4cdc-980f-55a6c07d9c68: 41acc48d-5bda-4de5-68a6-64d57ac37b56
+    - c5218456-dbf5-40e4-b908-2596ad9ae86f: d9745c0a-230c-4d0a-7aaa-f3dc17daaffa
+    - ef2bdbde-e547-4625-b50b-9526c107b237: 30785a95-f52f-42a5-4a90-8bc0195770f1
+  Name: FireEggMesh
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Position: {x: 0.000000, y: 3.500000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    Scale: {x: 7.000000, y: 7.000000, z: 7.000000}
     HasSegmentScaleCompensation: false
   Children:
-    - !<own> fb729759-3cbb-4727-aee6-cfbb59ed9cc0
+    - !<own> b12a7eab-639b-4cdc-980f-55a6c07d9c68
   Components:
-    - !<own> ef0f3514-ada5-41bb-a295-b7b984594ceb
+    []
 - !<SceneObject/c7cb622d-7956-493c-bde7-034b5ac87ce0>
   PrefabRemaps:
     []
@@ -3809,6 +3732,55 @@
     - !<own> 748b07a2-e3c3-43bd-af21-3141370f1c52
   Components:
     []
+- !<ScriptComponent/c886c65c-f1c8-4b8a-81f2-99b0180745ac>
+  PrefabRemaps:
+    []
+  Name: DovePetTreatTrail
+  Enabled: true
+  ScriptAsset: !<reference> f71cc443-90ad-483c-aee7-5bbda4bc7a23
+  ScriptInputsDefault:
+    maxStages: true
+    growthPerStage: true
+    maxTreats: true
+    strideCm: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
+      stepsPerStage: !<float> 10.000000
+      maxStages: !<float> 3.000000
+      growthPerStage: 0.350000
+      maxTreats: !<float> 8.000000
+      strideCm: !<float> 65.000000
+      seedColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/c89724c1-d0a7-4b62-9638-81afd539e228>
+  PrefabRemaps:
+    []
+  Name: MemoryParticles
+  Enabled: true
+  ScriptAsset: !<reference> 049336f2-ca80-42cb-a13f-fb36bff3589b
+  ScriptInputsDefault:
+    columns: true
+    particleSize: true
+    cloudRadius: true
+    floorRadius: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 518389c9-1ccc-4cd8-a9b4-7119e9d457aa
+      maskTexture: !<reference.Texture> b3b584ca-81e7-4ff5-b966-cbb5decbd379
+      columns: !<float> 22.000000
+      particleSize: 1.300000
+      cloudRadius: !<float> 6.000000
+      floorRadius: !<float> 30.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/c8ea3d36-e26d-4059-9475-24a9b62dfd0b>
   PrefabRemaps:
     []
@@ -3839,46 +3811,6 @@
     - !<own> e126da40-b904-46a4-934d-8efee9075214
   Components:
     []
-- !<ScriptComponent/cf306ace-40a9-478c-88a4-0fe61e1aa2d8>
-  PrefabRemaps:
-    []
-  Name: Interactable
-  Enabled: true
-  ScriptAsset: !<reference> 652e631a-22d0-4941-9f74-2943df59f34c
-  ScriptInputsDefault:
-    targetingMode: true
-    targetingVisual: true
-    ignoreInteractionPlane: true
-    includeCollidersInPhysics: true
-    keepHoverOnTrigger: true
-    enableInstantDrag: true
-    isScrollable: true
-    allowMultipleInteractors: true
-    enablePokeDirectionality: true
-    acceptableXDirections: true
-    acceptableYDirections: true
-    acceptableZDirections: true
-    useFilteredPinch: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      targetingMode: !<float> 3.000000
-      targetingVisual: !<float> 1.000000
-      ignoreInteractionPlane: false
-      includeCollidersInPhysics: false
-      keepHoverOnTrigger: false
-      enableInstantDrag: false
-      isScrollable: false
-      allowMultipleInteractors: true
-      enablePokeDirectionality: false
-      acceptableXDirections: !<float> 0.000000
-      acceptableYDirections: !<float> 0.000000
-      acceptableZDirections: !<float> 1.000000
-      useFilteredPinch: false
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/d01af69d-96d8-4677-9d21-8a397bf26ea0>
   PrefabRemaps:
     []
@@ -3893,8 +3825,8 @@
   Children:
     - !<own> fd2db085-935d-4878-bdfc-0f54f5334060
     - !<own> a56c791a-a481-4606-9292-5f3a8393fc2f
-    - !<own> a9699942-f3ef-4d27-9188-5b47664b6cbf
-    - !<own> 479fd61b-4018-4168-841a-23a74a43efd7
+    - !<own> 9dd39408-aa2c-4c50-a238-1fec205a8f55
+    - !<own> 6c061b04-5365-4bdc-bbeb-f573ebfcb814
     - !<own> 60110da1-df55-42cc-8d94-0640842623b4
   Components:
     []
@@ -4132,6 +4064,121 @@
     []
   Components:
     []
+- !<ScriptComponent/d4b86997-a55b-480c-ac56-82d1fb1fb699>
+  PrefabRemaps:
+    []
+  Name: MemoryCourier
+  Enabled: true
+  ScriptAsset: !<reference> 4513b8a7-3243-4758-bb9c-b944172849bc
+  ScriptInputsDefault:
+    maxAway: true
+    minAwaySeconds: true
+    maxMemoryWait: true
+    testMemory: true
+    landing: true
+    circleDistance: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      birds: !<MappingBased.AssignableType_1> 30b32d43-1f4d-4be7-8d31-10351ec04d3e
+      palette: !<MappingBased.AssignableType_2> 5c43ae32-c67e-4347-b4f5-8517144ab12b
+      particles: !<MappingBased.AssignableType_3> c89724c1-d0a7-4b62-9638-81afd539e228
+      splatDrop: !<MappingBased.AssignableType_4> 9a4116eb-0124-4dba-86fa-0d4c9f2aa085
+      maxAway: !<float> 5.000000
+      minAwaySeconds: !<float> 6.000000
+      maxMemoryWait: !<float> 120.000000
+      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
+      landing: floor
+      circleDistance: !<float> 70.000000
+  ScriptTypes:
+    "":
+      {}
+- !<Text/d5589577-9b46-423c-9c85-1c37b5549b6a>
+  PrefabRemaps:
+    []
+  Name: Text
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Text: Poke the blue button to take a photo
+  CustomMaterial: !<reference> 00000000-0000-0000-0000-000000000000
+  Editable: false
+  ShowEditingPreview: true
+  TouchHandler: !<reference> 00000000-0000-0000-0000-000000000000
+  EnableRichText: false
+  SizeToFit: false
+  FontSize: 72.000000
+  FontSource: !<reference> 00000000-0000-0000-0000-000000000000
+  PreferredStyle: Regular
+  LayoutRect:
+    left: -7.500000
+    bottom: -2.250000
+    right: 7.500000
+    top: 2.250000
+  DebugRenderLayoutRect: false
+  OverflowVertical: Overflow
+  OverflowHorizontal: Overflow
+  Fill: !<TextFill>
+    Mode: Solid
+    Color: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    Texture: !<reference> 00000000-0000-0000-0000-000000000000
+    ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    TileCount: 5.000000
+    TileZone: Rect
+    TextureStretch: FitWidth
+  BlendMode: PremultipliedAlphaAuto
+  Outline: !<OutlineSettings>
+    Enabled: false
+    Fill: !<TextFill>
+      Mode: Solid
+      Color: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+      Texture: !<reference> 00000000-0000-0000-0000-000000000000
+      ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+      TileCount: 5.000000
+      TileZone: Rect
+      TextureStretch: FitWidth
+    Size: 0.250000
+  Dropshadow: !<DropshadowSettings>
+    Enabled: false
+    Fill: !<TextFill>
+      Mode: Solid
+      Color: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+      Texture: !<reference> 00000000-0000-0000-0000-000000000000
+      ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+      TileCount: 5.000000
+      TileZone: Rect
+      TextureStretch: FitWidth
+    OffsetX: 0.250000
+    OffsetY: 0.250000
+  Background: !<BackgroundSettings>
+    Enabled: false
+    Fill: !<TextFill>
+      Mode: Solid
+      Color: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+      Texture: !<reference> 00000000-0000-0000-0000-000000000000
+      ColorTint: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+      TileCount: 5.000000
+      TileZone: Rect
+      TextureStretch: FitWidth
+    Margins:
+      left: 0.000000
+      bottom: 0.000000
+      right: 0.000000
+      top: 0.000000
+    CornerRadius: 0.000000
+  AdvancedLayout: !<TextAdvancedLayout>
+    ExtentsTarget: !<reference> 00000000-0000-0000-0000-000000000000
+    LetterSpacing: 0.000000
+    LineSpacing: 1.000000
+    CapitalizationOverride: None
+  DepthTest: false
+  TwoSided: false
 - !<SceneObject/d7dfe169-2fa6-48fb-a50a-050cfa363a76>
   PrefabRemaps:
     []
@@ -4147,45 +4194,6 @@
     []
   Components:
     []
-- !<RenderMeshVisual/d8c3a12f-e8fe-48e7-b414-4e274582b021>
-  PrefabRemaps:
-    []
-  Name: geometry_0
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> 689cc050-5d55-4ebc-906d-3e7a396566eb
-  Mesh: !<reference> 7b4024b3-3f86-498f-8646-97b99af09e2f
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
-- !<ColliderComponent/da6fed27-5cee-4600-931a-87bedbbc13ef>
-  PrefabRemaps:
-    []
-  Name: Physics Collider
-  Enabled: true
-  Shape: !<Sphere>
-    FitVisual: false
-    Radius: 4.500000
-  Matter: !<reference> 00000000-0000-0000-0000-000000000000
-  Filter: !<reference> 00000000-0000-0000-0000-000000000000
-  OverlapFilter: !<reference> 00000000-0000-0000-0000-000000000000
-  WorldSettings: !<reference> 00000000-0000-0000-0000-000000000000
-  EnableSmoothing: false
-  PositionTension: 30.000000
-  RotationTension: 30.000000
-  ForceCompound: false
-  ExcludeFromParentCompounding: false
-  Intangible: false
-  ShowCollider: false
 - !<SceneObject/dc25c93b-e367-4d5e-85d6-5018a19f7aa1>
   PrefabRemaps:
     []
@@ -4201,6 +4209,21 @@
     - !<own> 975c13e2-98e1-4d83-b705-c487e961c947
   Components:
     []
+- !<SceneObject/dc5974ef-6d11-4b45-b4cd-02931d2cd138>
+  PrefabRemaps:
+    []
+  Name: CourierTrail
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f54fdfa8-c48b-41b2-a30b-912ba3da7bee
 - !<SceneObject/dd18fbb1-90e3-4f16-a852-1b346be61b63>
   PrefabRemaps:
     []
@@ -4216,21 +4239,6 @@
     []
   Components:
     - !<own> 13ab7ec3-7367-4847-acb2-fcfd4f52cdf0
-- !<SceneObject/ddc6e30b-c2d8-4874-976f-ad3447dcad7a>
-  PrefabRemaps:
-    []
-  Name: geometry_0
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> f70caee3-c13b-4663-897d-c2e478941c49
 - !<SceneObject/de4a0329-52a9-4fd4-b3f5-dd9f4e988037>
   PrefabRemaps:
     []
@@ -4282,21 +4290,6 @@
     - !<own> 49603135-9b47-46e9-9d10-8b76f7de786d
   Components:
     []
-- !<SceneObject/dfb94336-de9a-4968-aa1a-71c4494b6bd7>
-  PrefabRemaps:
-    []
-  Name: Scene
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> b2ee068e-77bf-407c-89a1-a566fbfafdfa
-  Components:
-    []
 - !<SceneObject/dfe99ad0-2e01-48cd-9f0c-c691c0c575a4>
   PrefabRemaps:
     []
@@ -4313,6 +4306,22 @@
   Components:
     - !<own> b680db86-f262-4174-b371-feabd44e62d5
     - !<own> bbd25ec5-c575-47d0-85b9-fbc9e8b7b2fe
+- !<ScriptComponent/e01cadf5-6c25-4fa6-9128-ef48f96fcd70>
+  PrefabRemaps:
+    []
+  Name: ThemeManager
+  Enabled: true
+  ScriptAsset: !<reference> 7ae27bcb-2c1d-4c7a-b5e1-93a8109bd6a2
+  ScriptInputsDefault:
+    _theme: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      _theme: System3
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/e05ce865-98b0-4cf4-a2b0-46b3ab090da7>
   PrefabRemaps:
     []
@@ -4328,41 +4337,6 @@
     - !<own> 15db56db-8f19-45a6-934d-6f0d99062edf
   Components:
     []
-- !<RenderMeshVisual/e0607197-94ad-43a1-ab7b-6192e9d50c5d>
-  PrefabRemaps:
-    []
-  Name: Render Mesh Visual
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> c0fe5069-c377-4663-9600-558723e0605b
-  Mesh: !<reference> ca8444da-03b5-4f69-8edf-90646809c4e3
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
-- !<SceneObject/e0c99a3c-0d70-4b9c-a020-39c48a010699>
-  PrefabRemaps:
-    []
-  Name: geometry_0
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 1a53f9e6-acdb-4022-82aa-a40da98a56f6
 - !<SceneObject/e126da40-b904-46a4-934d-8efee9075214>
   PrefabRemaps:
     []
@@ -4382,6 +4356,26 @@
     - !<own> a9e79a10-33bf-48c7-b089-bdd9281c8f05
   Components:
     []
+- !<RenderMeshVisual/e17b1c7b-bdf1-4fe2-a6a0-8421e5f96ba2>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> b2596830-dea3-4444-8f04-4a06cf8df5d1
+  Mesh: !<reference> 6657bc0f-a0a5-437f-97e4-c0c57c119826
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
 - !<ScriptComponent/e1b890ae-9848-458a-ba0d-a76b79fd933c>
   PrefabRemaps:
     []
@@ -4465,29 +4459,41 @@
     InvertRotation: false
   SurfaceOptions: !<SurfaceOptions>
     EnhanceWithNativeAR: false
-- !<ScriptComponent/e733af9d-3748-4dec-9f0d-8921f7be6aa9>
+- !<RenderMeshVisual/e588cd91-daf4-499f-86e2-1844e823a800>
   PrefabRemaps:
     []
-  Name: MemorySplatDrop
+  Name: Render Mesh Visual
   Enabled: true
-  ScriptAsset: !<reference> 0884a5c2-cc20-44e5-891a-733593d82b77
-  ScriptInputsDefault:
-    floorSizeCm: true
-    handSizeCm: true
-    growSeconds: true
-    maxSplats: true
-  ScriptTypesDefault:
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 3c9ac4ac-c3eb-4410-927a-62059449417d
+  Mesh: !<reference> a9229ff4-02af-4ff6-ab92-78dfab95f5be
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
     {}
-  ScriptInputs:
-    "":
-      splatMaterial: !<reference.Material> be8cfb1a-19ad-4371-ac53-09a7bc0b0c6d
-      floorSizeCm: !<float> 80.000000
-      handSizeCm: !<float> 20.000000
-      growSeconds: 1.600000
-      maxSplats: !<float> 3.000000
-  ScriptTypes:
-    "":
-      {}
+- !<SceneObject/e5ce624f-82fc-44be-aa4d-ed2e246d7d8e>
+  PrefabRemaps:
+    []
+  Name: EggClouds
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 02e212d3-6e8e-4318-bf82-8ba865e69133
 - !<SceneObject/ea809365-8119-4c93-84d8-8bd5ba3ba0a9>
   PrefabRemaps:
     []
@@ -4503,69 +4509,21 @@
     - !<own> 5d1fde7c-6e25-4199-9b06-629731be6ada
   Components:
     - !<own> 8d1e1507-1e7a-4122-86ba-7d4010b885d1
-- !<ScriptComponent/ebf4947b-f21c-45f0-9b45-918838ed40cf>
+- !<SceneObject/ea940334-7e1c-4d68-ad96-a5b41e1ea408>
   PrefabRemaps:
     []
-  Name: DovePetHatchController
+  Name: HintText
   Enabled: true
-  ScriptAsset: !<reference> c4f62a3b-35ee-4384-8937-a66b8432ca8b
-  ScriptInputsDefault:
-    pigeonYawDeg: true
-    pigeonMaterial: true
-    pigeonTexture: true
-    chickTint: true
-    doveMaterial: true
-    wobbleCount: true
-    hatchDelaySec: true
-    dropHeightCm: true
-    proceduralIdle: true
-    doveFrontIsPlusZ: true
-    wanderRadiusCm: true
-    smile: true
-    smileOffset: true
-    smileWidth: true
-    blush: true
-    blushOffset: true
-    blushSize: true
-    heartsNearCm: true
-    petRadiusCm: true
-    elementAura: true
-    palmReachCm: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      babyDove: !<reference.SceneObject> 7a7f4ae7-844e-438c-b779-5cde5c2cf9bb
-      pigeonPrefab: !<reference.ObjectPrefab> 71aff2eb-f450-48be-82af-12ecf283ba68
-      pigeonScale: 0.150000
-      pigeonYawDeg: !<float> 0.000000
-      pigeonMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
-      pigeonTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      chickTint: !<Vec4> {x: 1.000000, y: 0.920000, z: 0.620000, w: 1.000000}
-      doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
-      effectMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
-      grassTint: !<Vec4> {x: 0.500000, y: 0.880000, z: 0.420000, w: 1.000000}
-      fireTint: !<Vec4> {x: 1.000000, y: 0.420000, z: 0.180000, w: 1.000000}
-      waterTint: !<Vec4> {x: 0.450000, y: 0.720000, z: 1.000000, w: 1.000000}
-      wobbleCount: !<float> 3.000000
-      hatchDelaySec: 2.500000
-      dropHeightCm: !<float> 15.000000
-      proceduralIdle: true
-      doveFrontIsPlusZ: true
-      wanderRadiusCm: !<float> 4.000000
-      smile: true
-      smileOffset: !<Vec3> {x: 0.000000, y: 0.050000, z: 0.470000}
-      smileWidth: 0.160000
-      blush: true
-      blushOffset: !<Vec3> {x: 0.190000, y: 0.200000, z: 0.360000}
-      blushSize: 0.050000
-      heartsNearCm: !<float> 45.000000
-      petRadiusCm: !<float> 8.000000
-      elementAura: true
-      palmReachCm: !<float> 30.000000
-  ScriptTypes:
-    "":
-      {}
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 14.000000, z: -60.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d5589577-9b46-423c-9c85-1c37b5549b6a
 - !<SceneObject/ed7d11c5-ea6b-4b0f-a465-c18db656df1d>
   PrefabRemaps:
     []
@@ -4597,46 +4555,10 @@
   ScriptTypes:
     "":
       {}
-- !<SceneObject/ee87029b-6320-49e8-81f8-6c728390a1a8>
+- !<SceneObject/edd4e37d-139a-4681-bae1-806f44dd8322>
   PrefabRemaps:
     []
-  Name: CourierDove
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: -30.000000, y: 20.000000, z: -150.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 12.000000, y: 12.000000, z: 12.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 32ef688a-b477-4d8b-a650-1eb6d3d1e582
-  Components:
-    []
-- !<ScriptComponent/ef0f3514-ada5-41bb-a295-b7b984594ceb>
-  PrefabRemaps:
-    []
-  Name: DovePetSkyHole
-  Enabled: true
-  ScriptAsset: !<reference> 15fed898-254f-4e08-840b-eb0eb3816d40
-  ScriptInputsDefault:
-    adultLengthCm: true
-    spotlightHeightCm: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
-      adultBird: !<reference.SceneObject> fb729759-3cbb-4727-aee6-cfbb59ed9cc0
-      adultLengthCm: !<float> 34.000000
-      holeRadiusCm: !<float> 35.000000
-      spotlightHeightCm: !<float> 230.000000
-  ScriptTypes:
-    "":
-      {}
-- !<SceneObject/f0940f72-f3f9-434e-85cd-4a0089c1d4e4>
-  PrefabRemaps:
-    []
-  Name: TreatTrail
+  Name: Scene
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
@@ -4645,9 +4567,44 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
+    - !<own> 7dad0992-abff-488e-81ae-b6ce8d0e550b
+  Components:
+    []
+- !<RenderMeshVisual/ef2bdbde-e547-4625-b50b-9526c107b237>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 689cc050-5d55-4ebc-906d-3e7a396566eb
+  Mesh: !<reference> 7b4024b3-3f86-498f-8646-97b99af09e2f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/f0dfcbb1-4e33-4a2a-b7f1-0e5626246cc5>
+  PrefabRemaps:
+    []
+  Name: CardFrame
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 14.000000, y: 14.000000, z: 0.400000}
+    HasSegmentScaleCompensation: false
+  Children:
     []
   Components:
-    - !<own> 8722e596-9b0f-454a-b8f5-14b3a2646c2f
+    - !<own> e17b1c7b-bdf1-4fe2-a6a0-8421e5f96ba2
 - !<SceneObject/f0ecdf3f-6a48-49d6-8d84-01e77771e7fa>
   PrefabRemaps:
     []
@@ -4663,6 +4620,42 @@
     - !<own> b7592561-ab79-4b8b-8620-f6545a3ee3fb
   Components:
     []
+- !<SceneObject/f165e221-0f9b-4c8b-85c6-e23e546ee09b>
+  PrefabRemaps:
+    []
+  Name: geometry_0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4092d073-e257-4108-a95d-b998f9d41373
+- !<ScriptComponent/f1a4dbe5-1be1-4f2c-9192-116ea3d3d797>
+  PrefabRemaps:
+    []
+  Name: ARSnapshot
+  Enabled: true
+  ScriptAsset: !<reference> f772e88a-5133-4670-8b5a-f1a6b3069121
+  ScriptInputsDefault:
+    includeAR: true
+    uiRoots: true
+    layerSize: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      includeAR: true
+      uiRoots: !<reference.SceneObject[]>
+        []
+      layerSize: !<float> 640.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f24b230a-432f-4edc-958d-b3929bb63ebc>
   PrefabRemaps:
     []
@@ -4702,43 +4695,30 @@
   ScriptTypes:
     "":
       {}
-- !<ScriptComponent/f67ba1f0-d371-45e6-a0ed-10029fcfdae3>
+- !<ScriptComponent/f54fdfa8-c48b-41b2-a30b-912ba3da7bee>
   PrefabRemaps:
     []
-  Name: DovePetHandSeeds
+  Name: CourierTrail
   Enabled: true
-  ScriptAsset: !<reference> 7db56414-9b48-442a-8f25-85a03967c83d
+  ScriptAsset: !<reference> 12d907f7-d3c3-4a91-b8a1-d022c9cf3d6b
   ScriptInputsDefault:
-    {}
+    cameraObject: true
+    points: true
+    width: true
+    minStep: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
-      glowColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+      target: !<reference.SceneObject> 7f1ff853-b22e-4c6c-a5fe-2e5455261e15
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      material: !<reference.Material> 99c20fc5-548d-4e14-b8d7-8cc576f871dc
+      points: !<float> 28.000000
+      width: !<float> 3.000000
+      minStep: !<float> 2.000000
   ScriptTypes:
     "":
       {}
-- !<RenderMeshVisual/f70caee3-c13b-4663-897d-c2e478941c49>
-  PrefabRemaps:
-    []
-  Name: geometry_0
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> 5fdd3352-c95c-4dcf-847b-67ac9e30619c
-  Mesh: !<reference> d33ba42c-e1f1-4d1a-b7d1-1b0167eee3c3
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
 - !<SceneObject/f7cefa9a-efd1-4a0b-b211-b614e3469272>
   PrefabRemaps:
     []
@@ -4754,6 +4734,46 @@
     - !<own> e3bbbf2f-a282-4eca-8af0-81543df8ddf5
   Components:
     []
+- !<ScriptComponent/f84caf5e-e2fe-4214-ad1c-8b076800f4d9>
+  PrefabRemaps:
+    []
+  Name: Interactable
+  Enabled: true
+  ScriptAsset: !<reference> 652e631a-22d0-4941-9f74-2943df59f34c
+  ScriptInputsDefault:
+    targetingMode: true
+    targetingVisual: true
+    ignoreInteractionPlane: true
+    includeCollidersInPhysics: true
+    keepHoverOnTrigger: true
+    enableInstantDrag: true
+    isScrollable: true
+    allowMultipleInteractors: true
+    enablePokeDirectionality: true
+    acceptableXDirections: true
+    acceptableYDirections: true
+    acceptableZDirections: true
+    useFilteredPinch: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      targetingMode: !<float> 3.000000
+      targetingVisual: !<float> 1.000000
+      ignoreInteractionPlane: false
+      includeCollidersInPhysics: false
+      keepHoverOnTrigger: false
+      enableInstantDrag: false
+      isScrollable: false
+      allowMultipleInteractors: true
+      enablePokeDirectionality: false
+      acceptableXDirections: !<float> 0.000000
+      acceptableYDirections: !<float> 0.000000
+      acceptableZDirections: !<float> 1.000000
+      useFilteredPinch: false
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/f96afe69-9cfe-4bac-821f-8d6f30e39e41>
   PrefabRemaps:
     []
@@ -4771,6 +4791,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/fa6b5ed8-4f8a-4ad1-ae0c-48342c17509b>
+  PrefabRemaps:
+    []
+  Name: AdultBird
+  Enabled: false
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 30.000000, y: 30.000000, z: 30.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e588cd91-daf4-499f-86e2-1844e823a800
 - !<SceneObject/fb3dad22-3be6-4bc1-a720-3fb47483df58>
   PrefabRemaps:
     []
@@ -4786,21 +4821,6 @@
     - !<own> 9fd08568-00f8-4d90-9a83-e819cd1cae6c
   Components:
     []
-- !<SceneObject/fb729759-3cbb-4727-aee6-cfbb59ed9cc0>
-  PrefabRemaps:
-    []
-  Name: AdultBird
-  Enabled: false
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 30.000000, y: 30.000000, z: 30.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 4abadb4d-b4f4-4a05-9475-412bbf5cf4a7
 - !<SceneObject/fd2a8e9f-6679-46b5-a39b-5626570dcf96>
   PrefabRemaps:
     []
@@ -4816,26 +4836,6 @@
     - !<own> 844835bd-8470-4e42-8451-3a2112488875
   Components:
     []
-- !<RenderMeshVisual/fd2bec43-088b-4d91-a4ea-fe702eb76c12>
-  PrefabRemaps:
-    []
-  Name: geometry_0
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> 63f23564-276e-4840-800d-a6877a014b58
-  Mesh: !<reference> e0c8afa3-4325-43a0-9189-f21ae62e9aef
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
 - !<SceneObject/fd2db085-935d-4878-bdfc-0f54f5334060>
   PrefabRemaps:
     []
@@ -4853,6 +4853,27 @@
     - !<own> f96afe69-9cfe-4bac-821f-8d6f30e39e41
     - !<own> a3e77eaa-dcef-4942-9ea6-045e059829ac
     - !<own> d147b2f3-4a7e-4405-b2cc-d2548d1e6b2d
+    - !<own> 7a5da89f-35d9-463a-9ec4-6b1054e03592
+- !<ScriptComponent/fe97783c-c050-4879-a743-fa86e0b1860b>
+  PrefabRemaps:
+    []
+  Name: PhotoGestureDetector
+  Enabled: true
+  ScriptAsset: !<reference> 7b203335-5725-4f3e-a7dd-50c98de0d00c
+  ScriptInputsDefault:
+    mode: true
+    holdSeconds: true
+    cooldownSeconds: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      mode: any
+      holdSeconds: 0.800000
+      cooldownSeconds: !<float> 2.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/fec649a8-9bf8-4262-afcc-31e4466a91a4>
   PrefabRemaps:
     []
@@ -4892,25 +4913,6 @@
   ScriptTypes:
     "":
       SpatialImage: !<reference.ScriptAsset> e436ba89-4c78-4f4d-bf1d-a2865c4cf8a0
-- !<SceneObject/ff10c78c-ee41-4039-a41a-a146158462b0>
-  PrefabRemaps:
-    - 13fb126c-0f56-4a57-b34f-20a0ca0c204e: 0310bf08-d1f0-475b-6bd6-d7424284b832
-    - 2a74e815-8e4d-4b38-9860-98c97a6bb907: 7c975e97-4852-42a6-6a5c-5dd5d2bfd3d9
-    - 32608612-3d10-49bf-a3d7-e2fdff70c10c: d3845c8d-8957-4541-59ea-d9f78a7a4d3b
-    - a451aa7a-a5e0-4b71-a87c-85e154ad8787: 8ecfc098-dc07-48bf-636b-23f4fb8f9f53
-    - ff10c78c-ee41-4039-a41a-a146158462b0: 39638fb6-ab60-4cfc-48d7-df146949d852
-  Name: BabyDoveMesh
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 4.350000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 9.000000, y: 9.000000, z: 9.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 32608612-3d10-49bf-a3d7-e2fdff70c10c
-  Components:
-    []
 - !<SceneObject/ffa6015d-02fb-47d8-9ee9-19fba5cad543>
   PrefabRemaps:
     []

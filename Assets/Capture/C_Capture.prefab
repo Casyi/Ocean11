@@ -203,7 +203,6 @@
     - !<own> 7b8c54e2-791c-4cb3-bccd-1dcc5ce84b47
     - !<own> b4e5a5fb-7f40-4c54-9f17-45adb58b0c02
     - !<own> be918207-95c4-442c-8948-deacec511045
-    - !<own> 9c108247-1141-4443-94ea-46a4b0ba7e42
     - !<own> b646c105-9b71-4642-9652-38b44067425a
     - !<own> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
     - !<own> f172e9f4-71ed-4706-9f29-5fdd7ca232e1
@@ -420,37 +419,6 @@
       maskTexture: !<reference.Texture> b3b584ca-81e7-4ff5-b966-cbb5decbd379
       color: !<Vec4> {x: 1.000000, y: 0.900000, z: 0.550000, w: 1.000000}
       thickness: 0.500000
-  ScriptTypes:
-    "":
-      {}
-- !<ScriptComponent/9c108247-1141-4443-94ea-46a4b0ba7e42>
-  PrefabRemaps:
-    []
-  Name: CaptureSounds
-  Enabled: true
-  ScriptAsset: !<reference> 1336133c-3219-487f-b8c9-97d621b320cb
-  ScriptInputsDefault:
-    playSounds: true
-    volume: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      playSounds: true
-      volume: 0.800000
-      shutter: !<reference.AudioTrackAsset> 0cb0c9ab-682a-496a-a869-413febae713f
-      cardAppear: !<reference.AudioTrackAsset> 401d2d47-fe33-4d7b-a006-d21a7366103f
-      cardToHand: !<reference.AudioTrackAsset> a15f5781-40ae-41c7-a282-9d66b6737850
-      doveArrive: !<reference.AudioTrackAsset> 1c60b172-7ce3-49bd-b73a-22885e522298
-      doveSteal: !<reference.AudioTrackAsset> 69a3e19c-cf3d-40ad-a9de-2986164b2ea5
-      doveDepart: !<reference.AudioTrackAsset> 0285c121-c968-4637-9fd7-dd552c90a293
-      flockReturn: !<reference.AudioTrackAsset> f3479268-b78c-4fff-b0b9-cd4a6794bba8
-      cardDrop: !<reference.AudioTrackAsset> 6d6b66e4-d74c-4f76-a0d7-85b5af7e5145
-      cardCatch: !<reference.AudioTrackAsset> c86ce76b-6012-491e-b8c5-d3f58d9d6ab2
-      memoryOpen: !<reference.AudioTrackAsset> c1bcc43c-fff6-4d95-957d-df48052667c8
-      countdownTick: !<reference.AudioTrackAsset> e0733595-f713-487e-b00e-49fb2de0c89f
-      memoryPull: !<reference.AudioTrackAsset> 6bc1dc45-4106-496f-8104-323c951dbc5a
-      memoryLand: !<reference.AudioTrackAsset> 39eea03d-4c2b-4bc4-9128-c1f1f1b06469
   ScriptTypes:
     "":
       {}

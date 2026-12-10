@@ -73,10 +73,9 @@
       debugColliders: false
       picker: !<MappingBased.AssignableType_1> 37a55b0f-a209-41f7-8ec3-b8656a226673
       hatch: !<MappingBased.AssignableType_2> 76b064bc-7224-4adf-a757-5d851a24576d
-      audio: !<MappingBased.AssignableType_3> 3c5e7b0c-a4d8-427c-b89b-27186fca2d04
-      skyHole: !<MappingBased.AssignableType_4> 7b82a863-e3b0-4654-8839-c4bec9264f5e
-      handSeeds: !<MappingBased.AssignableType_5> 512c1257-5bc2-4bf9-9f7b-0fa53626e2a9
-      treatTrail: !<MappingBased.AssignableType_6> 96b0428f-4b98-42a2-8832-499523ef0ba8
+      skyHole: !<MappingBased.AssignableType_3> 7b82a863-e3b0-4654-8839-c4bec9264f5e
+      handSeeds: !<MappingBased.AssignableType_4> 512c1257-5bc2-4bf9-9f7b-0fa53626e2a9
+      treatTrail: !<MappingBased.AssignableType_5> 96b0428f-4b98-42a2-8832-499523ef0ba8
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
@@ -285,7 +284,6 @@
     - !<own> 945321b7-12ef-42b5-b01b-8d37332b6356
     - !<own> c1290c6a-a378-4905-96cd-0d065ad615b4
   Components:
-    - !<own> 3c5e7b0c-a4d8-427c-b89b-27186fca2d04
     - !<own> 76b064bc-7224-4adf-a757-5d851a24576d
     - !<own> 26be0144-3514-453e-89f2-7ebc8d4260e6
 - !<SceneObject/3b2fe1d4-7034-4f32-a57b-9ad436b69ce4>
@@ -306,33 +304,6 @@
     - !<own> e67979dc-2c65-4a67-a8af-242974fece07
   Components:
     - !<own> 37a55b0f-a209-41f7-8ec3-b8656a226673
-- !<ScriptComponent/3c5e7b0c-a4d8-427c-b89b-27186fca2d04>
-  PrefabRemaps:
-    []
-  Name: DovePetAudioController
-  Enabled: true
-  ScriptAsset: !<reference> 4b9ed067-44a9-4bf3-937d-45ceb7ffe974
-  ScriptInputsDefault:
-    ambienceVolume: true
-    spatialSfx: true
-    sfxVolume: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      eggSelectTrack: !<reference.AudioTrackAsset> e60d9fa2-0a56-45cc-808b-d064d15f53ad
-      eggPlaceTrack: !<reference.AudioTrackAsset> 9741a720-fc80-442d-8efb-7f327be7e9d5
-      eggCrackTrack: !<reference.AudioTrackAsset> 132b3504-b741-44e9-b111-995c98226f13
-      hatchPopTrack: !<reference.AudioTrackAsset> e233fad8-414b-4176-87b9-d6db5f741800
-      hatchSparkleTrack: !<reference.AudioTrackAsset> a530aa14-82d8-494f-bfb4-bc289d14676e
-      hatchChirpTrack: !<reference.AudioTrackAsset> 5735b56b-6096-480d-a2e6-d4b8d0b329be
-      ambienceTrack: !<reference.AudioTrackAsset> 48cd32d6-1cf2-4a1c-9c66-c130081fda60
-      ambienceVolume: 0.350000
-      spatialSfx: true
-      sfxVolume: 0.800000
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/3c60e5ed-ec91-413f-9ce1-642b4bee0b6f>
   PrefabRemaps:
     []

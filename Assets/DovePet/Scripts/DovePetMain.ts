@@ -5,11 +5,12 @@
 // adult dove (DovePetSkyHole) brings one egg of a random element out of the hole; pinching it
 // hatches it; then seeds, hand feeding and the walk with treats.
 // All text goes through the shared Prompts (Core/Scripts/Prompts.ts).
-// @inputs: picker (holds the egg objects), hatch, audio, skyHole, handSeeds, treatTrail, prompts.
+// Sounds go through the shared Sounds (Core/Scripts/Sounds.ts), played where the egg or dove is.
+// @inputs: picker (holds the egg objects), hatch, skyHole, handSeeds, treatTrail, prompts.
 
 import { DovePetEggPicker } from "./DovePetEggPicker"
 import { DovePetHatchController } from "./DovePetHatchController"
-import { DovePetAudioController } from "./DovePetAudioController"
+import { Sounds } from "../../Core/Scripts/Sounds"
 import { DovePetSkyHole } from "./DovePetSkyHole"
 import { DovePetTreatTrail, TreatProgress } from "./DovePetTreatTrail"
 import { DovePetHandSeeds } from "./DovePetHandSeeds"
@@ -29,9 +30,6 @@ export class DovePetMain extends BaseScriptComponent {
 
   @input
   hatch: DovePetHatchController
-
-  @input
-  audio: DovePetAudioController
 
   @input
   @hint("The adult dove bringing the egg out of the hole when the floor opens")
@@ -104,7 +102,6 @@ export class DovePetMain extends BaseScriptComponent {
     const missing: string[] = []
     if (isNull(this.picker)) missing.push("picker")
     if (isNull(this.hatch)) missing.push("hatch")
-    if (isNull(this.audio)) missing.push("audio")
     if (isNull(this.skyHole)) missing.push("skyHole")
     if (missing.length > 0) {
       print("[DovePetMain] Required @input not wired: " + missing.join(", ") + ". Check bootstrap Phase B.")
@@ -128,18 +125,19 @@ export class DovePetMain extends BaseScriptComponent {
     if (cameraTransform === null) {
       print("[DovePetMain] No camera found - gaze aiming and facing the user are off.")
     }
-    this.audio.setListener(isNull(this.cameraObject) ? null : this.cameraObject)
-    this.audio.setSourcePosition(() => this.hatch.getSoundPosition())
     this.hatch.setViewer(cameraTransform)
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
     this.skyHole.onOpened.add(() => this.handleSkyOpened())
     this.skyHole.onEggDelivered.add(() => this.handleEggDelivered())
-    this.hatch.onEggLanded.add(() => this.audio.playPlace())
-    this.hatch.onCrack.add(() => this.audio.playCrack())
-    this.hatch.onBurst.add(() => this.audio.playHatch())
-    this.hatch.onChirp.add(() => this.audio.playChirp())
-    this.hatch.onPetted.add(() => this.audio.playChirp())
+    this.hatch.onEggLanded.add(() => this.sfx("egg_place"))
+    this.hatch.onCrack.add(() => this.sfx("egg_crack"))
+    this.hatch.onBurst.add(() => {
+      this.sfx("hatch_pop")
+      this.sfx("hatch_sparkle")
+    })
+    this.hatch.onChirp.add(() => this.sfx("chick_chirp"))
+    this.hatch.onPetted.add(() => this.sfx("chick_chirp"))
     this.hatch.onPerchChanged.add((onHand) => this.handlePerchChanged(onHand))
     this.hatch.onAskPalmUp.add(() => this.handleAskPalmUp())
     this.hatch.onHatched.add(() => this.handleHatched())
@@ -204,7 +202,7 @@ export class DovePetMain extends BaseScriptComponent {
     // Stop the bob/hover before the egg leaves the row (picker contract).
     this.picker.setPickingEnabled(false)
     if (!this.state.selectEgg(element)) return
-    this.audio.playSelect()
+    this.sfx("egg_select")
     // The chosen egg drops onto the table spot and hatches there. After the walk-up intro it
     // hatches where it landed, on the hole's edge (the spot itself is open sky).
     const hatchAt = this.useIntro() && element === this.introElement ? this.floorUnder(this.introEggRest, surface.position.y) : surface.position
@@ -213,7 +211,7 @@ export class DovePetMain extends BaseScriptComponent {
 
   private handleHatched(): void {
     if (!this.started) return
-    this.audio.playChirp()
+    this.sfx("chick_chirp")
     this.state.completeHatch()
     this.feedProgress = null
     this.doveOnHand = false
@@ -236,7 +234,7 @@ export class DovePetMain extends BaseScriptComponent {
   private handleSeedsPickedUp(): void {
     if (!this.started || this.state.phase !== DovePetPhase.Hatched || this.seedStage !== 1) return
     this.seedStage = 2
-    this.audio.playSelect()
+    this.sfx("egg_select")
     Prompts.show(this.holdSeedsTitle, this.holdSeedsHint)
     this.hatch.startHandFeed(() => this.handSeeds.getSeedPosition())
   }
@@ -245,7 +243,7 @@ export class DovePetMain extends BaseScriptComponent {
     if (!this.started || this.state.phase !== DovePetPhase.Hatched || this.seedStage !== 2) return
     this.seedStage = 3
     this.handSeeds.eat()
-    this.audio.playChirp()
+    this.sfx("chick_chirp")
     Prompts.show(this.fedTitle, this.fedHint)
     this.startFollowing()
   }
@@ -264,7 +262,7 @@ export class DovePetMain extends BaseScriptComponent {
 
   private handleGrew(): void {
     this.grewUntil = getTime() + 3
-    this.audio.playChirp()
+    this.sfx("chick_chirp")
     this.showFeedPrompt()
   }
 
@@ -335,20 +333,25 @@ export class DovePetMain extends BaseScriptComponent {
 
   private handleSkyOpened(): void {
     if (!this.started || this.state.phase !== DovePetPhase.Pick || this.introElement === null) return
-    this.audio.playCrack()
+    this.sfx("egg_crack")
     Prompts.show(this.skyTitle, this.skyHint)
     this.skyHole.deliver(this.picker.getEggObject(this.introElement), this.introEggRest)
   }
 
   private handleEggDelivered(): void {
     if (!this.started || this.state.phase !== DovePetPhase.Pick || this.introElement === null) return
-    this.audio.playPlace()
+    this.sfx("egg_place")
     this.picker.showOnly(this.introElement)
     this.picker.setPickingEnabled(true)
     Prompts.show(this.eggTitle, this.eggHint)
   }
 
   // --- Phase presentation -----------------------------------------------------
+
+  /** A sound from where the egg or the dove is now. */
+  private sfx(name: string): void {
+    Sounds.play(name, this.hatch.getSoundPosition())
+  }
 
   private applyPhase(phase: DovePetPhase): void {
     if (!this.started) return

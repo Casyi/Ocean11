@@ -140,10 +140,9 @@
       debugColliders: false
       picker: !<MappingBased.AssignableType_1> 37a55b0f-a209-41f7-713c-479a95dd998c
       hatch: !<MappingBased.AssignableType_2> 76b064bc-7224-4adf-58a8-a27ae5dba892
-      audio: !<MappingBased.AssignableType_3> 3c5e7b0c-a4d8-427c-4764-d8e79035d2fb
-      skyHole: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
-      handSeeds: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
-      treatTrail: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      skyHole: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      handSeeds: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      treatTrail: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
