@@ -15,7 +15,9 @@ Area D turns a photo into a Gaussian splat (a 3D scene made of soft coloured blo
 
 The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`) spawns a fresh one when D or All together is picked.
 
-`Assets/Memories/Splats/test_cherry_100k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
+`Assets/Memories/Splats/test_cherry_50k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
+
+**Budget: at most 3 MB per memory.** A thinned `.ply` stores 56 bytes per splat, so a memory has at most 50,000 splats (2.8 MB). This holds for memories bundled in the Lens and for every memory the server sends.
 
 ## Moving and resizing a memory
 
@@ -30,7 +32,7 @@ Up close, a memory fills the view with many layers of see-through splats, and th
 1. Area C hands over the photo the dove took.
 2. The Lens uploads it over https (`InternetModule.fetch`; plain http forces Experimental mode).
 3. A Cloudflare tunnel forwards it to the server on the laptop.
-4. The server runs Apple ML Sharp (`sharp predict`), then thins the result to 50,000 to 100,000 splats with `sharp_to_specs.py --lens-axes`.
+4. The server runs Apple ML Sharp (`sharp predict`), then thins the result to 50,000 splats with `sharp_to_specs.py --count 50000 --lens-axes` (2.8 MB, inside the 3 MB budget).
 5. The Lens receives the splats, builds an asset with `GaussianSplattingAsset.createFromBuffers`, and puts it on `MemorySplat`.
 6. If anything fails or takes too long, the Lens shows the prepared fallback memory instead.
 
@@ -48,7 +50,7 @@ Up close, a memory fills the view with many layers of see-through splats, and th
 - A Gaussian Splatting component created from a script draws nothing. Add it in the editor (done in the prefab) and let the script set its asset.
 - An imported `.ply` has the import setting flipXY on by default, which turns it upside down and mirrored. Switch it off.
 - `createFromBuffers` uses centimetres, colours from 0 to 1, and rotation as w, x, y, z.
-- ML Sharp gives about 1.18 million splats per photo (66 MB). Thinned: 50,000 is about 2.8 MB, 100,000 about 5.6 MB.
+- ML Sharp gives about 1.18 million splats per photo (66 MB). Thinned: 50,000 is about 2.8 MB, 100,000 about 5.6 MB (over budget).
 - One photo took 79 to 230 seconds on this laptop. It is slower while Lens Studio shares the graphics card.
 - A pale sky becomes haze through the whole scene. Use `--drop-sky`, or `--max-depth-m 30` when the photo has white things worth keeping.
 - Rewriting all splats in one frame stalls the Lens. Spread the work over frames (about 4 ms per frame).

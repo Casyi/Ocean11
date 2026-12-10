@@ -270,7 +270,7 @@
   ShadowDensity: 1.000000
   Materials:
     - !<reference> be8cfb1a-19ad-4371-ac53-09a7bc0b0c6d
-  Asset: !<reference> a821aaad-86cd-425d-9a7a-2f45cf29c566
+  Asset: !<reference> 6195af9d-c0d2-455c-a12d-b537fa46892c
   FrostingShell: !<reference> 00000000-0000-0000-0000-000000000000
   ActiveFrame: 0
   AutoPlay: true
