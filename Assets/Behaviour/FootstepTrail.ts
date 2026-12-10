@@ -16,7 +16,7 @@
 //  - Direction. Toes follow a smoothed walking direction. Walking backward
 //    they keep pointing the way the wearer faces; stepping sideways they
 //    point where the wearer looks. Each foot turns out slightly.
-//  - Floor. The height comes from Snap's AutoFloorFinder package. Prints
+//  - Floor. The height comes from the shared Floor (Core/Scripts/Floor.ts). Prints
 //    never jump: a later correction to the floor height is eased in.
 //  - Look. Each print is one small quad with a shoe-sole texture that is
 //    drawn once at start, on an additive material. Prints that are equally
@@ -34,14 +34,13 @@
 //
 // Units are centimetres, as everywhere in Lens Studio.
 
-import { AutoFloorFinder, FloorCalibrationState } from "AutoFloorFinder.lspkg/Scripts/AutoFloorFinder"
+import { Floor } from "../Core/Scripts/Floor"
+import { Head } from "../Core/Scripts/Head"
 import { addBranch, addLink, buildLineTexture, Line, LineMesh } from "./GroundLines"
 
 const UP = new vec3(0, 1, 0)
 const DEG = Math.PI / 180
 
-const SETTLE_TOLERANCE = 4 // cm: before the floor locks, changes smaller than this are ignored once prints exist
-const MIN_FLOOR_BELOW_EYES = 125 // cm
 const FLOOR_EASE = 0.5 // seconds a floor correction takes to reach the prints
 const LIFT = 0.3 // cm the prints sit above the floor
 
@@ -146,10 +145,6 @@ export class FootstepTrail extends BaseScriptComponent {
   maxPrints: number = 80
 
   @input
-  @hint("Assumed head height in cm above the floor, used until the floor is detected")
-  eyeHeight: number = 160
-
-  @input
   @hint("Prints nearer than this many cm (along the floor) are at full brightness")
   fadeStart: number = 250
 
@@ -249,10 +244,8 @@ export class FootstepTrail extends BaseScriptComponent {
 
   // Floor
   private floorY = 0 // where the prints are drawn
-  private floorTarget = 0 // where the floor finder says the floor is
-  private floorDetected = false
-  private floorFallbackSet = false
-  private floorFinder: AutoFloorFinder | null = null
+  private floorTarget = 0 // where the shared Floor says the floor is
+  private floorStarted = false
 
   private stepListeners: ((position: vec3, stepCount: number) => void)[] = []
   private printListeners: ((print: Footprint) => void)[] = []
@@ -332,25 +325,25 @@ export class FootstepTrail extends BaseScriptComponent {
     return this.cameraTransform
   }
 
-  /** Floor height in world space: found by AutoFloorFinder if possible, otherwise the eyeHeight guess. Null before the first frame. */
+  /** Floor height in world space: from the shared Floor. Null before the first frame. */
   getFloorY(): number | null {
-    return this.floorFallbackSet ? this.floorY : null
+    return this.floorStarted ? this.floorY : null
   }
 
   /** True once the real floor has been found. */
   isFloorDetected(): boolean {
-    return this.floorDetected
+    return Floor.isDetected()
   }
 
-  /** True once the floor estimate has settled (AutoFloorFinder reports Locked). */
+  /** True once the floor estimate has settled (shared Floor). */
   isFloorLocked(): boolean {
-    return this.floorFinder !== null && this.floorFinder.isLocked()
+    return Floor.isLocked()
   }
 
   // ---- start ----
 
   private onStart() {
-    const cameraObject = this.findCameraObject()
+    const cameraObject = Head.object()
     if (!cameraObject) {
       print("FootstepTrail: ERROR no enabled Camera found in the scene")
       return
@@ -372,11 +365,7 @@ export class FootstepTrail extends BaseScriptComponent {
     for (let i = 0; i <= LEVELS; i++) this.crackMaterials.push(null)
     if (this.stepCracks && this.textured) this.crackTexture = buildLineTexture()
 
-    this.floorFinder = this.createFloorFinder(cameraObject)
-    this.log(
-      "ready, floor detection " + (this.floorFinder ? "on" : "off (using eyeHeight)") +
-      ", steps from " + (this.distanceOnly ? "distance" : "head movement")
-    )
+    this.log("ready, floor from the shared Floor, steps from " + (this.distanceOnly ? "distance" : "head movement"))
   }
 
   // ---- every frame ----
@@ -388,10 +377,9 @@ export class FootstepTrail extends BaseScriptComponent {
     const now = getTime()
     const dt = getDeltaTime()
 
-    if (!this.floorFallbackSet) {
-      this.floorY = this.floorTarget = head.y - this.eyeHeight
-      this.floorFallbackSet = true
-    }
+    this.floorTarget = Floor.y()
+    if (!this.floorStarted || !this.hasLivePrints()) this.floorY = this.floorTarget // nothing on the ground to disturb
+    this.floorStarted = true
 
     this.easeFloor(dt)
     this.landPrints(head, now)
@@ -810,60 +798,6 @@ export class FootstepTrail extends BaseScriptComponent {
 
   // ---- floor height ----
 
-  // Snap's AutoFloorFinder package owns the floor height. It needs its camera
-  // set before it wakes, and a prefab cannot hold a reference to the scene's
-  // camera, so it is created here on a disabled object, given the camera, and
-  // then enabled. It stops its own World Query session when destroyed.
-  private createFloorFinder(cameraObject: SceneObject): AutoFloorFinder | null {
-    try {
-      const holder = global.scene.createSceneObject("FloorFinder")
-      holder.setParent(this.getSceneObject()) // removed with this object on a test-menu restart
-      holder.enabled = false
-      const finder = holder.createComponent(AutoFloorFinder.getTypeName()) as AutoFloorFinder
-      finder.worldCamera = cameraObject.getComponent("Component.Camera")
-      // The package accepts surfaces from 90 cm below the eyes, which lets a
-      // table or desk pass as the floor. The wearer walks here, so anything
-      // nearer than this is furniture.
-      finder.minUserToFloorDistanceCm = MIN_FLOOR_BELOW_EYES
-      holder.enabled = true
-      finder.addOnFloorUpdated(this.onFloorUpdated)
-      finder.addOnCalibrationStateChanged(this.onCalibrationChanged)
-      return finder
-    } catch (e) {
-      print("FootstepTrail: floor finder not available here (" + e + ")")
-      return null
-    }
-  }
-
-  private onFloorUpdated = (floorWorldY: number): void => {
-    if (!this.floorDetected) {
-      this.floorDetected = true
-      if (this.cameraTransform) {
-        this.log("floor found " + (this.cameraTransform.getWorldPosition().y - floorWorldY).toFixed(0) + " cm below the head")
-      }
-    } else if (Math.abs(floorWorldY - this.floorTarget) >= 2) {
-      this.log("floor corrected by " + (floorWorldY - this.floorTarget).toFixed(1) + " cm")
-    }
-    this.floorFallbackSet = true
-
-    // Until the finder locks it commits a fresh estimate every few seconds.
-    // Small changes wait for the lock, so prints on the ground stay put.
-    const locked = this.floorFinder !== null && this.floorFinder.isLocked()
-    if (this.hasLivePrints() && !locked && Math.abs(floorWorldY - this.floorTarget) < SETTLE_TOLERANCE) return
-    this.setFloorTarget(floorWorldY)
-  }
-
-  private onCalibrationChanged = (state: FloorCalibrationState): void => {
-    if (state !== FloorCalibrationState.Locked || !this.floorFinder) return
-    this.log("floor locked")
-    this.setFloorTarget(this.floorFinder.getFloorWorldY())
-  }
-
-  private setFloorTarget(y: number) {
-    this.floorTarget = y
-    if (!this.hasLivePrints()) this.floorY = y // nothing on the ground to disturb
-  }
-
   // Prints on the ground glide to a corrected floor height instead of jumping.
   private easeFloor(dt: number) {
     const gap = this.floorTarget - this.floorY
@@ -1018,28 +952,6 @@ export class FootstepTrail extends BaseScriptComponent {
   }
 
   // ---- helpers ----
-
-  private findCameraObject(): SceneObject | null {
-    const count = global.scene.getRootObjectsCount()
-    for (let i = 0; i < count; i++) {
-      const found = this.findCameraIn(global.scene.getRootObject(i))
-      if (found) return found
-    }
-    return null
-  }
-
-  private findCameraIn(object: SceneObject): SceneObject | null {
-    if (!object.enabled) return null
-    const camera = object.getComponent("Component.Camera")
-    // The perspective camera is the world camera. Orthographic ones draw UI.
-    if (camera && camera.enabled && camera.type === Camera.Type.Perspective) return object
-    const count = object.getChildrenCount()
-    for (let i = 0; i < count; i++) {
-      const found = this.findCameraIn(object.getChild(i))
-      if (found) return found
-    }
-    return null
-  }
 
   private log(message: string) {
     if (this.debug) print("FootstepTrail: " + message)

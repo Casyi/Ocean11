@@ -10,6 +10,7 @@
 // camera still draws but the snapshot camera skips.
 //
 // Public API: snapshot(onDone(pixels | null)), addUiRoot(obj).
+import { Head } from "../../Core/Scripts/Head"
 
 export interface ARPixels {
   pixels: Uint8Array
@@ -71,14 +72,7 @@ export class ARSnapshot extends BaseScriptComponent {
 
   private setup(): void {
     try {
-      for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-        const o = global.scene.getRootObject(i)
-        const c = o.getComponent("Component.Camera") as Camera
-        if (c) {
-          this.mainCam = c
-          break
-        }
-      }
+      this.mainCam = Head.camera()
       if (!this.mainCam) {
         print("[ARSnapshot] no main camera")
         return

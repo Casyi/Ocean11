@@ -1,7 +1,7 @@
-// CaptureBus.ts
-// Owns: the shared events between area C (capture & courier) and the other areas.
-// Plain TS module, no component. Import it anywhere and add listeners.
-// Contract: Docs/CONTRACT_C.md. Ask area C before changing a signature.
+// GameBus.ts
+// Shared: the events between the Lens's systems (hatch, chick, capture, courier, memories).
+// Plain TS module, no component. Import it anywhere and add listeners; never look up another
+// system's objects by name. (Grew out of area C's CaptureBus; capture events: Docs/CONTRACT_C.md.)
 
 /** Minimal event with add / remove / invoke. */
 export class BusEvent<T> {
@@ -22,7 +22,7 @@ export class BusEvent<T> {
       try {
         copy[i](arg)
       } catch (e) {
-        print("[CaptureBus] listener error: " + e)
+        print("[GameBus] listener error: " + e)
       }
     }
   }
@@ -78,7 +78,7 @@ export interface DoveProvider {
   release(dove: SceneObject): void
 }
 
-class CaptureBusImpl {
+class GameBusImpl {
   // ---- Sent by area C ----
   readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()
   readonly onCourierDeparted = new BusEvent<PhotoIdArgs>()
@@ -121,4 +121,4 @@ class CaptureBusImpl {
   }
 }
 
-export const CaptureBus = new CaptureBusImpl()
+export const GameBus = new GameBusImpl()

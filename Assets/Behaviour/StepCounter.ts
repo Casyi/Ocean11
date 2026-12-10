@@ -10,6 +10,7 @@
 // as getting dimmer. Units are centimetres.
 
 import { FootstepTrail } from "./FootstepTrail"
+import { Head } from "../Core/Scripts/Head"
 
 @component
 export class StepCounter extends BaseScriptComponent {
@@ -61,7 +62,7 @@ export class StepCounter extends BaseScriptComponent {
       print("StepCounter: ERROR trail must be set")
       return
     }
-    const camera = this.findCamera()
+    const camera = Head.object()
     if (!camera) {
       print("StepCounter: ERROR no enabled Camera found in the scene")
       return
@@ -127,22 +128,4 @@ export class StepCounter extends BaseScriptComponent {
     transform.setWorldRotation(quat.lookAt(head.sub(position).normalize(), up))
   }
 
-  // The enabled perspective camera, which on SPECS is the wearer's head.
-  private findCamera(): SceneObject | null {
-    const search = (object: SceneObject): SceneObject | null => {
-      if (!object.enabled) return null
-      const camera = object.getComponent("Component.Camera")
-      if (camera && camera.enabled && camera.type === Camera.Type.Perspective) return object
-      for (let i = 0; i < object.getChildrenCount(); i++) {
-        const found = search(object.getChild(i))
-        if (found) return found
-      }
-      return null
-    }
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const found = search(global.scene.getRootObject(i))
-      if (found) return found
-    }
-    return null
-  }
 }

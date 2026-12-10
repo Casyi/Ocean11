@@ -24,6 +24,7 @@
 import { FootstepTrail } from "./FootstepTrail"
 import { SpaceAnchors } from "./SpaceAnchors"
 import { DovePetMain } from "../DovePet/Scripts/DovePetMain"
+import { Head } from "../Core/Scripts/Head"
 
 const UP = new vec3(0, 1, 0)
 const HATCH = "HatchAnchor"
@@ -145,7 +146,7 @@ export class FirstSteps extends BaseScriptComponent {
       print("FirstSteps: ERROR trail and anchors must both be set")
       return
     }
-    const camera = this.findCamera()
+    const camera = Head.object()
     if (!camera) {
       print("FirstSteps: ERROR no enabled Camera found in the scene")
       return
@@ -338,25 +339,6 @@ export class FirstSteps extends BaseScriptComponent {
   }
 
   // ---- helpers ----
-
-  // The enabled perspective camera, which on SPECS is the wearer's head.
-  private findCamera(): SceneObject | null {
-    const search = (object: SceneObject): SceneObject | null => {
-      if (!object.enabled) return null
-      const camera = object.getComponent("Component.Camera")
-      if (camera && camera.enabled && camera.type === Camera.Type.Perspective) return object
-      for (let i = 0; i < object.getChildrenCount(); i++) {
-        const found = search(object.getChild(i))
-        if (found) return found
-      }
-      return null
-    }
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const found = search(global.scene.getRootObject(i))
-      if (found) return found
-    }
-    return null
-  }
 
   private log(message: string) {
     if (this.debug) print("FirstSteps: " + message)

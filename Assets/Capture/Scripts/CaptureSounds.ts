@@ -1,13 +1,13 @@
 // CaptureSounds - area C (capture and courier), milestone M4.
 //
-// Placeholder sounds for area C. It listens to CaptureBus.onSfx, the same event area E would
+// Placeholder sounds for area C. It listens to GameBus.onSfx, the same event area E would
 // use, and plays the matching track. When E's own audio is in, untick "Play Sounds" (or remove
 // this component) so nothing plays twice.
 //
 // Sound names (see Docs/CONTRACT_C.md): shutter, card_appear, card_to_hand, dove_arrive,
 // dove_steal, dove_depart, flock_return, card_drop, card_catch, memory_open.
 
-import { CaptureBus, SfxArgs } from "./CaptureBus"
+import { GameBus, SfxArgs } from "../../Core/Scripts/GameBus"
 
 @component
 export class CaptureSounds extends BaseScriptComponent {
@@ -76,8 +76,8 @@ export class CaptureSounds extends BaseScriptComponent {
       this.players[name] = comp
     }
     const fn = (a: SfxArgs) => this.play(a.name)
-    CaptureBus.onSfx.add(fn)
-    this.unsub = () => CaptureBus.onSfx.remove(fn)
+    GameBus.onSfx.add(fn)
+    this.unsub = () => GameBus.onSfx.remove(fn)
   }
 
   private play(name: string): void {

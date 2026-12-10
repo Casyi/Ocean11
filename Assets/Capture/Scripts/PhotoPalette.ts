@@ -13,6 +13,7 @@
 
 import { IK } from "InteractionKit.lspkg/IK"
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { Head } from "../../Core/Scripts/Head"
 
 interface PaletteCard {
   id: string
@@ -195,13 +196,7 @@ export class PhotoPalette extends BaseScriptComponent {
   }
 
   private onStart(): void {
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const o = global.scene.getRootObject(i)
-      if (o.getComponent("Component.Camera")) {
-        this.camera = o
-        break
-      }
-    }
+    this.camera = Head.object()
     if (this.cardTemplate) this.baseScale = this.cardTemplate.getTransform().getLocalScale()
     try {
       this.isEditor = global.deviceInfoSystem.isEditor()

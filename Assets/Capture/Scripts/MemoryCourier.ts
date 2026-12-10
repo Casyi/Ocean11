@@ -10,12 +10,14 @@
 // photo gives no particles.
 
 import { IK } from "InteractionKit.lspkg/IK"
-import { CaptureBus } from "./CaptureBus"
+import { GameBus } from "../../Core/Scripts/GameBus"
 import { MemoryParticles } from "./MemoryParticles"
 import { MemorySplatDrop } from "./MemorySplatDrop"
 import { PhotoBirds3D } from "./PhotoBirds3D"
 import { PhotoPalette } from "./PhotoPalette"
 import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
+import { Head } from "../../Core/Scripts/Head"
+import { Floor } from "../../Core/Scripts/Floor"
 
 interface CourierPhoto {
   id: string
@@ -65,10 +67,6 @@ export class MemoryCourier extends BaseScriptComponent {
   @widget(new ComboBoxWidget([new ComboBoxItem("Falls to the floor", "floor"), new ComboBoxItem("Stays where you let go", "hand")]))
   @hint("Where a memory goes when you let go of the particles")
   landing: string = "floor"
-
-  @input
-  @hint("Floor height below the eyes, cm")
-  floorBelowHead: number = 150
 
   @input
   @hint("Distance of the birds' circle in front of the user, cm")
@@ -125,13 +123,7 @@ export class MemoryCourier extends BaseScriptComponent {
   }
 
   private onStart(): void {
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const o = global.scene.getRootObject(i)
-      if (o.getComponent("Component.Camera")) {
-        this.camera = o
-        break
-      }
-    }
+    this.camera = Head.object()
     if (!this.birds || !this.palette || !this.camera) {
       print("[MemoryCourier] ERROR: birds, palette or camera missing")
       return
@@ -150,7 +142,7 @@ export class MemoryCourier extends BaseScriptComponent {
   }
 
   private sfx(name: string, at: vec3): void {
-    CaptureBus.onSfx.invoke({ name, position: at })
+    GameBus.onSfx.invoke({ name, position: at })
   }
 
   private headFrame(): { pos: vec3; fwd: vec3; right: vec3 } {
@@ -166,11 +158,11 @@ export class MemoryCourier extends BaseScriptComponent {
   // ---------------------------------------------------------------- memory
 
   private startMemory(p: CourierPhoto): void {
-    CaptureBus.memoryStarted.invoke({ photoId: p.id })
+    GameBus.memoryStarted.invoke({ photoId: p.id })
     const fail = (reason: string) => {
       print("[MemoryCourier] memory " + p.id + " failed: " + reason)
       p.state = "failed"
-      CaptureBus.memoryFailed.invoke({ photoId: p.id, reason })
+      GameBus.memoryFailed.invoke({ photoId: p.id, reason })
     }
     try {
       if (!this.client) this.client = new MemoryClient(this)
@@ -191,7 +183,7 @@ export class MemoryCourier extends BaseScriptComponent {
           p.state = "ready"
           p.memory = result.asset
           print("[MemoryCourier] memory " + p.id + " ready: " + result.splats + " splats in " + result.seconds.toFixed(1) + " s")
-          CaptureBus.memoryReady.invoke({ photoId: p.id, memory: result })
+          GameBus.memoryReady.invoke({ photoId: p.id, memory: result })
         })
         .catch((e) => {
           if (this.ready) fail("" + e)
@@ -215,7 +207,7 @@ export class MemoryCourier extends BaseScriptComponent {
     const from = h.pos.add(h.fwd.uniformScale(350)).add(vec3.up().uniformScale(120)).add(h.right.uniformScale(80))
     this.birds.addBird(p.id, p.photo, from)
     this.sfx("flock_return", from)
-    CaptureBus.onCourierReturned.invoke({ photoId: p.id, birdCount: this.birds.count() })
+    GameBus.onCourierReturned.invoke({ photoId: p.id, birdCount: this.birds.count() })
     this.hint(this.memoryOf(p) ? "A bird brought a memory back!\nPoke it" : "A bird brought your photo back\nPoke it", 4)
   }
 
@@ -229,7 +221,7 @@ export class MemoryCourier extends BaseScriptComponent {
     p.stage = "palette"
     this.sfx("card_drop", at)
     this.sfx("card_catch", at)
-    CaptureBus.onPhotoCaught.invoke({ photoId: id, handPosition: at })
+    GameBus.onPhotoCaught.invoke({ photoId: id, handPosition: at })
     this.hint(
       this.memoryOf(p)
         ? "It's in your left hand.\nOpen your palm, pinch the photo,\npull the memory out"
@@ -321,7 +313,7 @@ export class MemoryCourier extends BaseScriptComponent {
     this.palette.setHidden(id, false) // the photo returns to the palette
     const h = this.headFrame()
     const drop = at ? at : h.pos.add(h.fwd.uniformScale(50))
-    const floorY = h.pos.y - Math.max(20, this.floorBelowHead)
+    const floorY = Floor.y()
     const mode = this.landing === "hand" ? "hand" : "floor"
     this.particles.release(mode, drop, floorY, (spot: vec3) => this.onLanded(id, spot, mode))
   }
@@ -348,7 +340,7 @@ export class MemoryCourier extends BaseScriptComponent {
       if (this.particles) this.particles.fadeOut(0.4, 1.4)
     }
     print("[MemoryCourier] memory " + id + " landed (" + mode + ") at " + spot.x.toFixed(0) + " " + spot.y.toFixed(0) + " " + spot.z.toFixed(0))
-    CaptureBus.onMemoryOpened.invoke({ photoId: id, worldPosition: spot, worldRotation: t.getWorldRotation(), anchor, landing: mode })
+    GameBus.onMemoryOpened.invoke({ photoId: id, worldPosition: spot, worldRotation: t.getWorldRotation(), anchor, landing: mode })
   }
 
   // ---------------------------------------------------------------- per frame

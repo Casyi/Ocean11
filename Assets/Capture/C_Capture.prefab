@@ -322,7 +322,6 @@
     stealFrom: true
     testMemory: true
     landing: true
-    floorBelowHead: true
     revealScale: true
     returnDelay: true
     returnMode: true
@@ -362,7 +361,6 @@
       splatDrop: !<MappingBased.AssignableType_6> f172e9f4-71ed-4706-9f29-5fdd7ca232e1
       testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
-      floorBelowHead: !<float> 150.000000
       revealScale: 2.600000
       returnDelay: !<float> 6.000000
       returnMode: delay
@@ -592,7 +590,6 @@
     maxMemoryWait: true
     testMemory: true
     landing: true
-    floorBelowHead: true
     circleDistance: true
   ScriptTypesDefault:
     {}
@@ -607,7 +604,6 @@
       maxMemoryWait: !<float> 120.000000
       testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
-      floorBelowHead: !<float> 150.000000
       circleDistance: !<float> 70.000000
   ScriptTypes:
     "":

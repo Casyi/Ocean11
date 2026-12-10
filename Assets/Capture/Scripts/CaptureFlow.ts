@@ -4,12 +4,12 @@
 //   dove flies off forward with a light trail -> wait -> a bird returns carrying the shining card ->
 //   user pokes / pinches the bird -> card drops to the catch point -> caught.
 // @inputs: camera, card, card photo face, dove, return bird, capture button, trail, demo photo, tuning.
-// Talks to other areas only through CaptureBus (Docs/CONTRACT_C.md).
+// Talks to other areas only through GameBus (Docs/CONTRACT_C.md).
 // Must NOT: find other areas' objects by name.
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { IK } from "InteractionKit.lspkg/IK"
-import { CaptureBus } from "./CaptureBus"
+import { GameBus } from "../../Core/Scripts/GameBus"
 import { CourierTrail } from "./CourierTrail"
 import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
 import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
@@ -19,6 +19,8 @@ import { Viewfinder } from "./Viewfinder"
 import { MemorySplatDrop } from "./MemorySplatDrop"
 import { MemoryCourier } from "./MemoryCourier"
 import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
+import { Head } from "../../Core/Scripts/Head"
+import { Floor } from "../../Core/Scripts/Floor"
 
 enum Phase {
   Idle,
@@ -154,10 +156,6 @@ export class CaptureFlow extends BaseScriptComponent {
   @hint("Magic particles: where the memory lands when you let go")
   @widget(new ComboBoxWidget([new ComboBoxItem("Floor where you drop", "floor"), new ComboBoxItem("In your hand", "hand")]))
   landing: string = "floor"
-
-  @input
-  @hint("Magic particles: floor height below the eyes (cm), used when no floor is known")
-  floorBelowHead: number = 150
 
   @input
   @hint("Size of the opened photo, times the card size")
@@ -298,10 +296,10 @@ export class CaptureFlow extends BaseScriptComponent {
   }
 
   private cleanup(): void {
-    // CaptureBus is shared: drop our listeners so a re-spawned copy starts clean.
+    // GameBus is shared: drop our listeners so a re-spawned copy starts clean.
     // If we die while the photo is away, tell D and E the loop ended.
     if (this.phase >= Phase.FlyOff && this.phase <= Phase.Drop && this.photoId !== "") {
-      CaptureBus.onCourierCancelled.invoke({ photoId: this.photoId })
+      GameBus.onCourierCancelled.invoke({ photoId: this.photoId })
     }
     this.ready = false
     const n = this.busUnsubs.length
@@ -321,19 +319,10 @@ export class CaptureFlow extends BaseScriptComponent {
     this.busUnsubs.push(() => ev.remove(fn))
   }
 
-  private resolveCamera(): SceneObject | null {
-    if (this.cameraObject && !isNull(this.cameraObject)) return this.cameraObject
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const obj = global.scene.getRootObject(i)
-      if (obj.getComponent("Component.Camera")) return obj
-    }
-    return null
-  }
-
   // ---------- setup ----------
 
   private onStart(): void {
-    const cam = this.resolveCamera()
+    const cam = Head.object()
     if (cam) this.cameraObject = cam
     if (!this.cameraObject || !this.card || !this.dove || !this.returnBird || !this.captureButton) {
       print("[CaptureFlow] ERROR: missing scene inputs")
@@ -368,7 +357,7 @@ export class CaptureFlow extends BaseScriptComponent {
     const cardInter = this.makeInteractable(this.card, 9, () => this.onCardTouched())
     cardInter.onTriggerEnd.add(() => this.onCardReleased())
     cardInter.onTriggerCanceled.add(() => this.onCardReleased())
-    this.listen<{ photoId: string; memory?: any }>(CaptureBus.memoryReady, (a) => {
+    this.listen<{ photoId: string; memory?: any }>(GameBus.memoryReady, (a) => {
       if (a && a.photoId === this.photoId && this.memoryState !== "ready") {
         this.memoryState = "ready"
         if (a.memory && a.memory.asset) this.memoryAsset = a.memory.asset as GaussianSplattingAsset
@@ -376,12 +365,12 @@ export class CaptureFlow extends BaseScriptComponent {
         if (this.particlesLanded && this.particles) this.particles.fadeOut(1.5, 2.5)
       }
     })
-    this.listen<{ photoId: string; reason: string }>(CaptureBus.memoryFailed, (a) => {
+    this.listen<{ photoId: string; reason: string }>(GameBus.memoryFailed, (a) => {
       if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "failed"
     })
     this.prepareDoveTint()
-    if (CaptureBus.currentDoveTint) this.applyDoveTint(CaptureBus.currentDoveTint)
-    this.listen<vec4>(CaptureBus.doveTint, (c) => this.applyDoveTint(c))
+    if (GameBus.currentDoveTint) this.applyDoveTint(GameBus.currentDoveTint)
+    this.listen<vec4>(GameBus.doveTint, (c) => this.applyDoveTint(c))
     if (this.flock) {
       const fl = this.flock
       const onTouch = (i: number) => this.onBirdTouched(i)
@@ -392,14 +381,14 @@ export class CaptureFlow extends BaseScriptComponent {
       })
     }
 
-    this.listen<void>(CaptureBus.requestCapture, () => this.requestShot(null))
-    this.listen<void>(CaptureBus.forceReturn, () => {
+    this.listen<void>(GameBus.requestCapture, () => this.requestShot(null))
+    this.listen<void>(GameBus.forceReturn, () => {
       // In Waiting: return now. Earlier: takes effect as soon as the courier is out of sight.
       if (this.phase === Phase.Waiting) this.waitLeft = 0
       this.returnNow = true
       if (this.paletteFlow()) this.courier.returnAllNow()
     })
-    this.listen<void>(CaptureBus.demoStart, () => {
+    this.listen<void>(GameBus.demoStart, () => {
       this.demoMode = true
       if (this.photoCapture) this.photoCapture.demoMode = true
       this.startCapture(null)
@@ -548,7 +537,7 @@ export class CaptureFlow extends BaseScriptComponent {
     this.card.enabled = false
     this.phase = Phase.Idle
     if (choice === "cancel") {
-      CaptureBus.onCourierCancelled.invoke({ photoId: this.photoId })
+      GameBus.onCourierCancelled.invoke({ photoId: this.photoId })
       this.photoId = ""
       this.placeButton()
       this.setHint(this.idleHint(false))
@@ -682,7 +671,7 @@ export class CaptureFlow extends BaseScriptComponent {
   }
 
   private sfx(name: string, at: SceneObject): void {
-    CaptureBus.onSfx.invoke({ name, position: at.getTransform().getWorldPosition() })
+    GameBus.onSfx.invoke({ name, position: at.getTransform().getWorldPosition() })
   }
 
   // ---------- the loop ----------
@@ -724,13 +713,13 @@ export class CaptureFlow extends BaseScriptComponent {
         this.photoFov = r.fovDeg
         print("[CaptureFlow] photo from " + r.source + " " + r.width + "x" + r.height)
         if (r.texture) {
-          CaptureBus.onPhotoTaken.invoke({ photoId: id, texture: r.texture, width: r.width, height: r.height })
+          GameBus.onPhotoTaken.invoke({ photoId: id, texture: r.texture, width: r.width, height: r.height })
         }
       })
     } else {
       this.setCardPhoto(this.demoPhoto)
       if (this.demoPhoto) {
-        CaptureBus.onPhotoTaken.invoke({
+        GameBus.onPhotoTaken.invoke({
           photoId: id,
           texture: this.demoPhoto,
           width: this.demoPhoto.getWidth(),
@@ -842,7 +831,7 @@ export class CaptureFlow extends BaseScriptComponent {
     const speed = Math.max(5, this.flyOffSpeed) * (this.demoMode ? 2 : 1)
     const dur = Math.max(3, from.distance(to) / speed)
     this.sfx("dove_depart", this.dove)
-    CaptureBus.onCourierDeparted.invoke({ photoId: this.photoId })
+    GameBus.onCourierDeparted.invoke({ photoId: this.photoId })
     const palette = this.paletteFlow()
     if (this.returnMode === "memory" && !palette) this.startMemory()
     this.addMove(this.dove, from, ctrl, to, dur, 1, 0.15, true, () => {
@@ -873,10 +862,10 @@ export class CaptureFlow extends BaseScriptComponent {
     const id = this.photoId
     const tex = this.photoTex ? this.photoTex : this.demoPhoto
     this.memoryState = "working"
-    CaptureBus.memoryStarted.invoke({ photoId: id })
+    GameBus.memoryStarted.invoke({ photoId: id })
     const fail = (reason: string) => {
       print("[CaptureFlow] memory failed: " + reason)
-      if (this.photoId === id) CaptureBus.memoryFailed.invoke({ photoId: id, reason })
+      if (this.photoId === id) GameBus.memoryFailed.invoke({ photoId: id, reason })
     }
     try {
       if (!this.memoryClient) this.memoryClient = new MemoryClient(this)
@@ -897,7 +886,7 @@ export class CaptureFlow extends BaseScriptComponent {
         .then((result) => {
           if (!this.ready || this.photoId !== id) return
           print("[CaptureFlow] memory ready: " + result.splats + " splats in " + result.seconds.toFixed(1) + " s")
-          CaptureBus.memoryReady.invoke({ photoId: id, memory: result })
+          GameBus.memoryReady.invoke({ photoId: id, memory: result })
         })
         .catch((e) => {
           if (!this.ready || this.photoId !== id) return
@@ -926,14 +915,14 @@ export class CaptureFlow extends BaseScriptComponent {
       this.carrier = hideCard ? null : this.flock.carrierObject()
       this.returnTimer = 3
       this.sfx("flock_return", this.card)
-      CaptureBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: this.flock.activeCount() })
+      GameBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: this.flock.activeCount() })
       return
     }
     this.returnBird.enabled = true
     this.returnBird.getTransform().setWorldPosition(start)
     this.carrier = this.returnBird
     this.sfx("flock_return", this.returnBird)
-    CaptureBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: 1 })
+    GameBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: 1 })
     const ctrl = this.inFront(200, 60, -60)
     this.addMove(this.returnBird, start, ctrl, circleStart, 3.5, 0.3, 1, true, () => {
       this.phase = Phase.Circling
@@ -984,7 +973,7 @@ export class CaptureFlow extends BaseScriptComponent {
       this.hintTimer = 4
       this.faceCamera(this.card)
       this.sfx("card_catch", this.card)
-      CaptureBus.onPhotoCaught.invoke({ photoId: this.photoId, handPosition: to })
+      GameBus.onPhotoCaught.invoke({ photoId: this.photoId, handPosition: to })
       this.placeButton()
     })
     // The birds leave.
@@ -1058,7 +1047,7 @@ export class CaptureFlow extends BaseScriptComponent {
         this.faceCamera(this.card)
         this.setHint("Your memory\nPinch it again to put it back")
         this.hintTimer = 3
-        CaptureBus.onMemoryOpened.invoke({
+        GameBus.onMemoryOpened.invoke({
           photoId: this.photoId,
           worldPosition: to,
           worldRotation: this.card.getTransform().getWorldRotation()
@@ -1182,7 +1171,7 @@ export class CaptureFlow extends BaseScriptComponent {
     this.card.enabled = false
     this.setCardVisible(true)
     const at = p ? p : this.card.getTransform().getWorldPosition()
-    const floorY = this.headPos.y - Math.max(20, this.floorBelowHead)
+    const floorY = Floor.y()
     const mode = this.landing === "hand" ? "hand" : "floor"
     this.setHint(mode === "hand" ? "Your memory is in your hand" : "Your memory lands here")
     this.hintTimer = 3
@@ -1213,7 +1202,7 @@ export class CaptureFlow extends BaseScriptComponent {
       this.particles.fadeOut(1.5, 2.5)
     }
     print("[CaptureFlow] memory landed (" + mode + ") at " + spot.x.toFixed(0) + " " + spot.y.toFixed(0) + " " + spot.z.toFixed(0))
-    CaptureBus.onMemoryOpened.invoke({
+    GameBus.onMemoryOpened.invoke({
       photoId: this.photoId,
       worldPosition: spot,
       worldRotation: t.getWorldRotation(),

@@ -12,6 +12,7 @@
 // carrierObject(), activeCount(), addTouchListener(fn), removeTouchListener(fn).
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { Head } from "../../Core/Scripts/Head"
 
 const MAX_BIRDS = 7
 const VERTS_PER_BIRD = 8 // two wings x four corners
@@ -170,13 +171,7 @@ export class MagritteFlock extends BaseScriptComponent {
   // ---------------------------------------------------------------- setup
 
   private onStart(): void {
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const obj = global.scene.getRootObject(i)
-      if (obj.getComponent("Component.Camera")) {
-        this.cameraObject = obj
-        break
-      }
-    }
+    this.cameraObject = Head.object()
     if (this.birdMaterial) this.material = this.birdMaterial.clone()
     else print("[MagritteFlock] WARNING: no bird material set")
 

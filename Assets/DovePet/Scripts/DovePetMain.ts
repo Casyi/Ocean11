@@ -21,6 +21,7 @@ import { DovePetTreatTrail, TreatProgress } from "./DovePetTreatTrail"
 import { DovePetHandSeeds } from "./DovePetHandSeeds"
 import { DovePetPhase, DovePetState } from "./DovePetState"
 import { EggElement, EGG_ELEMENTS, ELEMENT_DISPLAY_NAMES, PlacementResult } from "./DovePetSceneContracts"
+import { Head } from "../../Core/Scripts/Head"
 
 @component
 export class DovePetMain extends BaseScriptComponent {
@@ -152,7 +153,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.state.onPhaseChanged = (phase) => this.applyPhase(phase)
     // Aim with the user's gaze; the dove keeps turning toward the same camera.
     if (isNull(this.cameraObject)) {
-      this.cameraObject = findCameraObject()
+      this.cameraObject = Head.object()
     }
     const cameraTransform = isNull(this.cameraObject) ? null : this.cameraObject.getTransform()
     if (cameraTransform === null) {
@@ -559,31 +560,3 @@ export class DovePetMain extends BaseScriptComponent {
   }
 }
 
-/**
- * The scene's main camera, found at runtime so the area needs no input pointing outside itself
- * (it can live in a prefab). Prefers a perspective camera that is device-tracked.
- */
-function findCameraObject(): SceneObject | null {
-  let fallback: SceneObject | null = null
-  const visit = (obj: SceneObject): SceneObject | null => {
-    const cam = obj.getComponent("Component.Camera") as Camera
-    if (cam && cam.type === Camera.Type.Perspective) {
-      if (obj.getComponent("Component.DeviceTracking")) {
-        return obj
-      }
-      if (fallback === null) {
-        fallback = obj
-      }
-    }
-    for (let i = 0; i < obj.getChildrenCount(); i++) {
-      const found = visit(obj.getChild(i))
-      if (found) return found
-    }
-    return null
-  }
-  for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-    const found = visit(global.scene.getRootObject(i))
-    if (found) return found
-  }
-  return fallback
-}

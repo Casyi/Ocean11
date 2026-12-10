@@ -45,7 +45,6 @@
     demoPhoto: false
     dove: false
     flock: false
-    floorBelowHead: false
     flowMode: false
     flyOffDistance: false
     flyOffSpeed: false
@@ -100,7 +99,6 @@
       splatDrop: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
-      floorBelowHead: !<float> 150.000000
       revealScale: 2.600000
       returnDelay: !<float> 6.000000
       returnMode: delay
@@ -150,7 +148,6 @@
     - '// @input AssignableType_6 splatDrop {"hint":"Magic particles: grows the splat memory where the particles land"}'
     - '// @input Asset.GaussianSplattingAsset testMemory {"hint":"TEST ONLY: a stand-in memory used when there is no real one (Preview without the server). Leave empty for the real flow."}'
     - '// @input string landing = "floor" {"hint":"Magic particles: where the memory lands when you let go", "widget":"combobox", "values":[{"label":"Floor where you drop", "value":"floor"}, {"label":"In your hand", "value":"hand"}]}'
-    - '// @input float floorBelowHead = 150 {"hint":"Magic particles: floor height below the eyes (cm), used when no floor is known"}'
     - '// @input float revealScale = 2.6 {"hint":"Size of the opened photo, times the card size"}'
     - '// @input float returnDelay = 6 {"hint":"Seconds the courier is away before birds return (fixed-delay mode)"}'
     - "// @input string returnMode = \"delay\" {\"hint\":\"When the birds return: after the fixed delay, or when the 3D memory is made (Justin's memory server)\", \"widget\":\"combobox\", \"values\":[{\"label\":\"Fixed delay\", \"value\":\"delay\"}, {\"label\":\"When memory is ready\", \"value\":\"memory\"}]}"
