@@ -485,6 +485,19 @@ export class PhotoCapture extends BaseScriptComponent {
 
   // ---------------------------------------------------------------- helpers
 
+  /** Field of view of a full square crop (the camera's narrower side), degrees, or null. */
+  squareFovDeg(): number | null {
+    try {
+      const cam = this.getDeviceCamera()
+      if (!cam || cam.focalLength.x <= 0 || cam.focalLength.y <= 0) return null
+      const h = 2 * Math.atan(cam.resolution.x / (2 * cam.focalLength.x))
+      const v = 2 * Math.atan(cam.resolution.y / (2 * cam.focalLength.y))
+      return (Math.min(h, v) * 180) / Math.PI
+    } catch (e) {
+      return null
+    }
+  }
+
   /** Field of view of the last crop: the camera's horizontal FOV narrowed to the cropped width. */
   private croppedFov(): number | null {
     try {

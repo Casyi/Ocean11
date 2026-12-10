@@ -15,6 +15,7 @@ import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
 import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
 import { MagritteFlock } from "./MagritteFlock"
 import { MemoryParticles } from "./MemoryParticles"
+import { Viewfinder } from "./Viewfinder"
 import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
 
 enum Phase {
@@ -183,6 +184,11 @@ export class CaptureFlow extends BaseScriptComponent {
   @hint("After the shot: ask Keep / Retake before the dove takes the photo, or go straight on")
   @widget(new ComboBoxWidget([new ComboBoxItem("Keep / Retake", "ask"), new ComboBoxItem("No check", "none")]))
   photoCheck: string = "ask"
+
+  @input
+  @allowUndefined
+  @hint("Corner brackets that show what the photo will contain during the countdown")
+  viewfinder: Viewfinder
 
   @input
   @hint("Countdown before the photo (s), so the hands are out of the picture. 0 = no countdown.")
@@ -527,7 +533,44 @@ export class CaptureFlow extends BaseScriptComponent {
     this.hintTimer = 0
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
     this.captureButton.enabled = false
+    this.showViewfinder(shot)
     print("[CaptureFlow] countdown " + n + " s (" + (shot ? shot.gesture : "button") + ")")
+  }
+
+  /** Brackets around the square the photo will contain: the two-hand frame, or the camera's centre. */
+  private showViewfinder(shot: GestureShot | null): void {
+    if (!this.viewfinder) return
+    const camT = this.cameraObject.getTransform()
+    const camPos = camT.getWorldPosition()
+    const rot = camT.getWorldRotation()
+    const right = rot.multiplyVec3(vec3.right())
+    const up = rot.multiplyVec3(vec3.up())
+    const fwd = rot.multiplyVec3(new vec3(0, 0, -1))
+    let center: vec3
+    let side: number
+    if (shot && shot.frameCorners && shot.frameCorners.length >= 2) {
+      // The crop is a square around the framed area (see PhotoCapture.cropAndScale).
+      let c = vec3.zero()
+      for (const p of shot.frameCorners) c = c.add(p)
+      center = c.uniformScale(1 / shot.frameCorners.length)
+      let w = 0
+      let h = 0
+      for (const p of shot.frameCorners) {
+        const d = p.sub(center)
+        w = Math.max(w, Math.abs(d.dot(right)) * 2)
+        h = Math.max(h, Math.abs(d.dot(up)) * 2)
+      }
+      side = Math.max(w, h)
+    } else {
+      const dist = 70
+      const fov = this.photoCapture ? this.photoCapture.squareFovDeg() : null
+      const deg = fov && fov > 5 ? fov : 45
+      center = camPos.add(fwd.uniformScale(dist))
+      side = 2 * dist * Math.tan(((deg / 2) * Math.PI) / 180)
+    }
+    const toCam = camPos.sub(center)
+    const look = toCam.length > 0.01 ? toCam.normalize() : fwd.uniformScale(-1)
+    this.viewfinder.show(center, quat.lookAt(look, up), side)
   }
 
   private updateCountdown(dt: number): void {
@@ -541,6 +584,7 @@ export class CaptureFlow extends BaseScriptComponent {
     if (this.countLeft <= 0) {
       const shot = this.pendingShot
       this.pendingShot = null
+      if (this.viewfinder) this.viewfinder.flash()
       this.startCapture(shot)
     }
   }

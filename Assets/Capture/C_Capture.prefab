@@ -252,6 +252,7 @@
     - !<own> 15bb4144-0990-48ba-a754-364b862ca23a
     - !<own> 9c108247-1141-4443-94ea-46a4b0ba7e42
     - !<own> b646c105-9b71-4642-9652-38b44067425a
+    - !<own> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
 - !<SceneObject/4ade5a21-8ddf-4e33-aba9-b31dd889ac10>
   PrefabRemaps:
     []
@@ -362,6 +363,7 @@
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
       photoCheck: ask
+      viewfinder: !<MappingBased.AssignableType_6> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
       countdownSeconds: !<float> 3.000000
       catchAt: front
       cardOnBirds: carry
@@ -422,6 +424,26 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/9770ab37-c118-49c7-84e6-5fcc6a6dc3b7>
+  PrefabRemaps:
+    []
+  Name: Viewfinder
+  Enabled: true
+  ScriptAsset: !<reference> 8e5e1a59-1e62-49d7-bdfc-577177ba638c
+  ScriptInputsDefault:
+    color: true
+    thickness: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 518389c9-1ccc-4cd8-a9b4-7119e9d457aa
+      maskTexture: !<reference.Texture> b3b584ca-81e7-4ff5-b966-cbb5decbd379
+      color: !<Vec4> {x: 1.000000, y: 0.900000, z: 0.550000, w: 1.000000}
+      thickness: 0.500000
+  ScriptTypes:
+    "":
+      {}
 - !<RenderMeshVisual/9bfdbe88-44eb-4975-a2cd-8d00f2b3e151>
   PrefabRemaps:
     []
