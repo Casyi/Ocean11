@@ -599,6 +599,8 @@
   ScriptAsset: !<reference> c4f62a3b-35ee-4384-8937-a66b8432ca8b
   ScriptInputsDefault:
     pigeonYawDeg: true
+    pigeonMaterial: true
+    pigeonTexture: true
     chickTint: true
     doveMaterial: true
     wobbleCount: true
@@ -622,11 +624,11 @@
   ScriptInputs:
     "":
       babyDove: !<reference.SceneObject> 27ff17de-6ac1-468f-af60-d9a066eb2c01
-      pigeonPrefab: !<reference.ObjectPrefab> 147743f1-2b42-4d2c-943f-c6113f1cd232
+      pigeonPrefab: !<reference.ObjectPrefab> 71aff2eb-f450-48be-82af-12ecf283ba68
       pigeonScale: 0.150000
       pigeonYawDeg: !<float> 0.000000
-      pigeonMaterial: !<reference.Material> d90c825d-4652-4e04-b3d8-26995a19b5c8
-      pigeonTexture: !<reference.Texture> 94795ce0-f4d7-4f11-92ed-cf57a502b303
+      pigeonMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      pigeonTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       chickTint: !<Vec4> {x: 1.000000, y: 0.920000, z: 0.620000, w: 1.000000}
       doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       effectMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
