@@ -2645,10 +2645,12 @@
   ScriptInputsDefault:
     debugColliders: true
     repositionEggsOnRestart: true
+    eggRowBehindSpotCm: true
+    eggLabelHeightCm: true
     pickTitle: true
     pickHint: true
-    aimTitle: true
-    aimHint: true
+    surfaceTitle: true
+    surfaceHint: true
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
@@ -2665,10 +2667,12 @@
       ui: !<MappingBased.AssignableType_5> aa5503a8-38ba-42f3-afb4-e4da73d6b8be
       cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
       repositionEggsOnRestart: true
+      eggRowBehindSpotCm: !<float> 14.000000
+      eggLabelHeightCm: !<float> 11.000000
       pickTitle: Pick an egg
       pickHint: "Choose grass, fire or water"
-      aimTitle: Aim at a table
-      aimHint: Aim at a table and pinch to place
+      surfaceTitle: Find a table
+      surfaceHint: Look at a table, then pinch or keep looking to choose the spot
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
@@ -3010,6 +3014,10 @@
     horizontalDotThreshold: true
     cursorSmoothing: true
     maxRayDistanceCm: true
+    requireTable: true
+    acceptUnclassified: true
+    dwellSeconds: true
+    dwellRadiusCm: true
     useEditorFallbackSurface: true
     fallbackSurfaceY: true
     armDelaySec: true
@@ -3021,6 +3029,10 @@
       horizontalDotThreshold: 0.900000
       cursorSmoothing: 0.300000
       maxRayDistanceCm: !<float> 300.000000
+      requireTable: true
+      acceptUnclassified: true
+      dwellSeconds: 1.500000
+      dwellRadiusCm: !<float> 4.000000
       useEditorFallbackSurface: true
       fallbackSurfaceY: !<float> -75.000000
       armDelaySec: 0.350000

@@ -29,11 +29,15 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    acceptUnclassified: false
     armDelaySec: false
     cursorSmoothing: false
+    dwellRadiusCm: false
+    dwellSeconds: false
     fallbackSurfaceY: false
     horizontalDotThreshold: false
     maxRayDistanceCm: false
+    requireTable: false
     reticle: false
     useEditorFallbackSurface: false
   ScriptTypesHidden:
@@ -49,6 +53,10 @@
       horizontalDotThreshold: 0.900000
       cursorSmoothing: 0.300000
       maxRayDistanceCm: !<float> 300.000000
+      requireTable: true
+      acceptUnclassified: true
+      dwellSeconds: 1.500000
+      dwellRadiusCm: !<float> 4.000000
       useEditorFallbackSurface: true
       fallbackSurfaceY: !<float> -75.000000
       armDelaySec: 0.350000
@@ -60,6 +68,10 @@
     - '// @input float horizontalDotThreshold = 0.9 {"hint":"dot(surfaceNormal, up) must be >= this for a surface to count as horizontal"}'
     - '// @input float cursorSmoothing = 0.3 {"hint":"0 = snap, higher = smoother reticle follow"}'
     - '// @input float maxRayDistanceCm = 300 {"hint":"Maximum hand-ray length in cm"}'
+    - '// @input bool requireTable = true {"hint":"Only accept surfaces SPECS classifies as a table (floors are always rejected)"}'
+    - '// @input bool acceptUnclassified = true {"hint":"Also accept flat surfaces SPECS could not classify (classification can be uncertain)"}'
+    - '// @input float dwellSeconds = 1.5 {"hint":"Seconds of looking at one spot that also confirm it (0 = pinch only)"}'
+    - '// @input float dwellRadiusCm = 4 {"hint":"How far (cm) the spot may drift and still count as looking at one spot"}'
     - '// @input bool useEditorFallbackSurface = true {"hint":"Editor Preview only: virtual horizontal plane when World Query has no hits"}'
     - '// @input float fallbackSurfaceY = -75 {"hint":"World Y (cm) of the Editor Preview virtual plane"}'
     - '// @input float armDelaySec = 0.35 {"hint":"Ignore pinches for this long (s) after startPlacement"}'

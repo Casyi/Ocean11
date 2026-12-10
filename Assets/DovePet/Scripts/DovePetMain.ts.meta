@@ -32,6 +32,8 @@
     audio: false
     cameraObject: false
     debugColliders: false
+    eggLabelHeightCm: false
+    eggRowBehindSpotCm: false
     hatch: false
     hatchedHint: false
     hatchedTextTemplate: false
@@ -62,6 +64,8 @@
       ui: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
+      eggRowBehindSpotCm: !<float> 14.000000
+      eggLabelHeightCm: !<float> 11.000000
       pickTitle: Pick an egg
       pickHint: "Choose grass, fire or water"
       surfaceTitle: Find a table
@@ -81,11 +85,13 @@
     - // @input AssignableType_4 audio
     - // @input AssignableType_5 ui
     - '// @input SceneObject cameraObject {"hint":"Main camera; used to face the dove toward the user and re-pose the eggs on Start Over"}'
-    - "// @input bool repositionEggsOnRestart = true {\"hint\":\"On Start Over, move the egg row back in front of the user's current head pose\"}"
+    - '// @input bool repositionEggsOnRestart = true {"hint":"Unused: the egg row now always stands on the chosen table"}'
+    - '// @input float eggRowBehindSpotCm = 14 {"hint":"How far (cm) behind the chosen spot the egg row stands, as seen from the user"}'
+    - '// @input float eggLabelHeightCm = 11 {"hint":"Height (cm) of the egg labels above the table"}'
     - '// @input string pickTitle = "Pick an egg"'
     - '// @input string pickHint = "Choose grass, fire or water"'
     - '// @input string surfaceTitle = "Find a table"'
-    - '// @input string surfaceHint = "Aim at a table and pinch where your egg should hatch"'
+    - '// @input string surfaceHint = "Look at a table, then pinch or keep looking to choose the spot"'
     - '// @input string hatchingTitle = "Hatching..."'
     - '// @input string hatchingHint = "Watch closely!"'
     - '// @input string hatchedTextTemplate = "Your {element} dove has hatched!" {"hint":"{element} is replaced with grass / fire / water"}'
