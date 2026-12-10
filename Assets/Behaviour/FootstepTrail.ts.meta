@@ -29,17 +29,25 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    bodyOffset: false
+    crackColor: false
+    crackLight: false
+    crackReach: false
     debug: false
+    distanceOnly: false
     eyeHeight: false
     fadeEnd: false
     fadeSeconds: false
     fadeStart: false
+    footLead: false
     footSpacing: false
     holdSeconds: false
     maxPrints: false
     printColor: false
     printMaterial: false
+    stepCracks: false
     strideLength: false
+    toeOut: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -59,13 +67,21 @@
       holdSeconds: !<float> 30.000000
       fadeSeconds: !<float> 20.000000
       printColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+      distanceOnly: false
+      bodyOffset: !<float> 10.000000
+      footLead: !<float> 18.000000
+      toeOut: !<float> 6.000000
+      stepCracks: true
+      crackColor: !<Vec4> {x: 0.600000, y: 0.880000, z: 1.000000, w: 1.000000}
+      crackReach: !<float> 30.000000
+      crackLight: !<float> 9.000000
       debug: true
   ScriptTypes:
     -
       {}
   InputLines:
-    - "// @input Asset.Material printMaterial {\"hint\":\"Material for the prints. It is cloned, and the clone's baseColor is set to printColor.\"}"
-    - '// @input float strideLength = 65 {"hint":"Distance in cm the head must travel before the next print is dropped"}'
+    - '// @input Asset.Material printMaterial {"hint":"Additive unlit material with a base texture slot (Behaviour/Materials/FootprintGlow). It is cloned; the footprint texture and printColor are set on the clones."}'
+    - '// @input float strideLength = 65 {"hint":"Distance in cm between prints when no real step is detected. Real steps may be shorter or a little longer."}'
     - '// @input float footSpacing = 9 {"hint":"Sideways distance in cm from the walking line to each foot"}'
     - '// @input float maxPrints = 80 {"hint":"Oldest prints are reused once this many exist"}'
     - '// @input float eyeHeight = 160 {"hint":"Assumed head height in cm above the floor, used until the floor is detected"}'
@@ -74,4 +90,12 @@
     - '// @input float holdSeconds = 30 {"hint":"Seconds a print stays at full brightness"}'
     - '// @input float fadeSeconds = 20 {"hint":"Seconds a print then takes to fade to nothing"}'
     - '// @input vec4 printColor = {1,0.72,0.1,1} {"widget":"color"}'
+    - "// @input bool distanceOnly {\"hint\":\"On: ignore the head's rise and fall and drop a print every strideLength, as the first version did\"}"
+    - '// @input float bodyOffset = 10 {"hint":"How far in cm the glasses sit in front of the middle of the body"}'
+    - '// @input float footLead = 18 {"hint":"How far in cm ahead of the body the landing foot is when its print appears"}'
+    - '// @input float toeOut = 6 {"hint":"Degrees each foot turns outward"}'
+    - '// @input bool stepCracks = true {"hint":"On: the floor cracks under each step, with light in the cracks"}'
+    - '// @input vec4 crackColor = {0.6,0.88,1,1} {"hint":"Colour of the light in the cracks", "widget":"color"}'
+    - '// @input float crackReach = 30 {"hint":"How far in cm the cracks run out from each step"}'
+    - '// @input float crackLight = 9 {"hint":"How high in cm the light stands up out of the cracks. 0 for flat cracks only."}'
     - // @input bool debug = true

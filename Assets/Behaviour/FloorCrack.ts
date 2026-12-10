@@ -974,7 +974,7 @@ export class FloorCrack extends BaseScriptComponent {
   // nothing.
   private buildSkyTexture(): Texture | null {
     try {
-      const size = 96
+      const size = 128
       const random = seededRandom(Math.round(this.seed) + 101)
       const grid = 16
       const lattice: number[] = []
@@ -1000,8 +1000,9 @@ export class FloorCrack extends BaseScriptComponent {
           let r = 0.3 + (0.84 - 0.3) * pale
           let g = 0.6 + (0.94 - 0.6) * pale
           let b = 1.0
-          const billow = 0.55 * noise(u * 4, v * 4) + 0.3 * noise(u * 8 + 3, v * 8 + 7) + 0.15 * noise(u * 16 + 5, v * 16 + 1)
-          const cloud = 0.92 * smooth((billow - 0.5) / 0.2)
+          // Small enough that several clouds show through the hole at once.
+          const billow = 0.55 * noise(u * 11, v * 11) + 0.3 * noise(u * 23 + 3, v * 23 + 7) + 0.15 * noise(u * 47 + 5, v * 47 + 1)
+          const cloud = 0.92 * smooth((billow - 0.52) / 0.16)
           r += (1 - r) * cloud
           g += (1 - g) * cloud
           b += (1 - b) * cloud
