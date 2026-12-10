@@ -99,6 +99,9 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
   private dwellAnchor: vec3 | null = null
   private dwellStart: number = 0
   private lastClassification: number | null = null
+  // Show the ring on surfaces but never choose a spot (another area chooses it).
+  private previewOnly: boolean = false
+  private snapSession: HitTestSession | null = null
 
   private readonly onHitBound = (hit?: WorldQueryHitTestResult | null): void => {
     this.handleHit(hit ? hit : null)
@@ -146,7 +149,12 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     this.cameraTransform = camera
   }
 
-  startPlacement(): void {
+  /**
+   * Starts aiming. With previewOnly the ring still follows the gaze over every surface found,
+   * but pinching or dwelling never chooses a spot.
+   */
+  startPlacement(previewOnly: boolean = false): void {
+    this.previewOnly = previewOnly
     this.dwellAnchor = null
     this.active = true
     this.startTime = getTime()
@@ -178,6 +186,41 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     }
     if (!keepMarker) {
       this.hideReticle()
+    }
+  }
+
+  /**
+   * Finds the real surface under (or just above) a spot another area chose, by hit-testing
+   * the world mesh straight down through it, within `rangeCm` either way. Calls back with the
+   * surface height, or null if nothing was found (then keep the spot as it was).
+   */
+  snapToSurface(position: vec3, done: (surfaceY: number | null) => void, rangeCm: number = 50): void {
+    if (this.snapSession === null) {
+      this.snapSession = this.createSession(false)
+      if (this.snapSession !== null) {
+        try {
+          this.snapSession.start()
+        } catch (e) {
+          this.snapSession = null
+        }
+      }
+    }
+    if (this.snapSession === null) {
+      done(null)
+      return
+    }
+    const from = new vec3(position.x, position.y + rangeCm, position.z)
+    const to = new vec3(position.x, position.y - rangeCm, position.z)
+    try {
+      this.snapSession.hitTest(from, to, (hit?: WorldQueryHitTestResult | null) => {
+        if (hit && hit.normal.dot(vec3.up()) >= this.horizontalDotThreshold) {
+          done(hit.position.y)
+        } else {
+          done(null)
+        }
+      })
+    } catch (e) {
+      done(null)
     }
   }
 
@@ -337,7 +380,7 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
 
   /** Confirms the spot after dwellSeconds of steady looking; the ring grows as it fills. */
   private updateDwell(): void {
-    if (this.dwellSeconds <= 0 || getTime() - this.startTime < this.armDelaySec) {
+    if (this.previewOnly || this.dwellSeconds <= 0 || getTime() - this.startTime < this.armDelaySec) {
       this.setReticleFill(1)
       return
     }
@@ -361,7 +404,7 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
   }
 
   private confirm(): void {
-    if (!this.active || !this.hasValidTarget) {
+    if (!this.active || !this.hasValidTarget || this.previewOnly) {
       return
     }
     this.setReticleFill(1)
