@@ -8,7 +8,7 @@ One pair of glasses, five areas. The test menu lets whoever wears the glasses ru
 - Each area is **one prefab**. Picking an area destroys whatever runs and spawns a fresh copy of that prefab under `ActiveArea`. **Restart current** does the same for the area that runs now.
 - The copy is lined up with where the wearer stands and looks. Author your prefab for a wearer at the origin, eyes at y = 0, looking down -Z.
 - After a pick, the menu folds into a small **Test menu** button low on the left of the view. Pinch it to open the menu again.
-- **Hide At Runtime** switches objects off while the Lens runs. It holds the leftover Interaction Kit examples. The scene file itself is not changed.
+- **Hide At Runtime** switches objects off while the Lens runs, without changing the scene file. It is empty now; use it for anything at the scene root that should not run during tests.
 
 | Slot in Area Prefabs | Area | Owner |
 | --- | --- | --- |

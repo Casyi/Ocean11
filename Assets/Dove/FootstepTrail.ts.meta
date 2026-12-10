@@ -1,0 +1,65 @@
+- !<AssetImportMetadata/d34fd851-c1ea-4ba4-b61e-9c522007162a>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 1eb32171-dca1-434d-83ac-e174a63aec29
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 1eb32171-dca1-434d-83ac-e174a63aec29
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> cc5dd15a-3b72-4a78-b704-730599fb7a1d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/cc5dd15a-3b72-4a78-b704-730599fb7a1d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 0670ea89-f193-4077-ab1f-2cea7b90cb79
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    debug: false
+    eyeHeight: false
+    footSpacing: false
+    maxPrints: false
+    printColor: false
+    printMaterial: false
+    strideLength: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - printMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      strideLength: !<float> 65.000000
+      footSpacing: !<float> 9.000000
+      maxPrints: !<float> 80.000000
+      eyeHeight: !<float> 160.000000
+      printColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+      debug: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - "// @input Asset.Material printMaterial {\"hint\":\"Material for the prints. It is cloned, and the clone's baseColor is set to printColor.\"}"
+    - '// @input float strideLength = 65 {"hint":"Distance in cm the head must travel before the next print is dropped"}'
+    - '// @input float footSpacing = 9 {"hint":"Sideways distance in cm from the walking line to each foot"}'
+    - '// @input float maxPrints = 80 {"hint":"Oldest prints are reused once this many exist"}'
+    - '// @input float eyeHeight = 160 {"hint":"Assumed head height in cm above the floor, used until the floor is detected"}'
+    - '// @input vec4 printColor = {1,0.72,0.1,1} {"widget":"color"}'
+    - // @input bool debug = true
