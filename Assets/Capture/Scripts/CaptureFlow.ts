@@ -16,6 +16,7 @@ import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
 import { MagritteFlock } from "./MagritteFlock"
 import { MemoryParticles } from "./MemoryParticles"
 import { Viewfinder } from "./Viewfinder"
+import { MemorySplatDrop } from "./MemorySplatDrop"
 import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
 
 enum Phase {
@@ -139,6 +140,16 @@ export class CaptureFlow extends BaseScriptComponent {
   particles: MemoryParticles
 
   @input
+  @allowUndefined
+  @hint("Magic particles: grows the splat memory where the particles land")
+  splatDrop: MemorySplatDrop
+
+  @input
+  @allowUndefined
+  @hint("TEST ONLY: a stand-in memory used when there is no real one (Preview without the server). Leave empty for the real flow.")
+  testMemory: GaussianSplattingAsset
+
+  @input
   @hint("Magic particles: where the memory lands when you let go")
   @widget(new ComboBoxWidget([new ComboBoxItem("Floor where you drop", "floor"), new ComboBoxItem("In your hand", "hand")]))
   landing: string = "floor"
@@ -257,6 +268,7 @@ export class CaptureFlow extends BaseScriptComponent {
   private memoryAnchor: SceneObject | null = null
   private anchorFollowsHand = false
   private particlesLanded = false
+  private memoryAsset: GaussianSplattingAsset | null = null
   private reviewPending: GestureShot | null = null
   private memoryClient: MemoryClient | null = null
   private memoryState: "none" | "working" | "ready" | "failed" = "none"
@@ -340,9 +352,10 @@ export class CaptureFlow extends BaseScriptComponent {
     const cardInter = this.makeInteractable(this.card, 9, () => this.onCardTouched())
     cardInter.onTriggerEnd.add(() => this.onCardReleased())
     cardInter.onTriggerCanceled.add(() => this.onCardReleased())
-    this.listen<{ photoId: string }>(CaptureBus.memoryReady, (a) => {
+    this.listen<{ photoId: string; memory?: any }>(CaptureBus.memoryReady, (a) => {
       if (a && a.photoId === this.photoId && this.memoryState !== "ready") {
         this.memoryState = "ready"
+        if (a.memory && a.memory.asset) this.memoryAsset = a.memory.asset as GaussianSplattingAsset
         // The splat is on its way: let the landed particles hand over to it.
         if (this.particlesLanded && this.particles) this.particles.fadeOut(1.5, 2.5)
       }
@@ -650,6 +663,8 @@ export class CaptureFlow extends BaseScriptComponent {
     this.photoFov = null
     this.pulling = false
     this.particlesLanded = false
+    this.memoryAsset = null
+    if (this.splatDrop) this.splatDrop.clear() // a new photo replaces the old memory
     this.cardReleased = false
     this.anchorFollowsHand = false
     this.setCardVisible(true)
@@ -888,8 +903,10 @@ export class CaptureFlow extends BaseScriptComponent {
       this.setHint(
         this.revealMode === "pull"
           ? "You caught your memory!\nPinch it to see it big"
-          : this.revealMode === "particles"
+          : this.revealMode === "particles" && this.availableMemory()
             ? "You caught your memory!\nPinch it and pull the magic out"
+            : this.revealMode === "particles"
+            ? "You caught your memory!\nPinch it to see it big"
             : "You caught your memory!"
       )
       this.hintTimer = 4
@@ -947,11 +964,13 @@ export class CaptureFlow extends BaseScriptComponent {
       this.onBirdTouched()
       return
     }
-    if (this.phase === Phase.Caught && this.revealMode === "particles") {
+    if (this.phase === Phase.Caught && this.revealMode === "particles" && this.availableMemory()) {
       this.startPull()
       return
     }
-    if (this.phase !== Phase.Caught || this.revealMode !== "pull") return
+    // Particles need a memory to become; without one the photo opens big instead.
+    const pullBig = this.revealMode === "pull" || (this.revealMode === "particles" && !this.availableMemory())
+    if (this.phase !== Phase.Caught || !pullBig) return
     for (let i = 0; i < this.moves.length; i++) if (this.moves[i].obj === this.card) return
     this.captureHead()
     const from = this.card.getTransform().getWorldPosition()
@@ -986,6 +1005,13 @@ export class CaptureFlow extends BaseScriptComponent {
   }
 
   // ---------- magic particles ----------
+
+  /** The memory the particles become: the real one, else the test stand-in, else null. */
+  private availableMemory(): GaussianSplattingAsset | null {
+    if (this.memoryAsset) return this.memoryAsset
+    if (this.testMemory) return this.testMemory
+    return null
+  }
 
   /** Midpoint of thumb and index tip, or null. */
   private pinchPoint(hand: any): vec3 | null {
@@ -1106,8 +1132,14 @@ export class CaptureFlow extends BaseScriptComponent {
     t.setWorldRotation(quat.lookAt(flat.normalize(), vec3.up()))
     this.sfx("memory_land", this.memoryAnchor)
     this.particlesLanded = true
-    // With a real memory the splat replaces the particles; without one they stay as a soft glow.
-    if (this.memoryState === "ready" && this.particles) this.particles.fadeOut(1.5, 2.5)
+    // The splat grows out of the particles, which fade into it.
+    const mem = this.availableMemory()
+    if (mem && this.splatDrop && this.memoryAnchor) {
+      this.splatDrop.show(mem, this.memoryAnchor, mode)
+      if (this.particles) this.particles.fadeOut(0.4, 1.4)
+    } else if (this.memoryState === "ready" && this.particles) {
+      this.particles.fadeOut(1.5, 2.5)
+    }
     print("[CaptureFlow] memory landed (" + mode + ") at " + spot.x.toFixed(0) + " " + spot.y.toFixed(0) + " " + spot.z.toFixed(0))
     CaptureBus.onMemoryOpened.invoke({
       photoId: this.photoId,

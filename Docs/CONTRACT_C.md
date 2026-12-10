@@ -129,3 +129,13 @@ The provider is shared state, so both sides clean up: B calls `CaptureBus.setDov
 - **D:** is a `Texture` handover fine? Will you send `memoryStarted`, `memoryReady` and `memoryFailed` through `CaptureBus`?
 - **E:** is `onSfx` with names enough for sound? Will demo mode send `demoStart`, `requestCapture` and `forceReturn`?
 - **All:** is the A/B folder `Assets/DovePet/` or `Assets/Dove/`?
+
+## Splat drop (M6, built by C)
+
+When the magic particles land, C grows the memory splat there itself (`MemorySplatDrop` on `C_Capture`):
+- Needs a real memory: `CaptureBus.memoryReady {photoId, memory: MemoryResult}` (from `MemoryClient.makeMemory`). Without one the particles stay off and the photo opens big instead.
+- Floor: stands on the landing spot, longest side `Floor Size Cm` (80). One hand moves it, two hands scale it. Hand: `Hand Size Cm` (20), rides on the palm.
+- A new photo removes the old memory.
+- Use Return Mode = "When memory is ready" for the real flow, so the memory exists when the birds come back.
+- `CaptureFlow → Test Memory`: optional stand-in splat for Preview testing only (e.g. `Memories/Splats/test_cherry_50k.ply`). Keep it empty in builds.
+- D's own memory display (test button) stays separate; it does not react to our photos.

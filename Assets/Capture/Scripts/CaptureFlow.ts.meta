@@ -63,7 +63,9 @@
     revealScale: false
     showButton: false
     showHints: false
+    splatDrop: false
     stealFrom: false
+    testMemory: false
     trail: false
     viewfinder: false
   ScriptTypesHidden:
@@ -93,6 +95,8 @@
       stealFrom: hand
       revealMode: pull
       particles: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      splatDrop: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
       floorBelowHead: !<float> 150.000000
       revealScale: 2.600000
@@ -104,7 +108,7 @@
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
       photoCheck: ask
-      viewfinder: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      viewfinder: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
       countdownSeconds: !<float> 3.000000
       catchAt: front
       cardOnBirds: carry
@@ -139,6 +143,8 @@
     - '// @input string stealFrom = "hand" {"widget":"combobox", "values":[{"label":"From hand", "value":"hand"}, {"label":"In the air", "value":"air"}]}'
     - '// @input string revealMode = "pull" {"hint":"After the catch: pinch the photo to see it big, or it just stays in the hand", "widget":"combobox", "values":[{"label":"Pull it big", "value":"pull"}, {"label":"Stay in hand", "value":"stay"}, {"label":"Magic particles", "value":"particles"}]}'
     - '// @input AssignableType_5 particles {"hint":"Magic particles: the MemoryParticles component"}'
+    - '// @input AssignableType_6 splatDrop {"hint":"Magic particles: grows the splat memory where the particles land"}'
+    - '// @input Asset.GaussianSplattingAsset testMemory {"hint":"TEST ONLY: a stand-in memory used when there is no real one (Preview without the server). Leave empty for the real flow."}'
     - '// @input string landing = "floor" {"hint":"Magic particles: where the memory lands when you let go", "widget":"combobox", "values":[{"label":"Floor where you drop", "value":"floor"}, {"label":"In your hand", "value":"hand"}]}'
     - '// @input float floorBelowHead = 150 {"hint":"Magic particles: floor height below the eyes (cm), used when no floor is known"}'
     - '// @input float revealScale = 2.6 {"hint":"Size of the opened photo, times the card size"}'
@@ -150,7 +156,7 @@
     - '// @input float cardDistance = 50 {"hint":"Card distance in front when it appears (cm)"}'
     - '// @input vec3 catchOffset = {45,12,6} {"hint":"Catch point: forward / down / right of the head (cm)"}'
     - '// @input string photoCheck = "ask" {"hint":"After the shot: ask Keep / Retake before the dove takes the photo, or go straight on", "widget":"combobox", "values":[{"label":"Keep / Retake", "value":"ask"}, {"label":"No check", "value":"none"}]}'
-    - '// @input AssignableType_6 viewfinder {"hint":"Corner brackets that show what the photo will contain during the countdown"}'
+    - '// @input AssignableType_7 viewfinder {"hint":"Corner brackets that show what the photo will contain during the countdown"}'
     - '// @input float countdownSeconds = 3 {"hint":"Countdown before the photo (s), so the hands are out of the picture. 0 = no countdown."}'
     - '// @input string catchAt = "front" {"hint":"Where the dropped photo lands: in front of you, or on your tracked left/right hand (follows it)", "widget":"combobox", "values":[{"label":"In front", "value":"front"}, {"label":"Left hand", "value":"left"}, {"label":"Right hand", "value":"right"}]}'
     - '// @input string cardOnBirds = "carry" {"hint":"Returning birds carry the photo card, or the card only appears when you poke a bird", "widget":"combobox", "values":[{"label":"Birds carry the card", "value":"carry"}, {"label":"Card appears on poke", "value":"hidden"}]}'
