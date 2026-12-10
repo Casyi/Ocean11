@@ -1,25 +1,35 @@
 // The first few seconds of the walking area.
 //
-//  1. "Look at the floor". A ring follows the wearer's gaze across the real
-//     floor while FootstepTrail measures the floor height. No footprints yet.
-//  2. When the height has settled, the HatchAnchor ring appears on the floor
-//     a few steps ahead and the prompt becomes "Walk to the circle".
+//  1. "Look at the floor". The Surface Placement package (Ground mode) shows
+//     its ring where the wearer looks and places when the view is held steady
+//     for about a second and a half. No hand gesture. No footprints yet.
+//  2. The placed point gives the floor height. The HatchAnchor ring appears on
+//     the floor a few steps ahead, in the direction the wearer was looking,
+//     and the prompt becomes "Walk to the circle".
 //     Footprints start here, so the walk is the first test of the trail.
 //  3. Inside the ring: onArrived listeners fire. The egg will spawn here
 //     (not part of this script).
 //
-// The Lens Studio Preview has no depth, so World Query never answers there.
-// In the editor the flow moves on by itself after a short wait, using the
-// trail's eyeHeight guess for the floor.
+// After that FootstepTrail's own World Query hits only refine the height by
+// a few cm.
+//
+// In the Lens Studio Preview only: if nothing is placed within editorWait
+// seconds (the Preview camera is not looking at a floor), the flow moves on
+// with the trail's eyeHeight guess.
 //
 // Units are centimetres.
 
+import { PlacementMode, PlacementSettings } from "SurfacePlacement.lspkg/Scripts/PlacementSettings"
+import { SurfacePlacementController } from "SurfacePlacement.lspkg/Scripts/SurfacePlacementController"
 import { FootstepTrail } from "./FootstepTrail"
 import { SpaceAnchors } from "./SpaceAnchors"
 
 const UP = new vec3(0, 1, 0)
 const HATCH = "HatchAnchor"
 const ART = "ArtArea"
+// A floor is this far below a standing wearer's eyes, in cm (same range as FootstepTrail).
+const MIN_FLOOR_BELOW = 110
+const MAX_FLOOR_BELOW = 230
 
 enum Stage {
   LookDown,
@@ -52,8 +62,8 @@ export class FirstSteps extends BaseScriptComponent {
   textSize: number = 160
 
   @input
-  @hint("In the Lens Studio Preview only: seconds to wait before moving on without a real floor")
-  editorWait: number = 2.5
+  @hint("In the Lens Studio Preview only: seconds to wait for a placement before moving on without a real floor")
+  editorWait: number = 8
 
   @input
   debug: boolean = true
@@ -67,8 +77,10 @@ export class FirstSteps extends BaseScriptComponent {
   private textPlaced = false
   private hideTextAt = -1
 
-  private reticle: SceneObject | null = null
-  private reticleRing: SceneObject | null = null
+  // True from starting Surface Placement until its result, so this script
+  // only ever stops its own placement.
+  private placing = false
+  private placedPoint: vec3 | null = null
 
   private hatchPosition: vec3 | null = null
   private hatchRotation: quat = quat.quatIdentity()
@@ -77,6 +89,9 @@ export class FirstSteps extends BaseScriptComponent {
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    // The placement ring is not under this object: stop it explicitly.
+    this.createEvent("OnDisableEvent").bind(() => this.stopPlacement())
+    this.createEvent("OnDestroyEvent").bind(() => this.stopPlacement())
   }
 
   /** Called once with the ring's floor position when the wearer reaches it. */
@@ -102,18 +117,13 @@ export class FirstSteps extends BaseScriptComponent {
     this.cameraTransform = camera.getTransform()
 
     this.trail.printsEnabled = false
-    this.trail.beginCalibration()
     this.anchors.setMarkerVisible(HATCH, false)
     this.anchors.setMarkerVisible(ART, false)
 
     this.createText()
     this.setText("Look at the floor")
 
-    this.reticle = global.scene.createSceneObject("FloorReticle")
-    this.reticle.setParent(this.getSceneObject()) // removed with this object on a test-menu restart
-    this.reticle.layer = this.getSceneObject().layer
-    this.reticleRing = this.anchors.createRing(this.reticle, 1, 0.18, new vec4(1, 0.95, 0.8, 1))
-    this.reticle.enabled = false
+    this.startPlacement()
 
     this.stageStart = getTime()
     this.log("ready, waiting for the wearer to look at the floor")
@@ -137,37 +147,41 @@ export class FirstSteps extends BaseScriptComponent {
   // ---- stage 1: find the floor ----
 
   private updateLookDown(head: vec3, now: number) {
-    const confidence = this.trail.getFloorConfidence()
+    // The anchors are created a few frames after start; wait for them.
+    if (!this.anchors.getAnchor(HATCH)) return
 
-    // The ring sits where the gaze meets the floor and grows as the reading settles.
-    const gaze = this.trail.getGazeFloorPoint(0.6)
-    if (gaze && this.reticle) {
-      this.reticle.enabled = true
-      this.reticle.getTransform().setWorldPosition(gaze)
-      const radius = 8 + 14 * confidence
-      if (this.reticleRing) this.reticleRing.getTransform().setLocalScale(new vec3(radius, 1, radius))
-    } else if (this.reticle) {
-      this.reticle.enabled = false
-    }
-
-    const waited = now - this.stageStart
-    if (confidence < 1) {
-      if (global.deviceInfoSystem.isEditor() && waited > this.editorWait) {
-        this.log("in the Preview, continuing without a settled floor")
-      } else {
-        if (waited > 8) this.setText("Look down at the floor\na few steps ahead")
+    // Ground mode accepts any level surface. A point that is not a standing
+    // person's floor (a sofa, a table) is turned down and placement starts again.
+    if (this.placedPoint) {
+      const below = head.y - this.placedPoint.y
+      if (below < MIN_FLOOR_BELOW || below > MAX_FLOOR_BELOW) {
+        this.log("placed " + below.toFixed(0) + " cm below the head, not the floor, asking again")
+        this.placedPoint = null
+        this.setText("Look at the floor,\nnot at furniture")
+        this.startPlacement()
         return
       }
     }
 
-    // The anchors are created a few frames after start; wait for them.
-    if (!this.anchors.getAnchor(HATCH)) return
-    const floorY = this.trail.getFloorY()
-    if (floorY === null) return
+    let floorY: number
+    if (this.placedPoint) {
+      floorY = this.placedPoint.y
+      this.trail.setFloorHeight(floorY)
+    } else {
+      const waited = now - this.stageStart
+      if (!(global.deviceInfoSystem.isEditor() && waited > this.editorWait)) {
+        if (waited > 10) this.setText("Look down at the floor\na few steps ahead\nand hold still")
+        return
+      }
+      const guess = this.trail.getFloorY()
+      if (guess === null) return
+      this.log("in the Preview, nothing placed, continuing with the eye-height guess")
+      this.stopPlacement()
+      floorY = guess
+      this.trail.lockFloor()
+    }
 
     this.placeHatch(head, floorY)
-    if (this.reticle) this.reticle.enabled = false
-    this.trail.lockFloor()
     this.trail.printsEnabled = true
     this.setText("Walk to the circle")
     this.hideTextAt = now + 6
@@ -176,13 +190,33 @@ export class FirstSteps extends BaseScriptComponent {
     this.log("floor locked at " + (head.y - floorY).toFixed(0) + " cm below the head, hatch ring at " + this.hatchPosition.toString())
   }
 
+  private startPlacement() {
+    this.placing = true
+    SurfacePlacementController.getInstance().startSurfacePlacement(
+      new PlacementSettings(PlacementMode.GROUND),
+      (position: vec3, rotation: quat) => {
+        this.placing = false
+        this.placedPoint = position
+      }
+    )
+  }
+
+  private stopPlacement() {
+    if (!this.placing) return
+    this.placing = false
+    SurfacePlacementController.getInstance().stopSurfacePlacement()
+  }
+
   private placeHatch(head: vec3, floorY: number) {
-    // Straight ahead along the floor. When the wearer looks steeply down the
-    // look direction has almost no horizontal part, and the top of the head
-    // points the way they face instead.
+    // Toward the spot the wearer placed, along the floor. Without one (or when
+    // it is at their feet): straight ahead, and when they look steeply down
+    // the top of the head points the way they face instead.
     const look = this.cameraTransform.forward.uniformScale(-1)
     let ahead = new vec3(look.x, 0, look.z)
-    if (ahead.length < 0.3) {
+    const toPlaced = this.placedPoint ? new vec3(this.placedPoint.x - head.x, 0, this.placedPoint.z - head.z) : null
+    if (toPlaced && toPlaced.length > 30) {
+      ahead = toPlaced
+    } else if (ahead.length < 0.3) {
       const up = this.cameraTransform.up
       ahead = new vec3(up.x, 0, up.z)
     }
@@ -243,7 +277,10 @@ export class FirstSteps extends BaseScriptComponent {
     if (!this.textObject || !this.textObject.enabled) return
     const look = this.cameraTransform.forward.uniformScale(-1)
     const up = this.cameraTransform.up
-    const target = head.add(look.uniformScale(this.textDistance)).add(up.uniformScale(this.textDistance * 0.1))
+    // While placing, sit higher: Surface Placement shows its own small hint
+    // ("Look below to place.") in the centre of the view.
+    const lift = this.stage === Stage.LookDown ? 0.2 : 0.1
+    const target = head.add(look.uniformScale(this.textDistance)).add(up.uniformScale(this.textDistance * lift))
 
     const transform = this.textObject.getTransform()
     let position = target

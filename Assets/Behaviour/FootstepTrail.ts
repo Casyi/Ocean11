@@ -18,6 +18,7 @@ const UP = new vec3(0, 1, 0)
 const FLOOR_SAMPLES_NEEDED = 8
 const FLOOR_CLUSTER_SPREAD = 4 // cm: hits this close together count as the same surface
 const FLOOR_MAX_RANGE = 350 // cm from the head: beyond this, depth is too coarse to trust
+const PLACED_FLOOR_BAND = 10 // cm: after setFloorHeight, our own hits may only refine the height this far
 
 type Print = {
   object: SceneObject
@@ -74,6 +75,7 @@ export class FootstepTrail extends BaseScriptComponent {
   private floorFallbackSet = false
   private floorSamples: number[] = [] // recent accepted floor heights
   private floorLocked = false // after calibration the height only moves on strong evidence
+  private placedFloorY: number | null = null // height given by setFloorHeight, if any
   private wantHighAccuracy = false
   private gazeFloorPoint: vec3 | null = null // last place the wearer's gaze met the floor
   private gazeFloorTime = -1
@@ -120,6 +122,7 @@ export class FootstepTrail extends BaseScriptComponent {
   beginCalibration() {
     this.wantHighAccuracy = true
     this.floorLocked = false
+    this.placedFloorY = null
     if (this.cameraTransform) this.restartHitTestSession()
   }
 
@@ -135,6 +138,21 @@ export class FootstepTrail extends BaseScriptComponent {
       this.restartHitTestSession()
     }
     this.log("floor locked at world y " + this.floorY.toFixed(1))
+  }
+
+  /**
+   * Sets the floor height from outside (world y, cm) and locks it, for example
+   * from a Surface Placement result. Prints already down move to it. After
+   * this, the trail's own hits only refine the height within a few cm, so a
+   * sofa or table seen later cannot pull the floor up.
+   */
+  setFloorHeight(y: number) {
+    this.placedFloorY = y
+    this.floorSamples = []
+    this.floorFallbackSet = true
+    this.floorDetected = true
+    this.moveFloorTo(y)
+    this.lockFloor()
   }
 
   /** Where the wearer's gaze last met the floor, or null if that was longer than maxAge seconds ago. */
@@ -400,14 +418,19 @@ export class FootstepTrail extends BaseScriptComponent {
     // agree it is off by more than the eye would forgive.
     const change = Math.abs(cluster.y - this.floorY)
     if (this.floorLocked) {
+      if (this.placedFloorY !== null && Math.abs(cluster.y - this.placedFloorY) > PLACED_FLOOR_BAND) return
       if (change < 2 || cluster.count < FLOOR_SAMPLES_NEEDED) return
       this.log("floor corrected by " + (cluster.y - this.floorY).toFixed(1) + " cm")
     } else if (change < 0.5) {
       return
     }
 
-    // Move the prints already on the ground to the corrected height.
-    this.floorY = cluster.y
+    this.moveFloorTo(cluster.y)
+  }
+
+  // Moves the prints already on the ground to the new height as well.
+  private moveFloorTo(y: number) {
+    this.floorY = y
     for (let i = 0; i < this.prints.length; i++) {
       const p = this.prints[i].transform.getWorldPosition()
       this.prints[i].transform.setWorldPosition(new vec3(p.x, this.floorY + 0.5, p.z))
