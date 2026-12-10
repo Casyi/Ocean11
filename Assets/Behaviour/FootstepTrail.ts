@@ -1,24 +1,83 @@
-// Leaves a trail of footprints on the real floor as the wearer walks.
+// Leaves a trail of glowing footprints on the real floor as the wearer walks.
 //
 // How it works:
-//  - The head (camera) position is read every frame. When it has moved one
-//    stride away from the last print, a new print is dropped under the head,
-//    offset left or right. The toes point the way the wearer faces, read from
-//    the head: along the travel when walking forward, against it when walking
-//    backward, and where the wearer looks when stepping sideways.
-//  - The floor height comes from Snap's AutoFloorFinder package, which
-//    estimates it from many World Query hits and keeps it honest over time.
-//    Until it has an answer the floor is assumed to be eyeHeight below the
-//    head's starting position.
+//  - Steps. The head dips a little every time a foot lands. That dip is read
+//    from the head height, so a print appears when a foot really lands and
+//    the trail keeps the wearer's own rhythm and stride. If no dip is seen
+//    (shuffling, or the Lens Studio Preview) a print is dropped every
+//    strideLength of travel instead. When the wearer stops, the other foot is
+//    placed beside the last one, as people do.
+//  - Which foot. The body sways toward the foot that is taking the weight.
+//    That sway is read too, so the print appears on the side of the foot
+//    that really landed. Without a clear sway, feet simply alternate.
+//  - Where. The glasses sit in front of the body, so prints are placed from a
+//    point a little behind them, then forward to where the landing foot is,
+//    and left or right of the walking line.
+//  - Direction. Toes follow a smoothed walking direction. Walking backward
+//    they keep pointing the way the wearer faces; stepping sideways they
+//    point where the wearer looks. Each foot turns out slightly.
+//  - Floor. The height comes from Snap's AutoFloorFinder package. Prints
+//    never jump: a later correction to the floor height is eased in.
+//  - Look. Each print is one small quad with a shoe-sole texture that is
+//    drawn once at start, on an additive material. Prints that are equally
+//    bright share a material, so a full trail stays cheap to draw.
+//  - Fading. Prints dim with distance and with age, then are reused.
+//
+// For other scripts (the pigeon): every print has an id and a record. See
+// getFootprints, getNearestFootprint, consumeFootprint, onFootprint and
+// onFootprintGone below.
 //
 // Units are centimetres, as everywhere in Lens Studio.
 
 import { AutoFloorFinder, FloorCalibrationState } from "AutoFloorFinder.lspkg/Scripts/AutoFloorFinder"
 
 const UP = new vec3(0, 1, 0)
-const SETTLE_TOLERANCE = 4 // cm: before the floor locks, changes smaller than this do not move the prints
+const DEG = Math.PI / 180
+
+const SETTLE_TOLERANCE = 4 // cm: before the floor locks, changes smaller than this are ignored once prints exist
 const MIN_FLOOR_BELOW_EYES = 125 // cm
-const FADE_INTERVAL = 0.25 // seconds between fade updates
+const FLOOR_EASE = 0.5 // seconds a floor correction takes to reach the prints
+const LIFT = 0.3 // cm the prints sit above the floor
+
+const FADE_INTERVAL = 0.25 // seconds between fade updates for settled prints
+const LEVELS = 24 // brightness steps; prints on the same step share a material
+const REST = 0.8 // brightness of a settled print; a new one lands at 1 and eases to this
+const LAND_TIME = 0.45 // seconds a new print takes to settle
+const EAT_TIME = 0.4 // seconds a consumed print takes to go out
+
+// Step detection from the head's rise and fall.
+const BOB_SLOW = 0.8 // seconds: average head height
+const BOB_FAST = 0.06 // seconds: smoothing of the height itself
+const BOB_DEPTH = 0.5 // cm below the average that counts as a dip
+const BOB_RISE = 0.2 // cm of rise after the lowest point that confirms it
+const BOB_MIN_SPEED = 25 // cm/s: slower than this, a dip is not a step
+const BOB_MEMORY = 1.5 // seconds a seen dip keeps the distance rule relaxed
+const STOP_SPEED = 12 // cm/s
+const STOP_TIME = 0.45 // seconds below STOP_SPEED before the feet come together
+const SWAY_MIN = 4 // cm/s of sideways body movement that is trusted to say which foot landed
+
+// Footprint artwork: the quad and its texture, for the left foot. The right
+// foot is the same quad mirrored.
+const QUAD_WIDTH = 22
+const QUAD_LENGTH = 40
+const TEX_WIDTH = 88
+const TEX_HEIGHT = 160
+
+/** What other scripts get to know about one print. A snapshot: read it, do not keep it. */
+export type Footprint = {
+  id: number
+  /** On the floor, world space. */
+  position: vec3
+  /** Unit vector along the floor: the way the toes point. */
+  heading: vec3
+  left: boolean
+  /** getTime() when it was put down. */
+  bornAt: number
+  /** 0 to 1 as drawn now, before the landing flash. */
+  brightness: number
+}
+
+export type FootprintGone = "faded" | "eaten" | "recycled"
 
 // 0 below 0, 1 above 1, and a soft S-curve between: slow start, slow end.
 function smooth(t: number): number {
@@ -27,22 +86,29 @@ function smooth(t: number): number {
 }
 
 type Print = {
+  id: number
   object: SceneObject
   transform: Transform
+  visual: RenderMeshVisual
+  x: number
+  z: number
+  heading: vec3
+  left: boolean
   bornAt: number
-  material: Material // its own clone, so each print can fade on its own
-  brightness: number // last value written to the material, 0 to 1
-  expired: boolean // faded out by age: hidden for good, slot free for reuse
+  eatenAt: number // -1 until consumed
+  base: number // brightness from age and distance, 0 to 1
+  level: number // material step in use, -1 for none
+  live: boolean
 }
 
 @component
 export class FootstepTrail extends BaseScriptComponent {
   @input
-  @hint("Material for the prints. It is cloned, and the clone's baseColor is set to printColor.")
+  @hint("Additive unlit material with a base texture slot (Behaviour/Materials/FootprintGlow). It is cloned; the footprint texture and printColor are set on the clones.")
   printMaterial: Material
 
   @input
-  @hint("Distance in cm the head must travel before the next print is dropped")
+  @hint("Distance in cm between prints when no real step is detected. Real steps may be shorter or a little longer.")
   strideLength: number = 65
 
   @input
@@ -78,6 +144,22 @@ export class FootstepTrail extends BaseScriptComponent {
   printColor: vec4 = new vec4(1.0, 0.72, 0.1, 1.0)
 
   @input
+  @hint("On: ignore the head's rise and fall and drop a print every strideLength, as the first version did")
+  distanceOnly: boolean = false
+
+  @input
+  @hint("How far in cm the glasses sit in front of the middle of the body")
+  bodyOffset: number = 10
+
+  @input
+  @hint("How far in cm ahead of the body the landing foot is when its print appears")
+  footLead: number = 18
+
+  @input
+  @hint("Degrees each foot turns outward")
+  toeOut: number = 6
+
+  @input
   debug: boolean = true
 
   /** Total prints dropped since the Lens started. Read this from other scripts. */
@@ -88,34 +170,110 @@ export class FootstepTrail extends BaseScriptComponent {
 
   private cameraTransform: Transform | null = null
   private material: Material | null = null
+  private levelMaterials: (Material | null)[] = []
+  private texture: Texture | null = null
   private footMesh: RenderMesh | null = null
+  private textured = false
 
   private prints: Print[] = []
-  private nextReuse = 0
+  private nextId = 1
   private lastFadeTime = 0
   private leftFootNext = true
 
-  private anchor: vec3 | null = null // head position (flattened) at the last print
-  private floorY = 0
+  // Motion
+  private bodyPrev: vec3 | null = null
+  private velocity = new vec3(0, 0, 0)
+  private pathVelocity = new vec3(0, 0, 0) // slower: the line being walked, without the sway
+  private quickVelocity = new vec3(0, 0, 0) // faster: shows the sway from foot to foot
+  private swayDisagreed = 0
+  private anchor: vec3 | null = null // body position (flattened) at the last print
+  private lastTravel: vec3 | null = null
+  private slowY = 0
+  private fastY = 0
+  private bobMin = 0
+  private dipFired = false
+  private lastBobStepAt = -1000
+  private stillFor = 0
+  private stepsSinceStop = 0
+
+  // Floor
+  private floorY = 0 // where the prints are drawn
+  private floorTarget = 0 // where the floor finder says the floor is
   private floorDetected = false
   private floorFallbackSet = false
   private floorFinder: AutoFloorFinder | null = null
+
   private stepListeners: ((position: vec3, stepCount: number) => void)[] = []
+  private printListeners: ((print: Footprint) => void)[] = []
+  private goneListeners: ((id: number, reason: FootprintGone) => void)[] = []
 
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
   }
 
+  // ---- for other scripts ----
+
   /** Called with the floor position of each new print and the running count. */
   onStep(listener: (position: vec3, stepCount: number) => void) {
     this.stepListeners.push(listener)
   }
 
+  /** Called with the record of each new print. */
+  onFootprint(listener: (print: Footprint) => void) {
+    this.printListeners.push(listener)
+  }
+
+  /** Called when a print is no longer there: faded with age, eaten, or reused for a new step. */
+  onFootprintGone(listener: (id: number, reason: FootprintGone) => void) {
+    this.goneListeners.push(listener)
+  }
+
+  /** The prints that exist now and have not been eaten, oldest first. */
+  getFootprints(): Footprint[] {
+    const result: Footprint[] = []
+    for (let i = 0; i < this.prints.length; i++) {
+      const p = this.prints[i]
+      if (p.live && p.eatenAt < 0) result.push(this.record(p))
+    }
+    return result.sort((a, b) => a.bornAt - b.bornAt)
+  }
+
+  /** One print by id, or null if it has gone. */
+  getFootprint(id: number): Footprint | null {
+    const p = this.find(id)
+    return p && p.eatenAt < 0 ? this.record(p) : null
+  }
+
+  /** The uneaten print nearest to a point, measured along the floor. Null if there is none within maxDistance cm. */
+  getNearestFootprint(point: vec3, maxDistance: number = Infinity): Footprint | null {
+    let best: Print | null = null
+    let bestDistance = maxDistance
+    for (let i = 0; i < this.prints.length; i++) {
+      const p = this.prints[i]
+      if (!p.live || p.eatenAt >= 0) continue
+      const dx = p.x - point.x
+      const dz = p.z - point.z
+      const distance = Math.sqrt(dx * dx + dz * dz)
+      if (distance <= bestDistance) {
+        best = p
+        bestDistance = distance
+      }
+    }
+    return best ? this.record(best) : null
+  }
+
+  /** Eats a print: it goes out quickly and onFootprintGone fires with "eaten". False if it had already gone. */
+  consumeFootprint(id: number): boolean {
+    const p = this.find(id)
+    if (!p || p.eatenAt >= 0) return false
+    p.eatenAt = getTime()
+    return true
+  }
+
   /** Floor positions of the prints that currently exist, oldest first. */
   getPrintPositions(): vec3[] {
-    const ordered = this.prints.filter((p) => !p.expired).sort((a, b) => a.bornAt - b.bornAt)
-    return ordered.map((p) => p.transform.getWorldPosition())
+    return this.getFootprints().map((p) => p.position)
   }
 
   /** Floor height in world space: found by AutoFloorFinder if possible, otherwise the eyeHeight guess. Null before the first frame. */
@@ -133,6 +291,7 @@ export class FootstepTrail extends BaseScriptComponent {
     return this.floorFinder !== null && this.floorFinder.isLocked()
   }
 
+  // ---- start ----
 
   private onStart() {
     const cameraObject = this.findCameraObject()
@@ -147,170 +306,349 @@ export class FootstepTrail extends BaseScriptComponent {
       return
     }
     this.material = this.printMaterial.clone()
-    this.material.mainPass.baseColor = this.printColor
+    this.texture = this.buildTexture()
+    this.textured = this.applyTexture(this.material)
+    if (!this.textured) {
+      print("FootstepTrail: printMaterial has no base texture slot, using plain oval prints")
+    }
+    this.footMesh = this.textured ? this.buildQuadMesh() : this.buildOvalMesh()
+    for (let i = 0; i <= LEVELS; i++) this.levelMaterials.push(null)
 
-    this.footMesh = this.buildFootMesh()
     this.floorFinder = this.createFloorFinder(cameraObject)
-    this.log("ready, floor detection " + (this.floorFinder ? "on" : "off (using eyeHeight)"))
+    this.log(
+      "ready, floor detection " + (this.floorFinder ? "on" : "off (using eyeHeight)") +
+      ", steps from " + (this.distanceOnly ? "distance" : "head movement")
+    )
   }
+
+  // ---- every frame ----
 
   private onUpdate() {
     if (!this.cameraTransform || !this.material || !this.footMesh) return
 
     const head = this.cameraTransform.getWorldPosition()
     const now = getTime()
+    const dt = getDeltaTime()
 
     if (!this.floorFallbackSet) {
-      this.floorY = head.y - this.eyeHeight
+      this.floorY = this.floorTarget = head.y - this.eyeHeight
       this.floorFallbackSet = true
     }
 
-    this.animatePrints(now)
+    this.easeFloor(dt)
+    this.landPrints(head, now)
     if (now - this.lastFadeTime > FADE_INTERVAL) {
       this.lastFadeTime = now
       this.fadePrints(head, now)
     }
+    if (dt > 0) this.trackSteps(head, now, dt)
+  }
+
+  // ---- steps ----
+
+  private trackSteps(head: vec3, now: number, dt: number) {
+    const facing = this.flatFacing()
+
+    // The middle of the body, along the floor: a little behind the glasses,
+    // and a little more when the head is tipped forward to look down.
+    let body = new vec3(head.x, 0, head.z)
+    if (facing) {
+      const tipped = Math.max(0, this.cameraTransform.forward.y) // forward points out of the back of the head
+      body = body.sub(facing.uniformScale(this.bodyOffset + 4 * tipped))
+    }
+
+    if (!this.bodyPrev || body.distance(this.bodyPrev) > 300) {
+      // First frame, or tracking jumped (relocalised): start again from here.
+      this.bodyPrev = body
+      this.velocity = new vec3(0, 0, 0)
+      this.pathVelocity = new vec3(0, 0, 0)
+      this.quickVelocity = new vec3(0, 0, 0)
+      this.anchor = null
+      this.slowY = this.fastY = head.y
+      this.bobMin = 0
+      this.dipFired = false
+      this.stillFor = 0
+      return
+    }
+
+    // Smoothed walking velocity.
+    const raw = body.sub(this.bodyPrev).uniformScale(1 / dt)
+    this.velocity = vec3.lerp(this.velocity, raw, 1 - Math.exp(-dt / 0.2))
+    this.pathVelocity = vec3.lerp(this.pathVelocity, raw, 1 - Math.exp(-dt / 0.5))
+    this.quickVelocity = vec3.lerp(this.quickVelocity, raw, 1 - Math.exp(-dt / 0.08))
+    this.bodyPrev = body
+    const speed = this.velocity.length
+
+    // The head's rise and fall around its own average.
+    this.slowY += (head.y - this.slowY) * (1 - Math.exp(-dt / BOB_SLOW))
+    this.fastY += (head.y - this.fastY) * (1 - Math.exp(-dt / BOB_FAST))
+    const bob = this.fastY - this.slowY
+    let dip = false
+    if (bob >= 0) {
+      this.bobMin = 0
+      this.dipFired = false
+    } else if (bob < this.bobMin) {
+      this.bobMin = bob
+    } else if (!this.dipFired && this.bobMin < -BOB_DEPTH && bob > this.bobMin + BOB_RISE) {
+      dip = true // just past the lowest point: a foot has landed
+      this.dipFired = true
+    }
+
+    this.stillFor = speed < STOP_SPEED ? this.stillFor + dt : 0
 
     if (!this.printsEnabled) {
       this.anchor = null // start the stride from wherever the wearer is when prints come back
+      this.stepsSinceStop = 0
       return
     }
-
-    const flatHead = new vec3(head.x, 0, head.z)
     if (!this.anchor) {
-      this.anchor = flatHead
+      this.anchor = body
       return
     }
 
-    const delta = flatHead.sub(this.anchor)
+    const delta = body.sub(this.anchor)
     const distance = delta.length
-    if (distance > 300) {
-      // Tracking jumped (relocalised). Start again from here without a print.
-      this.anchor = flatHead
+    const stride = this.strideLength > 10 ? this.strideLength : 65
+    const useBob = !this.distanceOnly
+
+    let travel: vec3 | null = null
+    const pathSpeed = this.pathVelocity.length
+    if (pathSpeed > 15) travel = this.pathVelocity.uniformScale(1 / pathSpeed)
+    else if (speed > 15) travel = this.velocity.uniformScale(1 / speed)
+    else if (distance > 1) travel = delta.uniformScale(1 / distance)
+    else travel = this.lastTravel || facing
+    if (!travel) return
+
+    // 1. A real step: the head dipped while walking, far enough from the last print.
+    if (useBob && dip && speed >= BOB_MIN_SPEED && distance >= stride * 0.55) {
+      this.lastBobStepAt = now
+      this.step(body, travel, facing, this.footLead, now, "step")
       return
     }
-    if (distance < this.strideLength) return
+    // 2. No dip seen: fall back to distance. While dips are being seen the
+    //    distance is allowed to run longer, so a long stride is not cut short.
+    const dipsSeen = useBob && now - this.lastBobStepAt < BOB_MEMORY
+    if (distance >= (dipsSeen ? stride * 1.3 : stride)) {
+      this.step(body, travel, facing, this.footLead, now, "distance")
+      return
+    }
+    // 3. The wearer has stopped: bring the other foot beside the last one.
+    if (this.stillFor > STOP_TIME && this.stepsSinceStop > 0 && distance >= 18) {
+      this.step(body, this.lastTravel || travel, facing, 0, now, "stop")
+      this.stepsSinceStop = 0
+    }
+  }
 
-    const travel = delta.uniformScale(1 / distance)
-    const heading = this.footDirection(travel)
+  private step(body: vec3, travel: vec3, facing: vec3 | null, lead: number, now: number, why: string) {
+    const heading = this.footDirection(travel, facing)
     const right = heading.cross(UP)
-    const side = this.leftFootNext ? -this.footSpacing : this.footSpacing
-    const position = new vec3(
-      flatHead.x + right.x * side,
-      this.floorY + 0.5, // just above the floor
-      flatHead.z + right.z * side
-    )
-    const yaw = Math.atan2(heading.x, heading.z) // the mesh's toes point along +Z
-    this.dropPrint(position, quat.angleAxis(yaw, UP), now)
 
-    this.leftFootNext = !this.leftFootNext
-    this.anchor = flatHead
-  }
-
-  // Which way the toes point. Feet follow the body, and the head is the best
-  // clue to where the body faces: walking forward the toes point along the
-  // travel direction, walking backward they still point the way the wearer
-  // faces (against the travel), and stepping sideways they point where the
-  // wearer looks.
-  private footDirection(travel: vec3): vec3 {
-    const look = this.cameraTransform.forward.uniformScale(-1)
-    const flatLook = new vec3(look.x, 0, look.z)
-    if (flatLook.length < 0.2) return travel // looking straight up or down: no facing to read
-    const facing = flatLook.normalize()
-
-    const along = travel.dot(facing)
-    if (along > 0.5) return travel // forward
-    if (along < -0.5) return travel.uniformScale(-1) // backward
-    return facing // sideways
-  }
-
-  private dropPrint(position: vec3, rotation: quat, now: number) {
-    // Reuse a print that has faded out, else make a new one, else take the oldest.
-    let entry: Print | null = null
-    for (let i = 0; i < this.prints.length; i++) {
-      if (this.prints[i].expired) {
-        entry = this.prints[i]
-        break
+    // Feet alternate. On a real step the sway can show that the count is on
+    // the wrong foot: the body moves toward the foot that has just landed.
+    // Two steps in a row have to say so before the trail changes feet.
+    let left = this.leftFootNext
+    if (why === "step") {
+      const sideways = this.quickVelocity.dot(right) // + is toward the wearer's right
+      if (Math.abs(sideways) >= SWAY_MIN) {
+        if (sideways < 0 === left) {
+          this.swayDisagreed = 0
+        } else if (++this.swayDisagreed >= 2) {
+          left = !left
+          this.swayDisagreed = 0
+          this.log("feet swapped to match the sway")
+        }
       }
     }
-    if (!entry && this.prints.length < this.maxPrints) {
+    const side = (left ? -1 : 1) * (this.footSpacing + (Math.random() - 0.5) * 1.6)
+    const x = body.x + travel.x * lead + right.x * side
+    const z = body.z + travel.z * lead + right.z * side
+
+    // Toes turn out a little, and no two steps are quite alike.
+    const turn = ((left ? 1 : -1) * this.toeOut + (Math.random() - 0.5) * 5) * DEG
+    const yaw = Math.atan2(heading.x, heading.z) + turn // the artwork's toes point along +Z
+    const toes = new vec3(Math.sin(yaw), 0, Math.cos(yaw))
+
+    this.dropPrint(x, z, yaw, toes, left, now)
+    this.log("step " + this.stepCount + " (" + why + ") " + (left ? "left" : "right"))
+
+    this.leftFootNext = !left
+    this.anchor = body
+    this.lastTravel = travel
+    if (why !== "stop") this.stepsSinceStop++
+  }
+
+  // Which way the body faces along the floor, from the head. Looking steeply
+  // down or up the look direction has almost no horizontal part, and the top
+  // of the head shows the way instead.
+  private flatFacing(): vec3 | null {
+    const look = this.cameraTransform.forward.uniformScale(-1)
+    let flat = new vec3(look.x, 0, look.z)
+    if (flat.length < 0.3) {
+      const up = this.cameraTransform.up
+      flat = look.y < 0 ? new vec3(up.x, 0, up.z) : new vec3(-up.x, 0, -up.z)
+    }
+    return flat.length > 0.01 ? flat.normalize() : null
+  }
+
+  // Which way the toes point. Feet follow the body: walking forward that is
+  // the walking direction, walking backward it is against it, and stepping
+  // sideways it is where the wearer faces. The three blend into each other,
+  // so the toes never snap round.
+  private footDirection(travel: vec3, facing: vec3 | null): vec3 {
+    if (!facing) return travel
+    const along = travel.dot(facing)
+    const walking = along >= 0 ? travel : travel.uniformScale(-1)
+    const weight = smooth((Math.abs(along) - 0.3) / 0.4)
+    const blended = facing.uniformScale(1 - weight).add(walking.uniformScale(weight))
+    return blended.length > 0.01 ? blended.normalize() : facing
+  }
+
+  // ---- prints ----
+
+  private dropPrint(x: number, z: number, yaw: number, toes: vec3, left: boolean, now: number) {
+    // Reuse a print that has gone, else make a new one, else take the oldest.
+    let entry: Print | null = null
+    for (let i = 0; i < this.prints.length && !entry; i++) {
+      if (!this.prints[i].live) entry = this.prints[i]
+    }
+    if (!entry && this.prints.length < Math.max(this.maxPrints, 2)) {
       const object = global.scene.createSceneObject("Footprint")
       object.setParent(this.getSceneObject()) // removed with this object, e.g. on a test-menu restart
       object.layer = this.getSceneObject().layer
       const visual = object.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
       visual.mesh = this.footMesh
-      const material = this.material.clone()
-      visual.mainMaterial = material
-      entry = { object: object, transform: object.getTransform(), bornAt: now, material: material, brightness: -1, expired: false }
+      entry = {
+        id: 0, object: object, transform: object.getTransform(), visual: visual,
+        x: 0, z: 0, heading: toes, left: left, bornAt: now, eatenAt: -1, base: 1, level: -1, live: false
+      }
       this.prints.push(entry)
     } else if (!entry) {
-      entry = this.prints[this.nextReuse]
-      this.nextReuse = (this.nextReuse + 1) % this.prints.length
+      entry = this.prints[0]
+      for (let i = 1; i < this.prints.length; i++) {
+        if (this.prints[i].bornAt < entry.bornAt) entry = this.prints[i]
+      }
+      this.announceGone(entry.id, "recycled")
     }
-    entry.bornAt = now
-    entry.expired = false
-    entry.object.enabled = true
-    this.setBrightness(entry, 1)
 
-    entry.transform.setWorldPosition(position)
-    entry.transform.setWorldRotation(rotation)
-    entry.transform.setWorldScale(new vec3(0.01, 0.01, 0.01))
+    entry.id = this.nextId++
+    entry.x = x
+    entry.z = z
+    entry.heading = toes
+    entry.left = left
+    entry.bornAt = now
+    entry.eatenAt = -1
+    entry.base = 1
+    entry.live = true
+
+    entry.transform.setWorldPosition(new vec3(x, this.floorY + LIFT, z))
+    entry.transform.setWorldRotation(quat.angleAxis(yaw, UP))
+    this.setScale(entry, 1)
+    this.setLevel(entry, 0) // dark for the first instant, then it lands
 
     this.stepCount++
-    this.log("step " + this.stepCount + " at " + position.toString())
-    for (let i = 0; i < this.stepListeners.length; i++) {
-      this.stepListeners[i](position, this.stepCount)
+    const position = new vec3(x, this.floorY, z)
+    for (let i = 0; i < this.stepListeners.length; i++) this.stepListeners[i](position, this.stepCount)
+    if (this.printListeners.length > 0) {
+      const info = this.record(entry)
+      for (let i = 0; i < this.printListeners.length; i++) this.printListeners[i](info)
     }
   }
 
-  // New prints grow from a dot to full size with a small overshoot.
-  private animatePrints(now: number) {
-    const duration = 0.3
+  // A new print lands: it lights up at once, a touch large and bright, and
+  // settles in under half a second. Runs every frame, for new prints only.
+  private landPrints(head: vec3, now: number) {
     for (let i = 0; i < this.prints.length; i++) {
       const p = this.prints[i]
+      if (!p.live) continue
       const age = now - p.bornAt
-      if (p.expired || age > duration + 0.1) continue
-      const t = Math.min(age / duration, 1)
-      const s = 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) // ease out, overshoot
-      const scale = Math.max(s, 0.01)
-      p.transform.setWorldScale(new vec3(scale, scale, scale))
+      const eating = p.eatenAt >= 0
+      if (age > LAND_TIME + 0.1 && !eating) continue
+      if (age <= LAND_TIME + 0.1) this.setScale(p, 1 + 0.1 * (1 - smooth(age / 0.2)))
+      this.draw(p, head, now)
     }
   }
 
   // Prints fade with distance (a print is too small to read from far away)
-  // and with age. The material is opaque and SPECS shows black as nothing,
-  // so fading means scaling the colour toward black. Runs a few times a
-  // second, and only writes to a material when its value has changed.
+  // and with age. Runs a few times a second.
   private fadePrints(head: vec3, now: number) {
     for (let i = 0; i < this.prints.length; i++) {
-      const p = this.prints[i]
-      if (p.expired) continue
-
-      const age = now - p.bornAt
-      if (age >= this.holdSeconds + this.fadeSeconds) {
-        p.expired = true
-        p.object.enabled = false
-        continue
-      }
-      const byAge = 1 - smooth((age - this.holdSeconds) / Math.max(this.fadeSeconds, 0.01))
-
-      const position = p.transform.getWorldPosition()
-      const dx = position.x - head.x
-      const dz = position.z - head.z
-      const distance = Math.sqrt(dx * dx + dz * dz)
-      const byDistance = 1 - smooth((distance - this.fadeStart) / Math.max(this.fadeEnd - this.fadeStart, 0.01))
-
-      const brightness = Math.min(byAge, byDistance)
-      const visible = brightness > 0.01
-      if (p.object.enabled !== visible) p.object.enabled = visible
-      if (visible && Math.abs(brightness - p.brightness) > 0.01) this.setBrightness(p, brightness)
+      if (this.prints[i].live) this.draw(this.prints[i], head, now)
     }
   }
 
-  private setBrightness(p: Print, brightness: number) {
-    p.brightness = brightness
-    const c = this.printColor
-    p.material.mainPass.baseColor = new vec4(c.x * brightness, c.y * brightness, c.z * brightness, c.w)
+  // Works out how bright one print is now and shows it that way.
+  private draw(p: Print, head: vec3, now: number) {
+    const age = now - p.bornAt
+    if (age >= this.holdSeconds + this.fadeSeconds) return this.retire(p, "faded")
+    if (p.eatenAt >= 0 && now - p.eatenAt >= EAT_TIME) return this.retire(p, "eaten")
+
+    const byAge = 1 - smooth((age - this.holdSeconds) / Math.max(this.fadeSeconds, 0.01))
+    const dx = p.x - head.x
+    const dz = p.z - head.z
+    const distance = Math.sqrt(dx * dx + dz * dz)
+    const byDistance = 1 - smooth((distance - this.fadeStart) / Math.max(this.fadeEnd - this.fadeStart, 0.01))
+    p.base = Math.min(byAge, byDistance)
+
+    let brightness = p.base * (REST + (1 - REST) * (1 - smooth(age / LAND_TIME))) * smooth(age / 0.06)
+    if (p.eatenAt >= 0) brightness *= 1 - smooth((now - p.eatenAt) / EAT_TIME)
+    this.setLevel(p, Math.round(brightness * LEVELS))
+  }
+
+  private retire(p: Print, reason: FootprintGone) {
+    p.live = false
+    p.object.enabled = false
+    p.level = -1
+    this.announceGone(p.id, reason)
+  }
+
+  private announceGone(id: number, reason: FootprintGone) {
+    for (let i = 0; i < this.goneListeners.length; i++) this.goneListeners[i](id, reason)
+  }
+
+  // Prints at the same brightness step share one material.
+  private setLevel(p: Print, level: number) {
+    const clamped = Math.max(0, Math.min(LEVELS, level))
+    if (clamped === p.level) return
+    p.level = clamped
+    const visible = clamped > 0
+    if (p.object.enabled !== visible) p.object.enabled = visible
+    if (!visible) return
+
+    let material = this.levelMaterials[clamped]
+    if (!material) {
+      material = this.material.clone()
+      this.applyTexture(material)
+      const b = clamped / LEVELS
+      const c = this.printColor
+      // SPECS shows black as nothing, and the material adds its colour to
+      // what is behind it, so dimmer simply means darker.
+      material.mainPass.baseColor = new vec4(c.x * b, c.y * b, c.z * b, 1)
+      this.levelMaterials[clamped] = material
+    }
+    p.visual.mainMaterial = material
+  }
+
+  // The right foot is the left foot's artwork mirrored.
+  private setScale(p: Print, scale: number) {
+    p.transform.setLocalScale(new vec3(p.left ? scale : -scale, scale, scale))
+  }
+
+  private record(p: Print): Footprint {
+    return {
+      id: p.id,
+      position: new vec3(p.x, this.floorY, p.z),
+      heading: p.heading,
+      left: p.left,
+      bornAt: p.bornAt,
+      brightness: p.base
+    }
+  }
+
+  private find(id: number): Print | null {
+    for (let i = 0; i < this.prints.length; i++) {
+      if (this.prints[i].live && this.prints[i].id === id) return this.prints[i]
+    }
+    return null
   }
 
   // ---- floor height ----
@@ -346,33 +684,180 @@ export class FootstepTrail extends BaseScriptComponent {
       if (this.cameraTransform) {
         this.log("floor found " + (this.cameraTransform.getWorldPosition().y - floorWorldY).toFixed(0) + " cm below the head")
       }
-    } else if (Math.abs(floorWorldY - this.floorY) >= 2) {
-      this.log("floor corrected by " + (floorWorldY - this.floorY).toFixed(1) + " cm")
+    } else if (Math.abs(floorWorldY - this.floorTarget) >= 2) {
+      this.log("floor corrected by " + (floorWorldY - this.floorTarget).toFixed(1) + " cm")
     }
     this.floorFallbackSet = true
 
     // Until the finder locks it commits a fresh estimate every few seconds.
-    // Prints already on the ground would visibly hop with each one, so small
-    // changes wait for the lock; only a clear error moves them straight away.
+    // Small changes wait for the lock, so prints on the ground stay put.
     const locked = this.floorFinder !== null && this.floorFinder.isLocked()
-    if (this.prints.length > 0 && !locked && Math.abs(floorWorldY - this.floorY) < SETTLE_TOLERANCE) return
-    this.moveFloorTo(floorWorldY)
+    if (this.hasLivePrints() && !locked && Math.abs(floorWorldY - this.floorTarget) < SETTLE_TOLERANCE) return
+    this.setFloorTarget(floorWorldY)
   }
 
   private onCalibrationChanged = (state: FloorCalibrationState): void => {
     if (state !== FloorCalibrationState.Locked || !this.floorFinder) return
     this.log("floor locked")
-    this.moveFloorTo(this.floorFinder.getFloorWorldY())
+    this.setFloorTarget(this.floorFinder.getFloorWorldY())
   }
 
+  private setFloorTarget(y: number) {
+    this.floorTarget = y
+    if (!this.hasLivePrints()) this.floorY = y // nothing on the ground to disturb
+  }
 
-  // Moves the prints already on the ground to the new height as well.
-  private moveFloorTo(y: number) {
-    this.floorY = y
+  // Prints on the ground glide to a corrected floor height instead of jumping.
+  private easeFloor(dt: number) {
+    const gap = this.floorTarget - this.floorY
+    if (gap === 0) return
+    this.floorY = Math.abs(gap) < 0.02 ? this.floorTarget : this.floorY + gap * (1 - Math.exp(-dt / FLOOR_EASE))
     for (let i = 0; i < this.prints.length; i++) {
-      const p = this.prints[i].transform.getWorldPosition()
-      this.prints[i].transform.setWorldPosition(new vec3(p.x, this.floorY + 0.5, p.z))
+      const p = this.prints[i]
+      if (p.live) p.transform.setWorldPosition(new vec3(p.x, this.floorY + LIFT, p.z))
     }
+  }
+
+  private hasLivePrints(): boolean {
+    for (let i = 0; i < this.prints.length; i++) {
+      if (this.prints[i].live) return true
+    }
+    return false
+  }
+
+  // ---- artwork ----
+
+  // Puts the footprint texture in the material's base texture slot. False if
+  // the material has no such slot.
+  private applyTexture(material: Material): boolean {
+    if (!this.texture) return false
+    try {
+      const pass = material.mainPass
+      if (pass.baseTex === undefined) return false
+      pass.baseTex = this.texture
+      return true
+    } catch (e) {
+      return false
+    }
+  }
+
+  // Draws the left shoe print once: a sole with a bright rim, tread grooves,
+  // and a soft glow around it. White on black; the material tints it. Black
+  // adds nothing on an additive material, so the quad's edges never show.
+  private buildTexture(): Texture | null {
+    try {
+      const texture = ProceduralTextureProvider.createWithFormat(TEX_WIDTH, TEX_HEIGHT, TextureFormat.RGBA8Unorm)
+      const data = new Uint8Array(TEX_WIDTH * TEX_HEIGHT * 4)
+      for (let row = 0; row < TEX_HEIGHT; row++) {
+        const z = ((row + 0.5) / TEX_HEIGHT - 0.5) * QUAD_LENGTH // rows run upward: heel first
+        for (let column = 0; column < TEX_WIDTH; column++) {
+          const x = ((column + 0.5) / TEX_WIDTH - 0.5) * QUAD_WIDTH
+          const value = Math.round(255 * this.glowAt(x, z))
+          const i = (row * TEX_WIDTH + column) * 4
+          data[i] = data[i + 1] = data[i + 2] = value
+          data[i + 3] = 255
+        }
+      }
+      ;(texture.control as ProceduralTextureProvider).setPixels(0, 0, TEX_WIDTH, TEX_HEIGHT, data)
+      return texture
+    } catch (e) {
+      print("FootstepTrail: could not draw the footprint texture (" + e + ")")
+      return null
+    }
+  }
+
+  // Brightness 0 to 1 of the left shoe print at a point, in cm from the
+  // middle of the print. +Z is toward the toes. +X is the wearer's left, so
+  // the inner side of the left foot, with the big toe, is at -X.
+  private glowAt(x: number, z: number): number {
+    // Distance to the outline: negative inside, positive outside.
+    const ellipse = (cx: number, cz: number, rx: number, rz: number) => {
+      const dx = (x - cx) / rx
+      const dz = (z - cz) / rz
+      return (Math.sqrt(dx * dx + dz * dz) - 1) * Math.min(rx, rz)
+    }
+    const join = (a: number, b: number, k: number) => {
+      const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k))
+      return b + (a - b) * h - k * h * (1 - h)
+    }
+    // The forefoot is wide at the ball and narrows to a toe that leans inward.
+    const ball = ellipse(0.7, 3.4, 5.2, 5.2)
+    const toe = ellipse(-0.5, 9.1, 3.9, 4.2)
+    const heel = ellipse(-0.1, -9.0, 3.7, 4.2)
+    const d = Math.min(join(ball, toe, 2.6), heel)
+
+    let value: number
+    if (d < 0) {
+      // Inside: a bright rim, and soft-edged tread grooves across the sole.
+      const stripe = Math.abs((((z + 0.22 * Math.abs(x)) / 2.3) % 1 + 1) % 1 - 0.5) // 0 in a groove's middle
+      const fill = 0.44 * (0.3 + 0.7 * smooth((stripe - 0.07) / 0.1))
+      const rim = Math.exp(d / 0.8)
+      value = fill + (1 - fill) * rim
+    } else {
+      // Outside: glow that falls away quickly, then lingers faintly.
+      value = 0.6 * Math.exp(-d / 1.3) + 0.14 * Math.exp(-d / 3.6)
+    }
+    // Reach true black before the edge of the quad.
+    const edge = Math.min(QUAD_WIDTH / 2 - Math.abs(x), QUAD_LENGTH / 2 - Math.abs(z))
+    return Math.max(0, Math.min(1, value * smooth(edge / 2)))
+  }
+
+  // A flat quad in the XZ plane, toes toward +Z, for the footprint texture.
+  private buildQuadMesh(): RenderMesh {
+    const builder = this.newMeshBuilder()
+    const w = QUAD_WIDTH / 2
+    const l = QUAD_LENGTH / 2
+    builder.appendVerticesInterleaved([
+      -w, 0, -l, 0, 1, 0, 0, 0,
+      w, 0, -l, 0, 1, 0, 1, 0,
+      w, 0, l, 0, 1, 0, 1, 1,
+      -w, 0, l, 0, 1, 0, 0, 1
+    ])
+    // Both windings: one faces up for the left foot, the other for the
+    // mirrored right foot, so each print is drawn exactly once.
+    builder.appendIndices([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2])
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  // Used only when the material cannot take a texture: an oval sole and a
+  // round heel, about 25 cm long.
+  private buildOvalMesh(): RenderMesh {
+    const builder = this.newMeshBuilder()
+    let vertexCount = 0
+    const addOval = (centreZ: number, radiusX: number, radiusZ: number) => {
+      const segments = 20
+      const centreIndex = vertexCount
+      builder.appendVerticesInterleaved([0, 0, centreZ, 0, 1, 0, 0.5, 0.5])
+      vertexCount++
+      for (let i = 0; i < segments; i++) {
+        const a = (i / segments) * Math.PI * 2
+        const c = Math.cos(a)
+        const s = Math.sin(a)
+        builder.appendVerticesInterleaved([c * radiusX, 0, centreZ + s * radiusZ, 0, 1, 0, 0.5 + c * 0.5, 0.5 + s * 0.5])
+        vertexCount++
+      }
+      for (let i = 0; i < segments; i++) {
+        const a = centreIndex + 1 + i
+        const b = centreIndex + 1 + ((i + 1) % segments)
+        builder.appendIndices([centreIndex, a, b, centreIndex, b, a])
+      }
+    }
+    addOval(4.5, 4.6, 8.2) // sole
+    addOval(-8.6, 3.4, 3.6) // heel
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  private newMeshBuilder(): MeshBuilder {
+    const builder = new MeshBuilder([
+      { name: "position", components: 3 },
+      { name: "normal", components: 3 },
+      { name: "texture0", components: 2 }
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+    return builder
   }
 
   // ---- helpers ----
@@ -397,45 +882,6 @@ export class FootstepTrail extends BaseScriptComponent {
       if (found) return found
     }
     return null
-  }
-
-  // A flat footprint about 25 cm long lying in the XZ plane, toes toward +Z:
-  // an oval sole and a round heel.
-  private buildFootMesh(): RenderMesh {
-    const builder = new MeshBuilder([
-      { name: "position", components: 3 },
-      { name: "normal", components: 3 },
-      { name: "texture0", components: 2 }
-    ])
-    builder.topology = MeshTopology.Triangles
-    builder.indexType = MeshIndexType.UInt16
-
-    let vertexCount = 0
-    const addOval = (centreZ: number, radiusX: number, radiusZ: number) => {
-      const segments = 20
-      const centreIndex = vertexCount
-      builder.appendVerticesInterleaved([0, 0, centreZ, 0, 1, 0, 0.5, 0.5])
-      vertexCount++
-      for (let i = 0; i < segments; i++) {
-        const a = (i / segments) * Math.PI * 2
-        const c = Math.cos(a)
-        const s = Math.sin(a)
-        builder.appendVerticesInterleaved([c * radiusX, 0, centreZ + s * radiusZ, 0, 1, 0, 0.5 + c * 0.5, 0.5 + s * 0.5])
-        vertexCount++
-      }
-      for (let i = 0; i < segments; i++) {
-        const a = centreIndex + 1 + i
-        const b = centreIndex + 1 + ((i + 1) % segments)
-        // Both windings, so the print shows whichever way the material culls.
-        builder.appendIndices([centreIndex, a, b, centreIndex, b, a])
-      }
-    }
-
-    addOval(4.5, 4.6, 8.2) // sole
-    addOval(-8.6, 3.4, 3.6) // heel
-
-    builder.updateMesh()
-    return builder.getMesh()
   }
 
   private log(message: string) {

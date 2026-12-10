@@ -361,6 +361,24 @@ export class DovePetEggPicker extends BaseScriptComponent {
     }
   }
 
+  /**
+   * One egg alone, standing right on the spot (no row), facing the viewer. Returns where that
+   * egg rests, in world space, so another script can bring it there before picking starts.
+   */
+  placeSingleOnSurface(element: EggElement, spot: vec3, viewerPosition: vec3): vec3 {
+    if (!this.valid) {
+      return spot
+    }
+    this.placeOnSurface(spot, viewerPosition, 0)
+    const i = EGG_ELEMENTS.indexOf(element)
+    const orig = this.origLocalPos[i]
+    this.basePos[i] = new vec3(0, orig.y, 0)
+    if (!this.pickingEnabled) {
+      this.eggTransforms[i].setLocalPosition(this.basePos[i])
+    }
+    return this.getSceneObject().getTransform().getWorldTransform().multiplyPoint(this.basePos[i])
+  }
+
   /** Place EggPickerRoot in front of the viewer at eye level + offset, facing the viewer. */
   repositionInFrontOf(viewer: Transform): void {
     if (!this.valid || isNull(viewer)) {

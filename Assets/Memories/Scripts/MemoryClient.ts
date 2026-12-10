@@ -61,7 +61,7 @@ export class MemoryClient {
       asset = null
     }
     if (!asset) {
-      print("MemoryClient: no Assets/Local/memory-server.json, so the Lens keeps its prepared memory.")
+      print("MemoryClient: no Assets/Local/memory-server.json, so the Lens keeps its prepared memory (setup: MemoriesServer/README.md).")
       return null
     }
     try {
@@ -69,7 +69,7 @@ export class MemoryClient {
       const url = typeof data.url === "string" ? data.url.trim().replace(/\/+$/, "") : ""
       const key = typeof data.key === "string" ? data.key.trim() : ""
       if (!url || !key) {
-        print("MemoryClient: memory-server.json needs both url and key.")
+        print("MemoryClient: memory-server.json has no url and key (a placeholder), so the Lens keeps its prepared memory.")
         return null
       }
       print(`MemoryClient: server configured (${url.replace(/^(https?:\/\/)[^.]+/, "$1...")}, key ${key.length} characters).`)

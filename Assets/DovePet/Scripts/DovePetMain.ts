@@ -1,8 +1,10 @@
 // DovePetMain.ts
 // Owns: the phase flow Surface -> Pick -> Hatching -> Hatched and Start Over. The user first
 // looks at a table (SPECS surface detection) and pinches or keeps looking to choose a spot.
-// The three eggs then stand on the table behind that spot; the picked egg hops onto the spot
-// and hatches there. Reads like an
+// With skyHole wired (the walk-up intro), a crack and a spotlight appear on that spot; walking
+// up opens it onto a sky beneath the floor, an adult dove crosses that sky and one egg of a
+// random element rises out of the hole; pinching it hatches it there. Without skyHole, the
+// three eggs stand behind the spot and the picked egg hops onto it. Reads like an
 // orchestration table: it forwards controller events to the state machine, the UI and audio.
 // @inputs: picker, placer, hatch, audio (controllers), ui (DovePetUI), cameraObject (optional),
 //          prompt strings per phase, hatchedTextTemplate, repositionEggsOnRestart, debugColliders.
@@ -14,8 +16,9 @@ import { DovePetEggPicker } from "./DovePetEggPicker"
 import { DovePetSurfacePlacer } from "./DovePetSurfacePlacer"
 import { DovePetHatchController } from "./DovePetHatchController"
 import { DovePetAudioController } from "./DovePetAudioController"
+import { DovePetSkyHole } from "./DovePetSkyHole"
 import { DovePetPhase, DovePetState } from "./DovePetState"
-import { EggElement, ELEMENT_DISPLAY_NAMES, PlacementResult } from "./DovePetSceneContracts"
+import { EggElement, EGG_ELEMENTS, ELEMENT_DISPLAY_NAMES, PlacementResult } from "./DovePetSceneContracts"
 
 @component
 export class DovePetMain extends BaseScriptComponent {
@@ -37,6 +40,11 @@ export class DovePetMain extends BaseScriptComponent {
 
   @input
   ui: DovePetUI
+
+  @input
+  @allowUndefined
+  @hint("Walk-up intro: crack, sky hole and the adult dove bringing one egg. Leave empty for the three-egg row.")
+  skyHole: DovePetSkyHole
 
   @input
   @allowUndefined
@@ -72,6 +80,12 @@ export class DovePetMain extends BaseScriptComponent {
   @input
   @hint("Shown when the user touches the dove with the palm facing down")
   palmUpHint: string = "Turn your palm up."
+  @input walkTitle: string = "Something is cracking"
+  @input walkHint: string = "Walk up to the crack."
+  @input skyTitle: string = "Look into the sky"
+  @input skyHint: string = "Something is coming."
+  @input eggTitle: string = "An egg!"
+  @input eggHint: string = "Pinch the egg."
 
   private state = new DovePetState()
   private started = false
@@ -79,6 +93,9 @@ export class DovePetMain extends BaseScriptComponent {
   // Set when another area (B Behaviour's walk-to-the-circle) chooses the hatch spot.
   private externalSpot = false
   private pendingSpot: PlacementResult | null = null
+  // The walk-up intro's single egg.
+  private introElement: EggElement | null = null
+  private introEggRest: vec3 = vec3.zero()
 
   onAwake(): void {
     // Own-component work only: siblings have not awoken yet.
@@ -116,6 +133,10 @@ export class DovePetMain extends BaseScriptComponent {
     this.hatch.setViewer(cameraTransform)
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
+    if (this.useIntro()) {
+      this.skyHole.onOpened.add(() => this.handleSkyOpened())
+      this.skyHole.onEggDelivered.add(() => this.handleEggDelivered())
+    }
     this.placer.onPlaced.add((result) => this.handleSurfaceChosen(result))
     this.hatch.onEggLanded.add(() => this.audio.playPlace())
     this.hatch.onCrack.add(() => this.audio.playCrack())
@@ -156,10 +177,28 @@ export class DovePetMain extends BaseScriptComponent {
    */
   placeEggsAt(position: vec3, rotation: quat): void {
     this.externalSpot = true
+    if (this.useIntro()) {
+      this.hideOtherAreaRing()
+      if (this.skyHole.isBusy()) return
+    }
     if (!this.started) {
       this.pendingSpot = { position: position, rotation: rotation }
       return
     }
+    // A floor estimate can sit a little below the real floor: stand the eggs on the surface
+    // the world mesh actually finds there (as the table placement does), if it finds one.
+    this.placer.snapToSurface(position, (surfaceY) => {
+      let spot = position
+      if (surfaceY !== null && Math.abs(surfaceY - position.y) >= 0.5) {
+        spot = new vec3(position.x, surfaceY, position.z)
+        print("[DovePetMain] Spot moved " + (surfaceY - position.y).toFixed(1) + " cm onto the surface found there")
+      }
+      this.standEggsAt(spot, rotation)
+    })
+  }
+
+  private standEggsAt(position: vec3, rotation: quat): void {
+    if (!this.started) return
     if (this.state.phase === DovePetPhase.Pick) {
       this.state.reset()
     }
@@ -183,8 +222,10 @@ export class DovePetMain extends BaseScriptComponent {
     this.picker.setPickingEnabled(false)
     if (!this.state.selectEgg(element)) return
     this.audio.playSelect()
-    // The chosen egg drops onto the table spot and hatches there.
-    this.hatch.playHatch(this.picker.getEggObject(element), element, surface.position, this.viewerPosition())
+    // The chosen egg drops onto the table spot and hatches there. After the walk-up intro it
+    // hatches where it landed, on the hole's edge (the spot itself is open sky).
+    const hatchAt = this.useIntro() && element === this.introElement ? this.floorUnder(this.introEggRest, surface.position.y) : surface.position
+    this.hatch.playHatch(this.picker.getEggObject(element), element, hatchAt, this.viewerPosition())
   }
 
   private handleHatched(): void {
@@ -214,6 +255,78 @@ export class DovePetMain extends BaseScriptComponent {
     return this.hatchedTextTemplate.replace("{element}", name)
   }
 
+  // --- Walk-up intro (steps 2-4) -------------------------------------------------
+
+  private useIntro(): boolean {
+    return !isNull(this.skyHole)
+  }
+
+  /** Crack and spotlight on the spot; one egg of a random element waits in the sky below. */
+  private startIntro(): void {
+    const surface = this.state.surface
+    if (surface === null) return
+    this.picker.setPickingEnabled(false)
+    this.picker.hideAll()
+    this.ui.hideEggLabels()
+    this.introElement = EGG_ELEMENTS[Math.floor(Math.random() * EGG_ELEMENTS.length)]
+    // The egg lands on solid floor at the hole's edge nearest the user, not over the open sky.
+    const viewer = this.viewerPosition()
+    const toViewer = new vec3(viewer.x - surface.position.x, 0, viewer.z - surface.position.z)
+    const away = toViewer.length > 0.01 ? toViewer.normalize() : vec3.forward()
+    const eggSpot = surface.position.add(away.uniformScale(this.skyHole.holeRadiusCm + 9))
+    this.introEggRest = this.picker.placeSingleOnSurface(this.introElement, eggSpot, viewer)
+    if (this.skyHole.isOpen()) {
+      // Start Over: the hole is already open, so the bird brings a new egg straight away.
+      this.handleSkyOpened()
+      return
+    }
+    this.skyHole.begin(surface.position, surface.rotation, isNull(this.cameraObject) ? null : this.cameraObject.getTransform())
+    if (!this.externalSpot) {
+      this.ui.showPromptPanel()
+      this.ui.setPrompt(this.walkTitle, this.walkHint, "none")
+    }
+  }
+
+  private handleSkyOpened(): void {
+    if (!this.started || this.state.phase !== DovePetPhase.Pick || this.introElement === null) return
+    this.audio.playCrack()
+    this.ui.showPromptPanel()
+    this.ui.setPrompt(this.skyTitle, this.skyHint, "none")
+    this.skyHole.deliver(this.picker.getEggObject(this.introElement), this.introEggRest)
+  }
+
+  private handleEggDelivered(): void {
+    if (!this.started || this.state.phase !== DovePetPhase.Pick || this.introElement === null) return
+    this.audio.playPlace()
+    this.picker.showOnly(this.introElement)
+    this.picker.setPickingEnabled(true)
+    this.ui.showPromptPanel()
+    this.ui.setPrompt(this.eggTitle, this.eggHint, "egg")
+  }
+
+  /**
+   * B Behaviour marks the spot with a ring; with the walk-up intro the crack marks it instead.
+   * Found by what it can do (setMarkerVisible), so A Dove needs nothing from B's code.
+   */
+  private hideOtherAreaRing(): void {
+    const visit = (obj: SceneObject): boolean => {
+      const scripts = obj.getComponents("Component.ScriptComponent") as any[]
+      for (let i = 0; i < scripts.length; i++) {
+        if (scripts[i] && typeof scripts[i].setMarkerVisible === "function") {
+          scripts[i].setMarkerVisible("HatchAnchor", false)
+          return true
+        }
+      }
+      for (let i = 0; i < obj.getChildrenCount(); i++) {
+        if (visit(obj.getChild(i))) return true
+      }
+      return false
+    }
+    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
+      if (visit(global.scene.getRootObject(i))) return
+    }
+  }
+
   private handleRestart(): void {
     if (!this.started) return
     this.placer.stopPlacement()
@@ -233,8 +346,9 @@ export class DovePetMain extends BaseScriptComponent {
         this.picker.setPickingEnabled(false)
         this.picker.hideAll()
         if (this.externalSpot) {
-          // Another area places the eggs: no table search and no prompt for it.
-          this.placer.stopPlacement()
+          // Another area places the eggs and gives the prompt. The ring still shows where a
+          // surface is found as the wearer looks around, but it chooses nothing.
+          this.placer.startPlacement(true)
           this.ui.hidePromptPanel()
           this.ui.hideEggLabels()
           this.ui.hideRestartButton()
@@ -247,6 +361,13 @@ export class DovePetMain extends BaseScriptComponent {
         this.placer.startPlacement()
         break
       case DovePetPhase.Pick:
+        if (this.useIntro()) {
+          // The crack marks the spot instead of the ring.
+          this.placer.stopPlacement(false)
+          this.ui.hideRestartButton()
+          this.startIntro()
+          break
+        }
         // Keep the ring on the chosen spot so the user sees where the egg will hatch.
         this.placer.stopPlacement(!this.externalSpot)
         this.placeEggRowOnSurface()
@@ -298,6 +419,10 @@ export class DovePetMain extends BaseScriptComponent {
       if (child.name === "EggLabelsUIRoot") return child
     }
     return null
+  }
+
+  private floorUnder(p: vec3, floorY: number): vec3 {
+    return new vec3(p.x, floorY, p.z)
   }
 
   private viewerPosition(): vec3 {
