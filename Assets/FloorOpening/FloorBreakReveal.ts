@@ -184,8 +184,8 @@ export class FloorBreakReveal extends BaseScriptComponent {
   openDistance: number = 150
 
   @input
-  @hint("Break as soon as this object is switched on, with no hint crack first. For a flow that switches the opening on at the moment the floor breaks (Core/Scripts/FloorOpeningOption).")
-  breakWhenShown: boolean = false
+  @hint("On: a crack of light shows first, and the floor breaks when the wearer walks up. Off: nothing shows until another script calls breakNow(), as Core/Scripts/FloorOpeningOption does when the floor breaks in the main flow.")
+  hint: boolean = true
 
   @input
   @hint("For testing in the Preview: break this many seconds after the first crack appears. 0 waits for the wearer.")
@@ -267,8 +267,6 @@ export class FloorBreakReveal extends BaseScriptComponent {
   private openedListeners: (() => void)[] = []
 
   onAwake() {
-    // Awake runs when the object is first switched on, which for such a flow is the moment it breaks.
-    if (this.breakWhenShown) this.breakAsked = true
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
   }
 
@@ -314,15 +312,28 @@ export class FloorBreakReveal extends BaseScriptComponent {
       return
     }
     if (!this.controller.startClosed) this.log("the floor window is not set to Start Closed, so its hole shows before the floor breaks")
-    this.hintObject.enabled = true
     this.stage = Stage.Hint
     this.stageStart = now
+    if (!this.hint) {
+      // Built ahead, so the break starts at once when it is asked for.
+      this.log("ready, hidden until breakNow()")
+      return
+    }
+    this.hintObject.enabled = true
     this.play(this.crackVoice, this.crackSound, 0.45)
     this.log("the first crack appears")
   }
 
   private updateHint(now: number) {
     const t = now - this.stageStart
+    if (!this.hint) {
+      if (this.breakAsked) {
+        this.stage = Stage.Arming
+        this.stageStart = now
+        this.log("asked to break, waiting for a steady look at the floor")
+      }
+      return
+    }
     if (t <= HINT_SECONDS + 0.1 || this.breakAsked) {
       const k = this.breakAsked ? 1 : Math.min(t / HINT_SECONDS, 1)
       const eased = 1 - (1 - k) * (1 - k)

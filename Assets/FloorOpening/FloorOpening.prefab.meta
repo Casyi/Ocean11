@@ -129,6 +129,9 @@
     eyeHeight: true
     autoPlace: true
     debugTimeScale: true
+    startClosed: true
+    glass: true
+    foodStand: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -179,6 +182,9 @@
       eyeHeight: !<float> 150.000000
       autoPlace: true
       debugTimeScale: !<float> 1.000000
+      startClosed: false
+      glass: true
+      foodStand: true
   ScriptTypes:
     "":
       {}

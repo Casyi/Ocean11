@@ -447,6 +447,7 @@
       crackSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       breakSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       openDistance: !<float> 150.000000
+      hint: false
       testOpenAfter: !<float> 0.000000
       testHoldAt: !<float> 0.000000
       pictureGain: 1.300000

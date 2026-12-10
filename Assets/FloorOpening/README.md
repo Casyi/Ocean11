@@ -2,12 +2,12 @@
 
 A hole broken through the floor, after Magritte: a jagged opening in the concrete with the sky underneath. It was
 built in a separate project (PigeonFloor), with a pane of glass over the hole, pigeons under it and a bread stand.
-Nothing in the Ocean11 scene uses it yet.
+In the integrated scene it is the `FloorOpening` object at the hatch spot (see "In the integrated scene" below).
 
-For Ocean11 the prefab is set up as an **open hole** (Justin, 10 Dec): the floor breaks and falls into the sky, and
-the hole has no glass, no stand, no pigeons and no rubble, so the egg and the cloud of the storyboard can come out of
-it. PigeonFloor's set-up comes back with **Glass** and **Food Stand** on, **Pigeon Count** 7 and **Rubble Prefab**
-`Meshes/concrete_rubble.glb`. The pictures below show that set-up.
+For Ocean11 that object is an **open hole** (Justin, 10 Dec). The floor breaks and falls into the sky, and the hole
+has no glass, no stand, no pigeons and no rubble, so the egg and the cloud of the storyboard can come out of it.
+`FloorOpening.prefab` still has PigeonFloor's set-up: **Glass** and **Food Stand** on, **Pigeon Count** 7 and the
+rubble, with no `FloorBreakReveal`. The pictures below show that set-up.
 
 ![The opening, empty](../../Docs/FloorOpening/idle.jpg)
 ![Pigeons feeding under the glass](../../Docs/FloorOpening/feeding.jpg)
@@ -29,7 +29,8 @@ off:
   **Shape Seed** for a different outline and **Opening Size** for its width (cm).
 - With **Auto Place** on, the opening places itself on the floor 2.5 m in front of the wearer at start. It looks for
   the real floor and falls back to **Eye Height** when it cannot find one.
-- With **Start Closed** on (as in the prefab), the floor stays whole until `FloorBreakReveal` breaks it; see below.
+- With **Start Closed** on (as on the integrated scene's object), the floor stays whole until `FloorBreakReveal`
+  breaks it; see below.
 - PigeonFloor's set-up only (glass, stand, pigeons): the hole starts empty. When the wearer walks up and looks down
   into it, a pigeon rises from the sky below and lands under the glass. A stand beside the hole holds bread. Pinch at
   the dish to take a piece, then drop or toss it. Each piece that lands on the glass brings more pigeons to eat. In
@@ -38,8 +39,14 @@ off:
 ## How to use it
 
 Drag `FloorOpening.prefab` into the scene, or add it as an area prefab in the test menu. All inputs are already wired.
-To see the break in the Preview without walking up to it, set **Test Open After** on its `FloorBreakReveal` to 3.
-With every test-menu area running, the Lens takes about 20 s to start in the Preview.
+To try the break on its own:
+
+1. Add `FloorBreakReveal` to an instance, with **Controller** set to its `FloorWindowController`, **Break Material**
+   `Behaviour/Materials/FloorBreak.mat` and **Glow Material** `Behaviour/Materials/FootprintGlow.mat`.
+2. Turn the controller's **Start Closed** on.
+3. Set **Test Open After** to 3.
+
+In the integrated scene it is already wired. In the Preview, walk the camera to within 130 cm of area B's crack.
 To build it by hand instead, make an object with two empty children (for the pigeons and the crumbs), add
 `FloorWindowController`, and fill its inputs from the folders below.
 
@@ -56,8 +63,9 @@ no lip and no crack bands, and switches off the authored glass sheens.
 
 ## The floor breaking open (FloorBreakReveal)
 
-`FloorBreakReveal.ts` sits on the prefab's root, next to the controller, whose **Start Closed** is on. The floor stays
-whole until it breaks:
+`FloorBreakReveal.ts` sits next to the controller, whose **Start Closed** is on. The floor stays whole until it
+breaks. With **Hint** on, which is the default, it goes like this (the integrated scene skips step 1 and lets area B's
+crack be the hint):
 
 1. **Hint.** Once the window has found the floor, one thin crack of light runs across the spot (1.2 s) and breathes.
 2. **Break.** When the wearer's head comes within **Open Distance** (150 cm, along the floor) of the middle of the
@@ -95,17 +103,24 @@ From Max van Leeuwen's talk "Make Stuff Move" (UnitedXR Europe 2026, 19:40–21:
 
 ### In the integrated scene
 
-The scene has its own `FloorOpening` object, switched off, and bozxm's `Core/Scripts/FloorOpeningOption` on the hatch
-spot. When area B's crack opens (`GameBus.floorOpened`), the option:
+The scene has its own `FloorOpening` object, driven by bozxm's `Core/Scripts/FloorOpeningOption` (Use Floor Opening on).
+Its `FloorBreakReveal` has **Hint** off, and its window has Start Closed on, a 12-piece break and an 80 cm opening.
 
-1. puts the opening there, turned to the wearer, and switches it on;
-2. hides the old crack's meshes in the same frame.
+1. **At start.** The option switches the opening on. It builds its hole and pieces, but nothing of it shows.
+2. **Before the break.** Area B's crack lines at the hatch spot are the hint.
+3. **When that crack opens** (`GameBus.floorOpened`), the option:
+   - moves the opening there and turns it to the wearer;
+   - hides the old crack's meshes in the same frame;
+   - calls `breakNow()`.
 
-The object's `FloorBreakReveal` has **Break When Shown** on, so the floor breaks there at once, with no hint crack.
-Area B's crack lines are the hint before it. Its pieces fall into the sky, and the egg and dove come up through the
-open hole.
+The floor breaks there and its pieces fall into the sky. The egg and dove come up through the open hole. In the
+Preview, the cracks lit up about 0.1–0.7 s after the old crack opened, and the pieces fell 0.3 s later.
 
-Inputs: **Break When Shown**, **Open Distance**, **Test Open After** (Preview: break by itself after so many seconds), **Test Hold At**
+Building the opening only when the floor opened left the spot empty for about 4 s in the Preview. That is why it is
+built at start.
+
+Inputs: **Hint** (on: a crack of light first, and the break comes when the wearer walks up; off: hidden until
+`breakNow()`), **Open Distance**, **Test Open After** (Preview: break by itself after so many seconds), **Test Hold At**
 (Preview: freeze the fall for screenshots), **Picture Gain** (brightness of the floor picture), **Piece Count**,
 **Seed**, and optional **Crack Sound** and **Break Sound**. Other scripts can call `breakNow()`, `isOpen()` and
 `onOpened(cb)`.
