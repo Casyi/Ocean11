@@ -16,11 +16,22 @@
 import { AutoFloorFinder } from "AutoFloorFinder.lspkg/Scripts/AutoFloorFinder"
 
 const UP = new vec3(0, 1, 0)
+const MIN_FLOOR_BELOW_EYES = 125 // cm
+const FADE_INTERVAL = 0.25 // seconds between fade updates
+
+// 0 below 0, 1 above 1, and a soft S-curve between: slow start, slow end.
+function smooth(t: number): number {
+  const x = Math.min(Math.max(t, 0), 1)
+  return x * x * (3 - 2 * x)
+}
 
 type Print = {
   object: SceneObject
   transform: Transform
   bornAt: number
+  material: Material // its own clone, so each print can fade on its own
+  brightness: number // last value written to the material, 0 to 1
+  expired: boolean // faded out by age: hidden for good, slot free for reuse
 }
 
 @component
@@ -46,6 +57,22 @@ export class FootstepTrail extends BaseScriptComponent {
   eyeHeight: number = 160
 
   @input
+  @hint("Prints nearer than this many cm (along the floor) are at full brightness")
+  fadeStart: number = 250
+
+  @input
+  @hint("Prints fade out between fadeStart and this distance in cm, and are hidden beyond it")
+  fadeEnd: number = 400
+
+  @input
+  @hint("Seconds a print stays at full brightness")
+  holdSeconds: number = 30
+
+  @input
+  @hint("Seconds a print then takes to fade to nothing")
+  fadeSeconds: number = 20
+
+  @input
   @widget(new ColorWidget())
   printColor: vec4 = new vec4(1.0, 0.72, 0.1, 1.0)
 
@@ -64,6 +91,7 @@ export class FootstepTrail extends BaseScriptComponent {
 
   private prints: Print[] = []
   private nextReuse = 0
+  private lastFadeTime = 0
   private leftFootNext = true
 
   private anchor: vec3 | null = null // head position (flattened) at the last print
@@ -85,7 +113,7 @@ export class FootstepTrail extends BaseScriptComponent {
 
   /** Floor positions of the prints that currently exist, oldest first. */
   getPrintPositions(): vec3[] {
-    const ordered = this.prints.slice().sort((a, b) => a.bornAt - b.bornAt)
+    const ordered = this.prints.filter((p) => !p.expired).sort((a, b) => a.bornAt - b.bornAt)
     return ordered.map((p) => p.transform.getWorldPosition())
   }
 
@@ -137,6 +165,10 @@ export class FootstepTrail extends BaseScriptComponent {
     }
 
     this.animatePrints(now)
+    if (now - this.lastFadeTime > FADE_INTERVAL) {
+      this.lastFadeTime = now
+      this.fadePrints(head, now)
+    }
 
     if (!this.printsEnabled) {
       this.anchor = null // start the stride from wherever the wearer is when prints come back
@@ -192,21 +224,32 @@ export class FootstepTrail extends BaseScriptComponent {
   }
 
   private dropPrint(position: vec3, rotation: quat, now: number) {
-    let entry: Print
-    if (this.prints.length < this.maxPrints) {
+    // Reuse a print that has faded out, else make a new one, else take the oldest.
+    let entry: Print | null = null
+    for (let i = 0; i < this.prints.length; i++) {
+      if (this.prints[i].expired) {
+        entry = this.prints[i]
+        break
+      }
+    }
+    if (!entry && this.prints.length < this.maxPrints) {
       const object = global.scene.createSceneObject("Footprint")
       object.setParent(this.getSceneObject()) // removed with this object, e.g. on a test-menu restart
       object.layer = this.getSceneObject().layer
       const visual = object.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
       visual.mesh = this.footMesh
-      visual.mainMaterial = this.material
-      entry = { object: object, transform: object.getTransform(), bornAt: now }
+      const material = this.material.clone()
+      visual.mainMaterial = material
+      entry = { object: object, transform: object.getTransform(), bornAt: now, material: material, brightness: -1, expired: false }
       this.prints.push(entry)
-    } else {
+    } else if (!entry) {
       entry = this.prints[this.nextReuse]
       this.nextReuse = (this.nextReuse + 1) % this.prints.length
-      entry.bornAt = now
     }
+    entry.bornAt = now
+    entry.expired = false
+    entry.object.enabled = true
+    this.setBrightness(entry, 1)
 
     entry.transform.setWorldPosition(position)
     entry.transform.setWorldRotation(rotation)
@@ -225,12 +268,48 @@ export class FootstepTrail extends BaseScriptComponent {
     for (let i = 0; i < this.prints.length; i++) {
       const p = this.prints[i]
       const age = now - p.bornAt
-      if (age > duration + 0.1) continue
+      if (p.expired || age > duration + 0.1) continue
       const t = Math.min(age / duration, 1)
       const s = 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) // ease out, overshoot
       const scale = Math.max(s, 0.01)
       p.transform.setWorldScale(new vec3(scale, scale, scale))
     }
+  }
+
+  // Prints fade with distance (a print is too small to read from far away)
+  // and with age. The material is opaque and SPECS shows black as nothing,
+  // so fading means scaling the colour toward black. Runs a few times a
+  // second, and only writes to a material when its value has changed.
+  private fadePrints(head: vec3, now: number) {
+    for (let i = 0; i < this.prints.length; i++) {
+      const p = this.prints[i]
+      if (p.expired) continue
+
+      const age = now - p.bornAt
+      if (age >= this.holdSeconds + this.fadeSeconds) {
+        p.expired = true
+        p.object.enabled = false
+        continue
+      }
+      const byAge = 1 - smooth((age - this.holdSeconds) / Math.max(this.fadeSeconds, 0.01))
+
+      const position = p.transform.getWorldPosition()
+      const dx = position.x - head.x
+      const dz = position.z - head.z
+      const distance = Math.sqrt(dx * dx + dz * dz)
+      const byDistance = 1 - smooth((distance - this.fadeStart) / Math.max(this.fadeEnd - this.fadeStart, 0.01))
+
+      const brightness = Math.min(byAge, byDistance)
+      const visible = brightness > 0.01
+      if (p.object.enabled !== visible) p.object.enabled = visible
+      if (visible && Math.abs(brightness - p.brightness) > 0.01) this.setBrightness(p, brightness)
+    }
+  }
+
+  private setBrightness(p: Print, brightness: number) {
+    p.brightness = brightness
+    const c = this.printColor
+    p.material.mainPass.baseColor = new vec4(c.x * brightness, c.y * brightness, c.z * brightness, c.w)
   }
 
   // ---- floor height ----
@@ -246,6 +325,10 @@ export class FootstepTrail extends BaseScriptComponent {
       holder.enabled = false
       const finder = holder.createComponent(AutoFloorFinder.getTypeName()) as AutoFloorFinder
       finder.worldCamera = cameraObject.getComponent("Component.Camera")
+      // The package accepts surfaces from 90 cm below the eyes, which lets a
+      // table or desk pass as the floor. The wearer walks here, so anything
+      // nearer than this is furniture.
+      finder.minUserToFloorDistanceCm = MIN_FLOOR_BELOW_EYES
       holder.enabled = true
       finder.addOnFloorUpdated(this.onFloorUpdated)
       return finder

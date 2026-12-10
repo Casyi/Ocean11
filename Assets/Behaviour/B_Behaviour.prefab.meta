@@ -80,6 +80,10 @@
     footSpacing: true
     maxPrints: true
     eyeHeight: true
+    fadeStart: true
+    fadeEnd: true
+    holdSeconds: true
+    fadeSeconds: true
     printColor: true
     debug: true
   ScriptTypesDefault:
@@ -91,6 +95,10 @@
       footSpacing: !<float> 9.000000
       maxPrints: !<float> 80.000000
       eyeHeight: !<float> 160.000000
+      fadeStart: !<float> 250.000000
+      fadeEnd: !<float> 400.000000
+      holdSeconds: !<float> 30.000000
+      fadeSeconds: !<float> 20.000000
       printColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
       debug: true
   ScriptTypes:
