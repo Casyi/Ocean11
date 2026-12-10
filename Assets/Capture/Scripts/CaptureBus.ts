@@ -93,6 +93,19 @@ class CaptureBusImpl {
   get doveProvider(): DoveProvider | null {
     return this.provider
   }
+
+  // ---- Dove colour (A) ----
+  // A calls setDoveTint(colour) when the dove hatches. It is remembered, so area C picks it up
+  // even if it starts later; C tints its courier dove the same colour.
+  readonly doveTint = new BusEvent<vec4>()
+  private tint: vec4 | null = null
+  setDoveTint(c: vec4 | null): void {
+    this.tint = c
+    if (c) this.doveTint.invoke(c)
+  }
+  get currentDoveTint(): vec4 | null {
+    return this.tint
+  }
 }
 
 export const CaptureBus = new CaptureBusImpl()

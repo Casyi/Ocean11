@@ -42,7 +42,7 @@ Each milestone ends with a demo that works on its own. If time runs out, we ship
 | M1 | Thu 17:30 | **Safe loop:** a UI Kit button, demo photo on the box card, card to hand, a stand-in dove steals it, flies off with a trail, fixed delay, one bird comes back, poke, the card drops, catch it | The full loop plays in Preview with no camera |
 | M2 | Thu 20:00 | **Real capture and gestures:** still capture on the device, frame freeze in the editor, the four gestures, the crop options | The real photo appears on the card |
 | M3 | Thu 23:00 | **Magritte birds:** a photo-projected bird material (no UV work, bright for the display), 1 to 7 birds around the user, shine on the card, all sounds | It looks good in Preview. **Done Thu 15:20:** doves cut out of the photo (silhouette mask, one draw call for the flock), poke any bird to drop the photo; sounds are E's via `onSfx` |
-| M4 | Fri 10:00 | **Integration:** B's dove, D's events replacing the fixed delay, the memory reveal modes, E's demo mode | It works merged with main |
+| M4 | Fri 10:00 | **Integration:** B's dove, D's events replacing the fixed delay, the memory reveal modes, E's demo mode | It works merged with main. **Thu 16:00:** reveal modes (pull it big / stay), placeholder sounds (`CaptureSounds`, switch off when E plays them), courier dove takes A's hatch colour via `CaptureBus.setDoveTint`. Open: D's memory (Justin's `MemoryClient.makeMemory`) to replace the fixed delay; E's demo mode. |
 | M5 | Fri 11:00 | Device test, punch list fixed, performance checked | Tested on SPECS |
 
 ## Budgets on SPECS
