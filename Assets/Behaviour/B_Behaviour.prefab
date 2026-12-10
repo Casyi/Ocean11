@@ -164,6 +164,7 @@
       distance: !<float> 110.000000
       below: !<float> 0.160000
       textSize: !<float> 120.000000
+      hideWhenStill: false
       holdSeconds: !<float> 3.000000
       fadeSeconds: !<float> 0.800000
       textColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
