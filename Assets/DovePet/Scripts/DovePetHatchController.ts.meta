@@ -30,12 +30,22 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     babyDove: false
+    blush: false
+    blushOffset: false
+    blushSize: false
+    doveFrontIsPlusZ: false
     doveMaterial: false
     dropHeightCm: false
+    effectMaterial: false
     fireTint: false
     grassTint: false
     hatchDelaySec: false
+    heartsNearCm: false
     proceduralIdle: false
+    smile: false
+    smileOffset: false
+    smileWidth: false
+    wanderRadiusCm: false
     waterTint: false
     wobbleCount: false
   ScriptTypesHidden:
@@ -49,6 +59,7 @@
   DefaultScriptInputs:
     - babyDove: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      effectMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       grassTint: !<Vec4> {x: 0.620000, y: 0.900000, z: 0.550000, w: 1.000000}
       fireTint: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.420000, w: 1.000000}
       waterTint: !<Vec4> {x: 0.550000, y: 0.820000, z: 1.000000, w: 1.000000}
@@ -56,16 +67,35 @@
       hatchDelaySec: 2.500000
       dropHeightCm: !<float> 15.000000
       proceduralIdle: true
+      doveFrontIsPlusZ: true
+      wanderRadiusCm: !<float> 4.000000
+      smile: true
+      smileOffset: !<Vec3> {x: 0.000000, y: 0.050000, z: 0.470000}
+      smileWidth: 0.160000
+      blush: true
+      blushOffset: !<Vec3> {x: 0.190000, y: 0.200000, z: 0.360000}
+      blushSize: 0.050000
+      heartsNearCm: !<float> 45.000000
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @input SceneObject babyDove {"hint":"Baby dove root (disabled until hatch). Mesh origin at its feet, baked front faces -Z."}'
+    - '// @input SceneObject babyDove {"hint":"Baby dove root (disabled until hatch). Its origin is at the feet."}'
     - '// @input Asset.Material doveMaterial {"hint":"Optional dove material. If empty, the first RenderMeshVisual material under babyDove is used."}'
+    - "// @input Asset.Material effectMaterial {\"hint\":\"Optional material for sparkles, hearts and the smile (an Unlit material gives the brightest colours). If empty, the egg's material is cloned.\"}"
     - '// @input vec4 grassTint = {0.62,0.9,0.55,1} {"widget":"color"}'
     - '// @input vec4 fireTint = {1,0.62,0.42,1} {"widget":"color"}'
     - '// @input vec4 waterTint = {0.55,0.82,1,1} {"widget":"color"}'
     - '// @input float wobbleCount = 3 {"hint":"Number of wobble pulses before the crack"}'
     - '// @input float hatchDelaySec = 2.5 {"hint":"Total wobble duration (seconds) before the egg cracks"}'
-    - '// @input float dropHeightCm = 15 {"hint":"Height (cm) above the placed spot the egg drops from"}'
-    - '// @input bool proceduralIdle = true {"hint":"gentle idle bob/breath on the hatched dove; imported GLB animation, if any, autoplays independently"}'
+    - '// @input float dropHeightCm = 15 {"hint":"Height (cm) of the hop that carries the egg onto the spot"}'
+    - '// @input bool proceduralIdle = true {"hint":"Keep the hatched dove moving: hops, waddles and head tilts"}'
+    - "// @input bool doveFrontIsPlusZ = true {\"hint\":\"The dove model's beak points along +Z (BabyDove.glb does). Turn off for a model that faces -Z.\"}"
+    - '// @input float wanderRadiusCm = 4 {"hint":"How far (cm) the dove may waddle from where it hatched"}'
+    - '// @input bool smile = true {"hint":"Give the dove a smile"}'
+    - "// @input vec3 smileOffset = {0,0.05,0.47} {\"hint\":\"Smile position in the dove mesh's own units (BabyDove.glb spans -0.5..0.5; beak at +Z)\"}"
+    - "// @input float smileWidth = 0.16 {\"hint\":\"Smile width in the dove mesh's own units\"}"
+    - '// @input bool blush = true {"hint":"Pink blush cheeks next to the smile"}'
+    - '// @input vec3 blushOffset = {0.19,0.2,0.36} {"hint":"Right cheek position in mesh units (the left one is mirrored)"}'
+    - '// @input float blushSize = 0.05 {"hint":"Cheek radius in mesh units"}'
+    - '// @input float heartsNearCm = 45 {"hint":"Hearts float up while the user is closer than this (cm) to the dove (0 = only at hatch)"}'

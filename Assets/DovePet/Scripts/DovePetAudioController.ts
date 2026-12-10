@@ -2,13 +2,15 @@
  * DovePetAudioController — one-shot SFX playback for the DovePet experience.
  *
  * Contract:
- *  - Lives on DovePetRoot.
+ *  - Lives on the area root, A_Dove.
  *  - Every track @input is optional. Missing tracks are a silent no-op: one info
  *    print in onAwake lists which are missing; play calls never print or throw.
  *  - For each defined track, onAwake creates a child SceneObject
  *    "DovePetSfx_<Name>" carrying its own AudioComponent (LowLatency playback).
  *  - Public API (safe to call from OnStartEvent onward):
- *      playSelect(), playPlace(), playCrack(), playChirp(), setVolume(volume)
+ *      playSelect(), playPlace(), playCrack(), playHatch(), playChirp(), setVolume(volume)
+ *  - playHatch() is the moment the shell bursts: it plays hatchPopTrack and
+ *    hatchSparkleTrack together.
  *  - Nothing loops; every play is play(1). No cross-component calls, no UI,
  *    no requireAsset.
  */
@@ -28,6 +30,17 @@ export class DovePetAudioController extends BaseScriptComponent {
 
     @input
     @allowUndefined
+    @hint("The shell bursts open and the chick comes out")
+    hatchPopTrack: AudioTrackAsset;
+
+    @input
+    @allowUndefined
+    @hint("Magic sparkle that plays with the hatch")
+    hatchSparkleTrack: AudioTrackAsset;
+
+    @input
+    @allowUndefined
+    @hint("Baby bird chirp: after hatching and now and then while it hops")
     hatchChirpTrack: AudioTrackAsset;
 
     @input
@@ -38,6 +51,8 @@ export class DovePetAudioController extends BaseScriptComponent {
     private placeAudio: AudioComponent | null = null;
     private crackAudio: AudioComponent | null = null;
     private chirpAudio: AudioComponent | null = null;
+    private popAudio: AudioComponent | null = null;
+    private sparkleAudio: AudioComponent | null = null;
 
     onAwake(): void {
         this.sfxVolume = DovePetAudioController.clamp01(this.sfxVolume);
@@ -46,6 +61,8 @@ export class DovePetAudioController extends BaseScriptComponent {
         this.selectAudio = this.createAudio("Select", this.eggSelectTrack, missing);
         this.placeAudio = this.createAudio("Place", this.eggPlaceTrack, missing);
         this.crackAudio = this.createAudio("Crack", this.eggCrackTrack, missing);
+        this.popAudio = this.createAudio("HatchPop", this.hatchPopTrack, missing);
+        this.sparkleAudio = this.createAudio("HatchSparkle", this.hatchSparkleTrack, missing);
         this.chirpAudio = this.createAudio("Chirp", this.hatchChirpTrack, missing);
 
         if (missing.length > 0) {
@@ -69,9 +86,15 @@ export class DovePetAudioController extends BaseScriptComponent {
         this.playOneShot(this.chirpAudio);
     }
 
+    /** The shell bursts: hatch pop and sparkle together. */
+    playHatch(): void {
+        this.playOneShot(this.popAudio);
+        this.playOneShot(this.sparkleAudio);
+    }
+
     setVolume(volume: number): void {
         this.sfxVolume = DovePetAudioController.clamp01(volume);
-        const all = [this.selectAudio, this.placeAudio, this.crackAudio, this.chirpAudio];
+        const all = [this.selectAudio, this.placeAudio, this.crackAudio, this.popAudio, this.sparkleAudio, this.chirpAudio];
         for (let i = 0; i < all.length; i++) {
             const comp = all[i];
             if (comp) {

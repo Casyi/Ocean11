@@ -78,18 +78,18 @@
     -
       {}
   InputLines:
-    - '// @input bool debugColliders {"hint":"Flip ON to wireframe every collider under DovePetRoot (takes effect on preview restart)"}'
+    - '// @input bool debugColliders {"hint":"Flip ON to wireframe every collider under A_Dove (takes effect on preview restart)"}'
     - // @input AssignableType_1 picker
     - // @input AssignableType_2 placer
     - // @input AssignableType_3 hatch
     - // @input AssignableType_4 audio
     - // @input AssignableType_5 ui
-    - '// @input SceneObject cameraObject {"hint":"Main camera; used to face the dove toward the user and re-pose the eggs on Start Over"}'
+    - '// @input SceneObject cameraObject {"hint":"Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime."}'
     - '// @input bool repositionEggsOnRestart = true {"hint":"Unused: the egg row now always stands on the chosen table"}'
     - '// @input float eggRowBehindSpotCm = 14 {"hint":"How far (cm) behind the chosen spot the egg row stands, as seen from the user"}'
     - '// @input float eggLabelHeightCm = 11 {"hint":"Height (cm) of the egg labels above the table"}'
     - '// @input string pickTitle = "Pick an egg"'
-    - '// @input string pickHint = "Choose grass, fire or water"'
+    - '// @input string pickHint = "Walk up to an egg and pinch it to pick it up"'
     - '// @input string surfaceTitle = "Find a table"'
     - '// @input string surfaceHint = "Look at a table, then pinch or keep looking to choose the spot"'
     - '// @input string hatchingTitle = "Hatching..."'

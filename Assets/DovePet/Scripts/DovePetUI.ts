@@ -10,6 +10,7 @@ import {System3} from "UIKit.lspkg/Scripts/Themes/System-3.0/System3"
 import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
+import {SCENE_NAMES} from "./DovePetSceneContracts"
 
 export type DovePetIconName = "egg" | "touch_app" | "none"
 export type DovePetElementName = "grass" | "fire" | "water"
@@ -442,12 +443,13 @@ export class DovePetUI extends BaseScriptComponent {
   private findByName(name: string): SceneObject | null {
     const own = this.getSceneObject()
     if (own.name === name) return own
-    const count = global.scene.getRootObjectsCount()
-    for (let i = 0; i < count; i++) {
-      const hit = this.searchTree(global.scene.getRootObject(i), name)
-      if (hit) return hit
+    // Search only this area's own tree (the area root, A_Dove), never the whole scene: other
+    // areas run beside this one in "All together" and must not be picked up by name.
+    let areaRoot = own
+    while (areaRoot.name !== SCENE_NAMES.root && areaRoot.hasParent()) {
+      areaRoot = areaRoot.getParent()
     }
-    return null
+    return this.searchTree(areaRoot, name)
   }
 
   private searchTree(obj: SceneObject, name: string): SceneObject | null {

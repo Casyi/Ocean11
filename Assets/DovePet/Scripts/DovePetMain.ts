@@ -20,7 +20,7 @@ import { EggElement, ELEMENT_DISPLAY_NAMES, PlacementResult } from "./DovePetSce
 @component
 export class DovePetMain extends BaseScriptComponent {
   @input
-  @hint("Flip ON to wireframe every collider under DovePetRoot (takes effect on preview restart)")
+  @hint("Flip ON to wireframe every collider under A_Dove (takes effect on preview restart)")
   debugColliders: boolean = false
 
   @input
@@ -40,7 +40,7 @@ export class DovePetMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Main camera; used to face the dove toward the user and re-pose the eggs on Start Over")
+  @hint("Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime.")
   cameraObject: SceneObject
 
   @input
@@ -56,7 +56,7 @@ export class DovePetMain extends BaseScriptComponent {
   eggLabelHeightCm: number = 11
 
   @input pickTitle: string = "Pick an egg"
-  @input pickHint: string = "Choose grass, fire or water"
+  @input pickHint: string = "Walk up to an egg and pinch it to pick it up"
   @input surfaceTitle: string = "Find a table"
   @input surfaceHint: string = "Look at a table, then pinch or keep looking to choose the spot"
   @input hatchingTitle: string = "Hatching..."
@@ -92,13 +92,23 @@ export class DovePetMain extends BaseScriptComponent {
   private onStart(): void {
     if (!this.wired) return
     this.state.onPhaseChanged = (phase) => this.applyPhase(phase)
-    // Aim with the user's gaze.
-    this.placer.setCamera(isNull(this.cameraObject) ? null : this.cameraObject.getTransform())
+    // Aim with the user's gaze; the dove keeps turning toward the same camera.
+    if (isNull(this.cameraObject)) {
+      this.cameraObject = findCameraObject()
+    }
+    const cameraTransform = isNull(this.cameraObject) ? null : this.cameraObject.getTransform()
+    if (cameraTransform === null) {
+      print("[DovePetMain] No camera found - gaze aiming and facing the user are off.")
+    }
+    this.placer.setCamera(cameraTransform)
+    this.hatch.setViewer(cameraTransform)
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
     this.placer.onPlaced.add((result) => this.handleSurfaceChosen(result))
     this.hatch.onEggLanded.add(() => this.audio.playPlace())
     this.hatch.onCrack.add(() => this.audio.playCrack())
+    this.hatch.onBurst.add(() => this.audio.playHatch())
+    this.hatch.onChirp.add(() => this.audio.playChirp())
     this.hatch.onHatched.add(() => this.handleHatched())
     this.ui.onRestart.add(() => this.handleRestart())
 
@@ -233,4 +243,33 @@ export class DovePetMain extends BaseScriptComponent {
       this.setColliderDebugAll(obj.getChild(i), enabled)
     }
   }
+}
+
+/**
+ * The scene's main camera, found at runtime so the area needs no input pointing outside itself
+ * (it can live in a prefab). Prefers a perspective camera that is device-tracked.
+ */
+function findCameraObject(): SceneObject | null {
+  let fallback: SceneObject | null = null
+  const visit = (obj: SceneObject): SceneObject | null => {
+    const cam = obj.getComponent("Component.Camera") as Camera
+    if (cam && cam.type === Camera.Type.Perspective) {
+      if (obj.getComponent("Component.DeviceTracking")) {
+        return obj
+      }
+      if (fallback === null) {
+        fallback = obj
+      }
+    }
+    for (let i = 0; i < obj.getChildrenCount(); i++) {
+      const found = visit(obj.getChild(i))
+      if (found) return found
+    }
+    return null
+  }
+  for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
+    const found = visit(global.scene.getRootObject(i))
+    if (found) return found
+  }
+  return fallback
 }

@@ -32,7 +32,7 @@ export interface PlacementResult {
 
 /** Stable SceneObject names authored by the bootstrap step. */
 export const SCENE_NAMES = {
-  root: "DovePetRoot",
+  root: "A_Dove", // area root and prefab root (test menu slot 0)
   eggPickerRoot: "EggPickerRoot",
   grassEggSlot: "GrassEggSlot",
   fireEggSlot: "FireEggSlot",
