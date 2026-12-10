@@ -111,8 +111,6 @@
     onHandTitle: true
     walkTitle: true
     walkHint: true
-    skyTitle: true
-    skyHint: true
     eggTitle: true
     eggHint: true
   ScriptTypesDefault:
@@ -143,8 +141,8 @@
       palmUpHint: Turn your palm up.
       walkTitle: Something is cracking
       walkHint: Walk up to the crack.
-      skyTitle: Look into the sky
-      skyHint: Something is coming.
+      skyTitle: Something is coming
+      skyHint: Look up!
       eggTitle: An egg!
       eggHint: Pinch the egg.
   ScriptTypes:
