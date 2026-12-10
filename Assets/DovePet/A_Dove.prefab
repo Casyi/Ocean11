@@ -178,7 +178,6 @@
     bobSpeed: true
     directPinchOnly: true
     rayPinchInPreview: true
-    carryWhilePinched: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -194,7 +193,7 @@
       bobSpeed: !<float> 2.000000
       directPinchOnly: false
       rayPinchInPreview: true
-      carryWhilePinched: true
+      carryWhilePinched: false
   ScriptTypes:
     "":
       {}

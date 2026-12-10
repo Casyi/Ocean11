@@ -22,6 +22,7 @@ import { Prompts } from "../../Core/Scripts/Prompts"
 
 const EGG_AHEAD_CM = 55 // the floating egg: this far in front of the eyes
 const EGG_BELOW_EYES_CM = 30 // and this far below them (chest height)
+const CHICK_LAND_AHEAD_CM = 45 // the chick lands this much further ahead than the egg floated
 const EGG_DRIFT_CM = 45 // it follows the wearer once it is this far from its spot
 
 @component
@@ -216,8 +217,19 @@ export class DovePetMain extends BaseScriptComponent {
     this.sfx("egg_select")
     // The chosen egg drops onto the table spot and hatches there. After the walk-up intro it
     // hatches where it landed, on the hole's edge (the spot itself is open sky).
-    const hatchAt = this.useIntro() && element === this.introElement ? this.floorUnder(this.introEggRest, surface.position.y) : surface.position
-    this.hatch.playHatch(this.picker.getEggObject(element), element, hatchAt, this.viewerPosition())
+    if (this.useIntro() && element === this.introElement) {
+      // The egg hatches where it floats, in front of the wearer; the chick jumps down to the floor
+      // a little further ahead, so it lands in front of them.
+      this.eggFloating = false
+      const eggAt = this.picker.getEggObject(element).getTransform().getWorldPosition()
+      const v = this.viewerPosition()
+      let away = new vec3(eggAt.x - v.x, 0, eggAt.z - v.z)
+      away = away.length > 0.01 ? away.normalize() : new vec3(0, 0, -1)
+      const land = new vec3(eggAt.x + away.x * CHICK_LAND_AHEAD_CM, surface.position.y, eggAt.z + away.z * CHICK_LAND_AHEAD_CM)
+      this.hatch.playHatch(this.picker.getEggObject(element), element, eggAt, v, land)
+      return
+    }
+    this.hatch.playHatch(this.picker.getEggObject(element), element, surface.position, this.viewerPosition())
   }
 
   private handleHatched(): void {

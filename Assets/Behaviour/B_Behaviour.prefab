@@ -171,7 +171,6 @@
     bodyOffset: true
     footLead: true
     toeOut: true
-    stepCracks: true
     crackReach: true
     crackLight: true
     debug: true
@@ -192,7 +191,7 @@
       bodyOffset: !<float> 10.000000
       footLead: !<float> 18.000000
       toeOut: !<float> 6.000000
-      stepCracks: true
+      stepCracks: false
       crackColor: !<Vec4> {x: 1.000000, y: 0.960000, z: 0.900000, w: 1.000000}
       crackReach: !<float> 30.000000
       crackLight: !<float> 9.000000

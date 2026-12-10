@@ -46,6 +46,7 @@ const SQUASH_SEC = 0.14
 const CRACK_STRETCH_SEC = 0.5 // shake and stretch up
 const CRACK_SQUASH_SEC = 0.14 // gather down, then burst
 const POP_SEC = 0.6
+const POP_AIR_SEC = 1.6 // hatched in the air: grow in, then the jump down to the floor
 const POP_JUMP_CM = 4
 const WOBBLE_ACTIVE_FRACTION = 0.7 // rest of each pulse slot is a pause
 const WOBBLE_MIN_DEG = 10
@@ -245,6 +246,7 @@ export class DovePetHatchController extends BaseScriptComponent {
 
   private wired = false
   private stage: Stage = Stage.Idle
+  private landPos: vec3 | null = null // hatching in the air: where the chick lands on the floor
   private stageStart = 0
 
   private doveTransform: Transform = null
@@ -350,7 +352,11 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   /** Runs hop -> wobble -> crack -> burst -> pop (-> idle). Cancels any running sequence first. */
-  playHatch(egg: SceneObject, element: EggElement, position: vec3, viewerPosition: vec3): void {
+  /**
+   * Hatch the egg at position. With landAt, the egg hatches where it floats (position, in the
+   * air) and the chick jumps down from there to landAt on the floor.
+   */
+  playHatch(egg: SceneObject, element: EggElement, position: vec3, viewerPosition: vec3, landAt: vec3 | null = null): void {
     if (!this.wired) {
       print("[DovePetHatchController] playHatch ignored - babyDove not wired.")
       return
@@ -367,6 +373,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.eggBaseScale = this.eggTransform.getLocalScale()
     this.element = element
     this.targetPos = new vec3(position.x, position.y, position.z)
+    this.landPos = landAt
 
     // Egg: treat its front as +Z. Rotating +Z by θ about +Y gives (sinθ, 0, cosθ) => θ = atan2(dx, dz).
     this.eggYaw = quat.angleAxis(this.yawToward(position, viewerPosition, true), vec3.up())
@@ -725,7 +732,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     const u = Math.min(1, t / DROP_SEC)
     // Arc from where the egg was to the spot, with a spin of joy on the way.
     const e = u * u * (3 - 2 * u)
-    const peak = Math.max(this.dropHeightCm * 0.5, this.hopStart.y - this.targetPos.y + 4)
+    const peak = this.landPos ? 3 : Math.max(this.dropHeightCm * 0.5, this.hopStart.y - this.targetPos.y + 4)
     const arc = 4 * u * (1 - u) * peak
     const p = vec3.lerp(this.hopStart, this.targetPos, e)
     const y = this.hopStart.y + (this.targetPos.y - this.hopStart.y) * (u * u) + arc
@@ -838,9 +845,10 @@ export class DovePetHatchController extends BaseScriptComponent {
     const eggVisual = this.findVisual(this.egg)
     this.effects.setFallbackMaterial(eggVisual ? eggVisual.mainMaterial : null)
     const center = this.targetPos.add(new vec3(0, 3, 0))
-    this.effects.burstShell(eggVisual, center, this.targetPos.y, SHELL_PIECES)
-    this.effects.burstSparkles(center, this.tintFor(this.element), SPARKLES)
-    this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 1)
+    const floorY = this.landPos ? this.landPos.y : this.targetPos.y
+    this.effects.burstShell(eggVisual, center, floorY, SHELL_PIECES)
+    this.effects.burstSparkles(center, this.tintFor(this.element), this.landPos ? SPARKLES * 2 : SPARKLES)
+    if (!this.landPos) this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 1)
 
     this.eggTransform.setWorldPosition(this.targetPos)
     this.eggTransform.setWorldRotation(this.eggYaw)
@@ -856,8 +864,9 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.egg = null
     this.eggTransform = null
     this.applyTint(this.element)
-    this.doveHome = this.targetPos
-    this.dovePos = this.targetPos
+    const home = this.landPos ? this.landPos : this.targetPos
+    this.doveHome = home
+    this.dovePos = home
     this.doveTransform.setLocalScale(this.doveBaseScale.uniformScale(0.001))
     this.doveTransform.setWorldPosition(this.targetPos)
     this.doveTransform.setWorldRotation(quat.angleAxis(this.doveYawAngle, vec3.up()))
@@ -867,20 +876,33 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   private updatePop(t: number): void {
-    const u = Math.min(1, t / POP_SEC)
-    const s = Math.max(0.001, easeOutBack(u))
+    const u = Math.min(1, t / (this.landPos ? POP_AIR_SEC : POP_SEC))
+    const s = Math.max(0.001, easeOutBack(this.landPos ? Math.min(1, u / 0.35) : u))
     // Squash-stretch while it pops: tall in the air, wide on landing.
     const stretch = 1 + 0.15 * Math.sin(u * Math.PI)
     const b = this.doveBaseScale
     this.doveTransform.setLocalScale(new vec3(b.x * s / Math.sqrt(stretch), b.y * s * stretch, b.z * s / Math.sqrt(stretch)))
     // A jump and a full happy spin that ends facing the user.
     const jump = 4 * u * (1 - u) * POP_JUMP_CM
-    this.doveTransform.setWorldPosition(this.targetPos.add(new vec3(0, jump, 0)))
+    if (this.landPos) {
+      // Born in the air: it grows in where the egg was, then jumps down in an arc to the floor.
+      const air = Math.min(1, u / 0.35)
+      const d = Math.max(0, (u - 0.35) / 0.65)
+      const arc = 4 * d * (1 - d) * 18
+      const p = vec3.lerp(this.targetPos, this.landPos, d * d)
+      this.doveTransform.setWorldPosition(new vec3(p.x, p.y + arc * (air >= 1 ? 1 : 0), p.z))
+    } else {
+      this.doveTransform.setWorldPosition(this.targetPos.add(new vec3(0, jump, 0)))
+    }
     const spin = (1 - easeOutCubic(u)) * Math.PI * 2
     this.doveTransform.setWorldRotation(quat.angleAxis(this.doveYawAngle + spin, vec3.up()))
     // The smile grows in during the second half.
     this.setSmile(u < 0.5 ? 0 : easeOutBack((u - 0.5) / 0.5))
     if (u >= 1) {
+      if (this.landPos) {
+        this.targetPos = this.landPos
+        this.landPos = null
+      }
       this.doveTransform.setLocalScale(this.doveBaseScale)
       this.doveTransform.setWorldPosition(this.targetPos)
       this.setSmile(1)

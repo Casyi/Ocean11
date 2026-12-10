@@ -994,7 +994,8 @@ export class FootstepTrail extends BaseScriptComponent {
         const oz = z - segment[1] - sz * along
         nearest = Math.min(nearest, Math.sqrt(ox * ox + oz * oz))
       }
-      const hairline = 0.2 * Math.exp(-(nearest / 0.16) * (nearest / 0.16)) + 0.05 * Math.exp(-nearest / 0.7)
+      // The fine crack lines in the sole go with the floor cracks (stepCracks).
+      const hairline = this.stepCracks ? 0.2 * Math.exp(-(nearest / 0.16) * (nearest / 0.16)) + 0.05 * Math.exp(-nearest / 0.7) : 0
       const fill = 0.3 + hairline
       const rim = Math.exp(d / 0.8)
       value = fill + (1 - fill) * rim
