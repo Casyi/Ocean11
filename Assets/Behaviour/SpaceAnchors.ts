@@ -157,6 +157,7 @@ export class SpaceAnchors extends BaseScriptComponent {
 
   private createAnchor(name: string, position: vec3, rotation: quat, radius: number, thickness: number, color: vec4) {
     const anchor = global.scene.createSceneObject(name)
+    anchor.setParent(this.getSceneObject()) // removed with this object, e.g. on a test-menu restart
     anchor.layer = this.getSceneObject().layer
     anchor.getTransform().setWorldPosition(position)
     anchor.getTransform().setWorldRotation(rotation)

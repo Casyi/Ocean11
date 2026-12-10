@@ -3,11 +3,13 @@
 // How it works:
 //  - The head (camera) position is read every frame. When it has moved one
 //    stride away from the last print, a new print is dropped under the head,
-//    offset left or right and turned to face the direction of travel.
-//  - The floor height comes from a World Query hit test aimed at the floor a
-//    little ahead of the wearer. Until a hit arrives (or in the Lens Studio
-//    Preview, where there may be none) the floor is assumed to be eyeHeight
-//    below the head's starting position.
+//    offset left or right. The toes point the way the wearer faces, read from
+//    the head: along the travel when walking forward, against it when walking
+//    backward, and where the wearer looks when stepping sideways.
+//  - The floor height is the median of recent World Query hits, taken where
+//    the wearer looks down and at the floor a little ahead. Until a hit
+//    arrives (or in the Lens Studio Preview, where there are none) the floor
+//    is assumed to be eyeHeight below the head's starting position.
 //
 // Units are centimetres, as everywhere in Lens Studio.
 
@@ -63,6 +65,7 @@ export class FootstepTrail extends BaseScriptComponent {
   private floorY = 0
   private floorDetected = false
   private floorFallbackSet = false
+  private floorSamples: number[] = [] // recent accepted floor heights; their median is floorY
 
   private hitTestSession: HitTestSession | null = null
   private lastHitTestTime = 0
@@ -147,7 +150,8 @@ export class FootstepTrail extends BaseScriptComponent {
     }
     if (distance < this.strideLength) return
 
-    const heading = delta.uniformScale(1 / distance)
+    const travel = delta.uniformScale(1 / distance)
+    const heading = this.footDirection(travel)
     const right = heading.cross(UP)
     const side = this.leftFootNext ? -this.footSpacing : this.footSpacing
     const position = new vec3(
@@ -162,10 +166,28 @@ export class FootstepTrail extends BaseScriptComponent {
     this.anchor = flatHead
   }
 
+  // Which way the toes point. Feet follow the body, and the head is the best
+  // clue to where the body faces: walking forward the toes point along the
+  // travel direction, walking backward they still point the way the wearer
+  // faces (against the travel), and stepping sideways they point where the
+  // wearer looks.
+  private footDirection(travel: vec3): vec3 {
+    const look = this.cameraTransform.forward.uniformScale(-1)
+    const flatLook = new vec3(look.x, 0, look.z)
+    if (flatLook.length < 0.2) return travel // looking straight up or down: no facing to read
+    const facing = flatLook.normalize()
+
+    const along = travel.dot(facing)
+    if (along > 0.5) return travel // forward
+    if (along < -0.5) return travel.uniformScale(-1) // backward
+    return facing // sideways
+  }
+
   private dropPrint(position: vec3, rotation: quat, now: number) {
     let entry: Print
     if (this.prints.length < this.maxPrints) {
       const object = global.scene.createSceneObject("Footprint")
+      object.setParent(this.getSceneObject()) // removed with this object, e.g. on a test-menu restart
       object.layer = this.getSceneObject().layer
       const visual = object.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
       visual.mesh = this.footMesh
@@ -210,7 +232,9 @@ export class FootstepTrail extends BaseScriptComponent {
       const worldQuery = require("LensStudio:WorldQueryModule")
       const options = HitTestSessionOptions.create()
       options.filter = true
-      return worldQuery.createHitTestSessionWithOptions(options)
+      const session = worldQuery.createHitTestSessionWithOptions(options) as HitTestSession
+      session.start() // depth is only computed once the session is started
+      return session
     } catch (e) {
       print("FootstepTrail: World Query not available here (" + e + ")")
       return null
@@ -218,14 +242,23 @@ export class FootstepTrail extends BaseScriptComponent {
   }
 
   private probeFloor(head: vec3) {
-    // Aim at the floor about a metre ahead: the cameras see that spot, while
-    // the floor straight under the head is hidden by the wearer's body.
     const look = this.cameraTransform.forward.uniformScale(-1)
-    let flatLook = new vec3(look.x, 0, look.z)
-    if (flatLook.length < 0.01) return // looking straight up or down
-    flatLook = flatLook.normalize()
 
-    const end = new vec3(head.x + flatLook.x * 180, head.y - 300, head.z + flatLook.z * 180)
+    // 1. Wherever the wearer is looking, when that is downward. This is the
+    //    ray most likely to be inside the depth cameras' view.
+    if (look.y < -0.25) {
+      this.castFloorRay(head, head.add(look.uniformScale(500)))
+    }
+
+    // 2. A fixed ray at the floor about a metre ahead. The floor straight
+    //    under the head is hidden by the wearer's body.
+    const flatLook = new vec3(look.x, 0, look.z)
+    if (flatLook.length < 0.01) return // looking straight up or down
+    const ahead = flatLook.normalize()
+    this.castFloorRay(head, new vec3(head.x + ahead.x * 180, head.y - 300, head.z + ahead.z * 180))
+  }
+
+  private castFloorRay(head: vec3, end: vec3) {
     this.hitTestSession.hitTest(head, end, (hit) => {
       if (!hit) return
       if (hit.normal.dot(UP) < 0.9) return // a wall or a slope, not a floor
@@ -234,14 +267,31 @@ export class FootstepTrail extends BaseScriptComponent {
       const below = head.y - hit.position.y
       if (below < 110 || below > 230) return
 
-      if (!this.floorDetected) {
-        this.floorDetected = true
-        this.floorY = hit.position.y
-        this.log("floor found " + below.toFixed(0) + " cm below the head")
-      } else {
-        this.floorY = this.floorY + (hit.position.y - this.floorY) * 0.3
-      }
+      this.addFloorSample(hit.position.y, below)
     })
+  }
+
+  // The floor height is the median of the last few accepted hits, so one bad
+  // reading (a low shelf, a noisy depth frame) cannot move it.
+  private addFloorSample(y: number, below: number) {
+    this.floorSamples.push(y)
+    if (this.floorSamples.length > 15) this.floorSamples.shift()
+
+    const sorted = this.floorSamples.slice().sort((a, b) => a - b)
+    const median = sorted[Math.floor(sorted.length / 2)]
+
+    if (!this.floorDetected) {
+      this.floorDetected = true
+      this.log("floor found " + below.toFixed(0) + " cm below the head")
+    }
+    if (Math.abs(median - this.floorY) < 0.5) return
+
+    // Move the prints already on the ground to the corrected height.
+    this.floorY = median
+    for (let i = 0; i < this.prints.length; i++) {
+      const p = this.prints[i].transform.getWorldPosition()
+      this.prints[i].transform.setWorldPosition(new vec3(p.x, this.floorY + 0.5, p.z))
+    }
   }
 
   // ---- helpers ----
