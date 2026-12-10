@@ -105,13 +105,10 @@
     cameraObject: true
     repositionEggsOnRestart: true
     pickTitle: true
-    pickHint: true
-    surfaceTitle: true
-    surfaceHint: true
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
-    hatchedHint: true
+    onHandTitle: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -127,13 +124,16 @@
       eggRowBehindSpotCm: !<float> 22.000000
       eggLabelHeightCm: !<float> 25.000000
       pickTitle: Pick an egg
-      pickHint: "Choose grass, fire or water"
-      surfaceTitle: Find a table
-      surfaceHint: Aim at a table and pinch where your egg should hatch
+      pickHint: Pinch an egg to choose it.
+      surfaceTitle: Find a floor or table
+      surfaceHint: "Look at it until a ring appears, then pinch."
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
-      hatchedHint: Tap Start Over to try another egg
+      hatchedHint: "Hold out your hand, palm up."
+      onHandTitle: "It's on your hand!"
+      onHandHint: Turn your hand over to let it down.
+      palmUpHint: Turn your palm up.
   ScriptTypes:
     "":
       {}
@@ -538,6 +538,7 @@
     heartsNearCm: true
     petRadiusCm: true
     elementAura: true
+    palmReachCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -563,6 +564,7 @@
       heartsNearCm: !<float> 45.000000
       petRadiusCm: !<float> 8.000000
       elementAura: true
+      palmReachCm: !<float> 30.000000
   ScriptTypes:
     "":
       {}

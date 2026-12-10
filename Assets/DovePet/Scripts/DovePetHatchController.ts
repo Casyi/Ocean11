@@ -64,6 +64,22 @@ const HEART_EVERY_SEC = 1.4
 const PET_SEC = 0.9 // one happy reaction to a touch
 const PET_HEART_EVERY_SEC = 0.45 // hearts while the hand stays on the dove
 const DOVE_CENTER_CM = 4.5 // the dove's body centre above its feet
+const PERCH_HOP_ON_SEC = 0.6 // hop from the table onto the palm
+const PERCH_HOP_OFF_SEC = 0.7 // hop from the palm back to its spot
+const PALM_UP_ON = 0.55 // palm normal . up needed to count as "palm up"
+const PALM_UP_OFF = 0.25 // below this the palm has turned over: hop off
+const PALM_LOST_SEC = 0.4 // hand not seen this long: hop off
+const PALM_WALK_CM = 2.2 // how far the dove strolls from the palm centre
+const ASK_PALM_UP_EVERY_SEC = 4
+
+const enum Perch {
+  None = 0,
+  HopOn = 1,
+  OnHand = 2,
+  HopOff = 3
+}
+
+type Palm = { hand: "left" | "right"; center: vec3; normal: vec3 }
 
 @component
 export class DovePetHatchController extends BaseScriptComponent {
@@ -153,6 +169,10 @@ export class DovePetHatchController extends BaseScriptComponent {
   @hint("Flames (fire), bubbles (water) or leaves (grass) around the hatched dove")
   elementAura: boolean = true
 
+  @input
+  @hint("Hold a hand palm up this close (cm, measured along the table) and the dove hops onto it")
+  palmReachCm: number = 30
+
   private onEggLandedEvent = new Event<void>()
   readonly onEggLanded: PublicApi<void> = this.onEggLandedEvent.publicApi()
 
@@ -169,6 +189,14 @@ export class DovePetHatchController extends BaseScriptComponent {
   private onPettedEvent = new Event<void>()
   /** A hand touched the dove (play a happy sound here). */
   readonly onPetted: PublicApi<void> = this.onPettedEvent.publicApi()
+
+  private onPerchChangedEvent = new Event<boolean>()
+  /** true: the dove hopped onto the user's palm; false: it hopped back down. */
+  readonly onPerchChanged: PublicApi<boolean> = this.onPerchChangedEvent.publicApi()
+
+  private onAskPalmUpEvent = new Event<void>()
+  /** The user touched the dove with the palm facing down: ask them to turn it up. */
+  readonly onAskPalmUp: PublicApi<void> = this.onAskPalmUpEvent.publicApi()
 
   private onChirpEvent = new Event<void>()
   /** The hatched dove chirps now and then (after some hops). */
@@ -215,6 +243,18 @@ export class DovePetHatchController extends BaseScriptComponent {
   private lastPetTime = -10
   private lastPetHeartTime = 0
   private auraTimer = 0
+  private perch: Perch = Perch.None
+  private perchHand: "left" | "right" = "right"
+  private perchStart = 0
+  private perchFrom: vec3 = vec3.zero()
+  private palmPos: vec3 = vec3.zero()
+  private palmNormal: vec3 = vec3.up()
+  private palmLostTime = 0
+  private walkFrom: vec3 = vec3.zero()
+  private walkTo: vec3 = vec3.zero()
+  private walkStart = 0
+  private walkDuration = 1
+  private lastAskPalmUp = -10
 
   onAwake(): void {
     if (isNull(this.babyDove)) {
@@ -294,6 +334,10 @@ export class DovePetHatchController extends BaseScriptComponent {
   // ---------------------------------------------------------------------------
 
   private cancelSequence(): void {
+    if (this.perch !== Perch.None) {
+      this.perch = Perch.None
+      this.onPerchChangedEvent.invoke(false)
+    }
     if (!isNull(this.eggTransform) && this.eggBaseScale.length > 0) {
       this.eggTransform.setLocalScale(this.eggBaseScale)
     }
@@ -578,6 +622,9 @@ export class DovePetHatchController extends BaseScriptComponent {
   private updateIdle(now: number, dt: number): void {
     this.updatePetting(now)
     this.updateAura(dt)
+    if (this.updatePerch(now, dt)) {
+      return
+    }
     const t = now - this.moveStart
     const u = Math.min(1, t / this.moveDuration)
     const b = this.doveBaseScale
@@ -689,6 +736,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     const center = this.dovePos.add(new vec3(0, DOVE_CENTER_CM, 0))
     const types: ("left" | "right")[] = ["left", "right"]
     for (let i = 0; i < types.length; i++) {
+      if (this.perch !== Perch.None && types[i] === this.perchHand) continue
       const hand = hands.getHand(types[i])
       if (!hand || !hand.isTracked()) continue
       const points: (vec3 | null)[] = [
@@ -719,12 +767,183 @@ export class DovePetHatchController extends BaseScriptComponent {
       this.effects.burstSparkles(this.dovePos.add(new vec3(0, DOVE_CENTER_CM, 0)), this.splashColorFor(this.element), 8)
       print("[DovePetHatchController] Petted")
       this.onPettedEvent.invoke()
+      // Touched with the back of the hand up: tell the user to turn the palm over.
+      if (this.perch === Perch.None && this.findPalmUp(PALM_UP_ON, false) === null &&
+          now - this.lastAskPalmUp > ASK_PALM_UP_EVERY_SEC) {
+        this.lastAskPalmUp = now
+        this.onAskPalmUpEvent.invoke()
+      }
     } else if (touching && now - this.lastPetHeartTime > PET_HEART_EVERY_SEC) {
       this.lastPetHeartTime = now
       this.effects.spawnHeart(this.dovePos.add(new vec3(0, 9, 0)), 1.3)
       if (this.move !== Move.Pet) this.startMove(Move.Pet, now)
     }
     this.touching = touching
+  }
+
+  // --- Perching on the palm ------------------------------------------------------
+
+  /**
+   * The palm of a tracked hand, if it faces up at least `minUp` (normal . world up).
+   * The palm normal comes from the wrist and the index and pinky knuckles; it points out of
+   * the palm, so it is up for a palm held flat and face up. With `onlyPerchHand`, only the
+   * hand the dove stands on is checked.
+   */
+  private findPalmUp(minUp: number, onlyPerchHand: boolean): Palm | null {
+    let hands: HandInputData
+    try {
+      hands = HandInputData.getInstance()
+    } catch (e) {
+      return null
+    }
+    if (!hands) return null
+    const types: ("left" | "right")[] = onlyPerchHand ? [this.perchHand] : ["right", "left"]
+    for (let i = 0; i < types.length; i++) {
+      const hand = hands.getHand(types[i])
+      if (!hand || !hand.isTracked() || !hand.wrist || !hand.indexKnuckle || !hand.pinkyKnuckle) continue
+      const wrist = hand.wrist.position
+      const toIndex = hand.indexKnuckle.position.sub(wrist)
+      const toPinky = hand.pinkyKnuckle.position.sub(wrist)
+      let normal = types[i] === "right" ? toIndex.cross(toPinky) : toPinky.cross(toIndex)
+      if (normal.length < 1e-4) continue
+      normal = normal.normalize()
+      if (normal.dot(vec3.up()) < minUp) continue
+      const center = hand.getPalmCenter()
+      if (!center) continue
+      return { hand: types[i], center, normal }
+    }
+    return null
+  }
+
+  /** Feet position on the palm: a little out of the palm along its normal. */
+  private palmFeet(): vec3 {
+    return this.palmPos.add(this.palmNormal.uniformScale(1.0))
+  }
+
+  /**
+   * Hopping onto an upturned palm, strolling on it and hopping back down.
+   * Returns true while the perch drives the dove (the normal idle then waits).
+   */
+  private updatePerch(now: number, dt: number): boolean {
+    if (this.perch === Perch.None) {
+      const palm = this.findPalmUp(PALM_UP_ON, false)
+      if (palm === null) return false
+      const flat = new vec3(palm.center.x - this.dovePos.x, 0, palm.center.z - this.dovePos.z)
+      if (flat.length > this.palmReachCm || palm.center.y < this.dovePos.y - 2) return false
+      this.perch = Perch.HopOn
+      this.perchHand = palm.hand
+      this.perchStart = now
+      this.perchFrom = this.dovePos
+      this.palmPos = palm.center
+      this.palmNormal = palm.normal
+      this.palmLostTime = 0
+      this.onChirpEvent.invoke()
+      print("[DovePetHatchController] Hopping onto the " + palm.hand + " palm")
+    }
+
+    // Follow the palm smoothly; notice when it turns over or goes away.
+    const palm = this.findPalmUp(this.perch === Perch.HopOff ? -2 : PALM_UP_OFF, true)
+    if (palm !== null) {
+      const k = 1 - Math.exp(-dt * 18)
+      this.palmPos = vec3.lerp(this.palmPos, palm.center, k)
+      this.palmNormal = vec3.lerp(this.palmNormal, palm.normal, k).normalize()
+      this.palmLostTime = 0
+    } else {
+      this.palmLostTime += dt
+    }
+    if ((this.perch === Perch.HopOn || this.perch === Perch.OnHand) && palm === null && this.palmLostTime > PALM_LOST_SEC) {
+      this.startHopOff(now)
+    }
+
+    const t = now - this.perchStart
+    const b = this.doveBaseScale
+    let feet = this.dovePos
+    let up = vec3.up()
+    let roll = 0
+    let sx = 1
+    let sy = 1
+
+    if (this.perch === Perch.HopOn || this.perch === Perch.HopOff) {
+      const dur = this.perch === Perch.HopOn ? PERCH_HOP_ON_SEC : PERCH_HOP_OFF_SEC
+      const u = Math.min(1, t / dur)
+      const e = u * u * (3 - 2 * u)
+      const to = this.perch === Perch.HopOn ? this.palmFeet() : this.doveHome
+      const arc = 4 * u * (1 - u) * (6 + Math.max(0, to.y - this.perchFrom.y) * 0.3)
+      feet = vec3.lerp(this.perchFrom, to, e).add(new vec3(0, arc, 0))
+      sy = 1 + 0.12 * Math.sin(u * Math.PI)
+      sx = 1 - 0.06 * Math.sin(u * Math.PI)
+      if (u >= 1) {
+        if (this.perch === Perch.HopOn) {
+          this.perch = Perch.OnHand
+          this.walkFrom = vec3.zero()
+          this.walkTo = vec3.zero()
+          this.walkStart = now
+          this.walkDuration = 0.8
+          for (let i = 0; i < 3; i++) {
+            this.effects.spawnHeart(this.palmFeet().add(new vec3(0, 9 + i * 1.5, 0)), 1.5 - i * 0.2)
+          }
+          this.onPerchChangedEvent.invoke(true)
+        } else {
+          this.perch = Perch.None
+          this.dovePos = this.doveHome
+          this.startMove(Move.Hop, now)
+          this.onPerchChangedEvent.invoke(false)
+          print("[DovePetHatchController] Hopped back down")
+        }
+      }
+    } else {
+      // On the palm: stroll to a nearby spot now and then, rocking as it walks.
+      let wu = Math.min(1, (now - this.walkStart) / this.walkDuration)
+      if (wu >= 1) {
+        this.walkFrom = this.walkTo
+        const a = Math.random() * Math.PI * 2
+        const r = Math.random() < 0.35 ? 0 : PALM_WALK_CM * (0.4 + 0.6 * Math.random())
+        this.walkTo = new vec3(Math.sin(a) * r, 0, Math.cos(a) * r)
+        this.walkStart = now
+        this.walkDuration = this.walkFrom.distance(this.walkTo) < 0.3 ? 0.8 + Math.random() : 0.9 + Math.random() * 0.5
+        wu = 0
+        if (Math.random() < 0.25) this.onChirpEvent.invoke()
+      }
+      const walking = this.walkFrom.distance(this.walkTo) >= 0.3
+      const e = wu * wu * (3 - 2 * wu)
+      const local = vec3.lerp(this.walkFrom, this.walkTo, e)
+      // Lay the stroll offset in the palm's plane.
+      const tilt = quat.rotationFromTo(vec3.up(), this.palmNormal)
+      feet = this.palmFeet().add(tilt.multiplyVec3(local))
+      up = this.palmNormal
+      if (walking) {
+        roll = 9 * Math.sin(wu * Math.PI * 6)
+        feet = feet.add(up.uniformScale(0.4 * Math.abs(Math.sin(wu * Math.PI * 6))))
+      } else {
+        sy = 1 + 0.03 * Math.sin(now * 3)
+      }
+      if (now - this.lastHeartTime > HEART_EVERY_SEC) {
+        this.lastHeartTime = now
+        this.effects.spawnHeart(feet.add(new vec3(0, 9, 0)), 1.3)
+      }
+    }
+
+    this.dovePos = feet
+    const viewer = this.viewerPos()
+    if (viewer !== null) {
+      const want = this.yawToward(feet, viewer, this.doveFrontIsPlusZ)
+      this.doveYawAngle += wrapAngle(want - this.doveYawAngle) * Math.min(1, dt * TURN_SPEED)
+    }
+    const rot = quat
+      .rotationFromTo(vec3.up(), up)
+      .multiply(quat.angleAxis(this.doveYawAngle, vec3.up()))
+      .multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward()))
+    this.doveTransform.setWorldRotation(rot)
+    this.doveTransform.setWorldPosition(feet)
+    this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
+    this.setSmile(this.perch === Perch.OnHand ? 1.15 : 1)
+    return true
+  }
+
+  private startHopOff(now: number): void {
+    this.perch = Perch.HopOff
+    this.perchStart = now
+    this.perchFrom = this.dovePos
   }
 
   // --- Element aura ------------------------------------------------------------

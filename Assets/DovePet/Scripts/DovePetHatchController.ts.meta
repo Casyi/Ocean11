@@ -42,6 +42,7 @@
     grassTint: false
     hatchDelaySec: false
     heartsNearCm: false
+    palmReachCm: false
     petRadiusCm: false
     proceduralIdle: false
     smile: false
@@ -80,6 +81,7 @@
       heartsNearCm: !<float> 45.000000
       petRadiusCm: !<float> 8.000000
       elementAura: true
+      palmReachCm: !<float> 30.000000
   ScriptTypes:
     -
       {}
@@ -105,3 +107,4 @@
     - '// @input float heartsNearCm = 45 {"hint":"Hearts float up while the user is closer than this (cm) to the dove (0 = only at hatch)"}'
     - "// @input float petRadiusCm = 8 {\"hint\":\"A hand (fingertips or palm) closer than this (cm) to the dove's body pets it\"}"
     - '// @input bool elementAura = true {"hint":"Flames (fire), bubbles (water) or leaves (grass) around the hatched dove"}'
+    - '// @input float palmReachCm = 30 {"hint":"Hold a hand palm up this close (cm, measured along the table) and the dove hops onto it"}'
