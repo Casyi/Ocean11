@@ -10,6 +10,7 @@
 
 import { DovePetEggPicker } from "./DovePetEggPicker"
 import { DovePetHatchController } from "./DovePetHatchController"
+import { GameBus } from "../../Core/Scripts/GameBus"
 import { Sounds } from "../../Core/Scripts/Sounds"
 import { DovePetSkyHole } from "./DovePetSkyHole"
 import { DovePetTreatTrail, TreatProgress } from "./DovePetTreatTrail"
@@ -83,7 +84,7 @@ export class DovePetMain extends BaseScriptComponent {
   private started = false
   private wired = false
   // Set when another area (B Behaviour's walk-to-the-circle) chooses the hatch spot.
-  private externalSpot = false
+  private externalSpot = true // the spot always comes from B (GameBus.hatchSpotChosen)
   private pendingSpot: PlacementResult | null = null
   // The walk-up intro's single egg.
   private introElement: EggElement | null = null
@@ -130,6 +131,9 @@ export class DovePetMain extends BaseScriptComponent {
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
     this.skyHole.onOpened.add(() => this.handleSkyOpened())
     this.skyHole.onEggDelivered.add(() => this.handleEggDelivered())
+    const onSpot = (a: { position: vec3; rotation: quat }) => this.placeEggsAt(a.position, a.rotation)
+    GameBus.hatchSpotChosen.add(onSpot)
+    this.createEvent("OnDestroyEvent").bind(() => GameBus.hatchSpotChosen.remove(onSpot))
     this.hatch.onEggLanded.add(() => this.sfx("egg_place"))
     this.hatch.onCrack.add(() => this.sfx("egg_crack"))
     this.hatch.onBurst.add(() => {

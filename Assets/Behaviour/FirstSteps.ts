@@ -12,24 +12,22 @@
 // FloorCrack, when it is in the scene, draws the hatch spot as a crack in the
 // floor instead of the ring, and breaks it open as the wearer comes near.
 //
-// The ring marks where the dove hatches. When the dove area (A Dove) is
-// running too, its table search is switched off and its eggs are stood on the
-// floor inside the ring, so "Walk to the circle" leads to the eggs.
+// The ring marks where the dove hatches: the spot goes out on GameBus.hatchSpotChosen
+// and the hatch (A) stands its egg there, so walking up to the crack leads to the egg.
 //
 // In the Lens Studio Preview only: if no floor is found within editorWait
-// seconds, the flow moves on with the trail's eyeHeight guess.
+// seconds, the flow moves on with the shared Floor's eye-height guess.
 //
 // Units are centimetres.
 
 import { FootstepTrail } from "./FootstepTrail"
 import { SpaceAnchors } from "./SpaceAnchors"
-import { DovePetMain } from "../DovePet/Scripts/DovePetMain"
+import { GameBus } from "../Core/Scripts/GameBus"
 import { Prompts } from "../Core/Scripts/Prompts"
 import { Head } from "../Core/Scripts/Head"
 
 const UP = new vec3(0, 1, 0)
 const HATCH = "HatchAnchor"
-const DOVE_SEARCH_EVERY = 1 // seconds between looks for the dove area
 const LOCK_WAIT = 8 // seconds to wait for the floor to lock after it is first seen
 const PROMPT_DELAY = 1.5 // seconds without a floor before the wearer is asked to look at it
 
@@ -80,9 +78,7 @@ export class FirstSteps extends BaseScriptComponent {
 
   private floorSeenAt = -1
 
-  private dove: DovePetMain | null = null
   private eggsPlaced = false
-  private nextDoveSearch = 0
 
   private hatchPosition: vec3 | null = null
   private hatchRotation: quat = quat.quatIdentity()
@@ -123,11 +119,6 @@ export class FirstSteps extends BaseScriptComponent {
     return this.cameraTransform ? this.cameraTransform.getWorldPosition() : null
   }
 
-  /** The dove area's main script while that area is running, else null. */
-  getDove(): DovePetMain | null {
-    return this.dove !== null && !isNull(this.dove) ? this.dove : null
-  }
-
   /** Hides or shows the placeholder ring at the hatch spot, for a script that draws something better there. */
   setRingVisible(visible: boolean) {
     this.ringHidden = !visible
@@ -159,49 +150,17 @@ export class FirstSteps extends BaseScriptComponent {
     const head = this.cameraTransform.getWorldPosition()
 
 
-    this.findDove(now)
 
     if (this.stage === Stage.LookDown) this.updateLookDown(head, now)
     else if (this.stage === Stage.Walk) this.updateWalk(head, now)
   }
 
-  // ---- the dove area's eggs ----
+  // ---- the egg ----
 
-  // The dove area is a separate prefab, so it is found in the scene while it
-  // is running. It is told not to look for a table; the eggs go in the ring.
-  private findDove(now: number) {
-    if (this.dove !== null) {
-      if (!isNull(this.dove)) return
-      this.dove = null // the dove area was closed
-      this.eggsPlaced = false
-    }
-    if (now < this.nextDoveSearch) return
-    this.nextDoveSearch = now + DOVE_SEARCH_EVERY
-
-    const typeName = DovePetMain.getTypeName()
-    const search = (object: SceneObject): DovePetMain | null => {
-      if (!object.enabled) return null
-      const found = object.getComponent(typeName) as DovePetMain
-      if (found) return found
-      for (let i = 0; i < object.getChildrenCount(); i++) {
-        const inChild = search(object.getChild(i))
-        if (inChild) return inChild
-      }
-      return null
-    }
-    for (let i = 0; i < global.scene.getRootObjectsCount() && !this.dove; i++) {
-      this.dove = search(global.scene.getRootObject(i))
-    }
-    if (!this.dove) return
-
-    this.dove.useExternalSpot()
-    this.log("dove area found, its eggs will stand in the ring")
-    if (this.hatchPosition !== null) this.placeEggs()
-  }
-
+  /** Tells the hatch (A) where the egg stands: on the bus, no lookup of the other area. */
   private placeEggs() {
-    if (this.dove === null || isNull(this.dove) || this.hatchPosition === null) return
-    this.dove.placeEggsAt(this.hatchPosition, this.hatchRotation)
+    if (this.hatchPosition === null) return
+    GameBus.hatchSpotChosen.invoke({ position: this.hatchPosition, rotation: this.hatchRotation })
     this.eggsPlaced = true
     this.log("eggs placed in the ring at " + this.hatchPosition.toString())
   }

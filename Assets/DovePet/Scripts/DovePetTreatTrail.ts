@@ -3,9 +3,9 @@
 // floor. The dove runs after them along the path and pecks each one up. Every stepsPerStage
 // steps it grows one stage bigger.
 //
-// Steps come from B Behaviour's FootstepTrail when it is in the scene (one print = one step,
-// the same count its step counter shows). It is found by what it can do (onStep), so A Dove
-// imports nothing from B. Without it, this counts a step every strideCm the head moves.
+// Steps come from B Behaviour's FootstepTrail on GameBus.stepTaken (one print = one step,
+// the same count its step counter shows), so A Dove imports nothing from B. Until a footprint
+// arrives, this counts a step every strideCm the head moves.
 //
 // Owns: the treat visuals (created under this object at runtime, prefab-safe), the step count
 //   since hatching and the growth stage.
@@ -16,6 +16,7 @@
 // Must NOT: touch UI or audio, or move the dove itself (it asks the hatch controller).
 
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
+import { GameBus } from "../../Core/Scripts/GameBus"
 import { setAdditive } from "./DovePetHandSeeds"
 import { DovePetHatchController } from "./DovePetHatchController"
 import { sphere } from "./DovePetHatchEffects"
@@ -121,20 +122,14 @@ export class DovePetTreatTrail extends BaseScriptComponent {
 
   // --- Steps --------------------------------------------------------------------
 
-  /** B Behaviour's footprints, found by their onStep function. Listens once for the session. */
+  /** B's footprints: steps arrive on GameBus.stepTaken. Listens once for the session. */
   private hookTrail(): void {
     if (this.trailHooked) return
-    const trail = findScriptWith("onStep")
-    if (trail === null) {
-      print("[DovePetTreatTrail] No footprint trail in the scene: counting steps from head movement.")
-      return
-    }
     this.trailHooked = true
-    this.trailFound = true
-    trail.onStep((position: vec3) => {
-      if (this.active) this.addStep(position)
+    GameBus.stepTaken.add((a) => {
+      this.trailFound = true // footprints are coming: stop counting from the head
+      if (this.active) this.addStep(a.position)
     })
-    print("[DovePetTreatTrail] Using the footprint trail's steps.")
   }
 
   /** Fallback step counter: a step every strideCm of head travel along the floor. */
@@ -289,24 +284,4 @@ export class DovePetTreatTrail extends BaseScriptComponent {
     this.treats = []
     this.eating = null
   }
-}
-
-/** The first script in the scene that has a function with this name (duck typing, no import). */
-function findScriptWith(fn: string): any {
-  const visit = (obj: SceneObject): any => {
-    const scripts = obj.getComponents("Component.ScriptComponent") as any[]
-    for (let i = 0; i < scripts.length; i++) {
-      if (scripts[i] && typeof scripts[i][fn] === "function") return scripts[i]
-    }
-    for (let i = 0; i < obj.getChildrenCount(); i++) {
-      const r = visit(obj.getChild(i))
-      if (r !== null) return r
-    }
-    return null
-  }
-  for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-    const r = visit(global.scene.getRootObject(i))
-    if (r !== null) return r
-  }
-  return null
 }

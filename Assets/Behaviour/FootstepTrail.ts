@@ -34,6 +34,7 @@
 //
 // Units are centimetres, as everywhere in Lens Studio.
 
+import { GameBus } from "../Core/Scripts/GameBus"
 import { Floor } from "../Core/Scripts/Floor"
 import { Head } from "../Core/Scripts/Head"
 import { addBranch, addLink, buildLineTexture, Line, LineMesh } from "./GroundLines"
@@ -683,6 +684,7 @@ export class FootstepTrail extends BaseScriptComponent {
     this.stepCount++
     const position = new vec3(x, this.floorY, z)
     for (let i = 0; i < this.stepListeners.length; i++) this.stepListeners[i](position, this.stepCount)
+    GameBus.stepTaken.invoke({ position: position, count: this.stepCount })
     if (this.printListeners.length > 0) {
       const info = this.record(entry)
       for (let i = 0; i < this.printListeners.length; i++) this.printListeners[i](info)

@@ -83,10 +83,25 @@ export interface FloorOpenedArgs {
   position: vec3
 }
 
+export interface HatchSpotArgs {
+  position: vec3
+  rotation: quat
+}
+
+export interface StepArgs {
+  /** Where the footprint landed, on the floor (world, cm). */
+  position: vec3
+  count: number
+}
+
 class GameBusImpl {
   // ---- The hatch (FloorCrack sends; the sky dove and the egg follow) ----
   /** The floor has broken open onto the sky. */
   readonly floorOpened = new BusEvent<FloorOpenedArgs>()
+  /** B's FirstSteps chose (or moved) the hatch spot on the floor; A stands the egg there. */
+  readonly hatchSpotChosen = new BusEvent<HatchSpotArgs>()
+  /** B's footprint trail: a step landed on the floor. */
+  readonly stepTaken = new BusEvent<StepArgs>()
 
   // ---- Sent by area C ----
   readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()
