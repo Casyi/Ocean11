@@ -69,8 +69,12 @@ export class PromptPanel extends BaseScriptComponent {
   distance: number = 60
 
   @input
-  @hint("How far below eye height (cm)")
-  below: number = 14
+  @hint("How far below eye height (cm); negative = above. Above the eyes keeps the egg, the hatch and the chick (all low) in clear view.")
+  below: number = -10
+
+  @input
+  @hint("Draw the panel behind the text (off: just the text, nothing blocks the view)")
+  showPlate: boolean = false
 
   @input
   @hint("Seconds the panel takes to catch up when the wearer turns (lazy follow)")
@@ -161,13 +165,15 @@ export class PromptPanel extends BaseScriptComponent {
     this.host = host
     new CanvasController(host).ensure(size)
 
-    const plate = host.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle
-    plate.size = size
-    plate.cornerRadius = 2
-    plate.backgroundColor = this.panelColor
-    plate.border = true
-    plate.borderSize = 0.15
-    plate.borderColor = this.panelBorderColor
+    if (this.showPlate) {
+      const plate = host.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle
+      plate.size = size
+      plate.cornerRadius = 2
+      plate.backgroundColor = this.panelColor
+      plate.border = true
+      plate.borderSize = 0.15
+      plate.borderColor = this.panelBorderColor
+    }
 
     const content = createChildSceneObjectWithParentLayer("PromptContent", host)
     content.getTransform().setLocalPosition(new vec3(0, 0, PromptPanel.LAYER_Z))

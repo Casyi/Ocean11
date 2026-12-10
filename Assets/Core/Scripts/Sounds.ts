@@ -39,7 +39,14 @@ export const Sounds = {
   has(name: string): boolean {
     return service !== null && !isNull(service) && service.has(name)
   },
+  /** Music on or off, always with a smooth fade (MUSIC_FADE_SEC). */
+  music(on: boolean): void {
+    if (service && !isNull(service)) service.setMusic(on)
+  },
 }
+
+const MUSIC_FADE_SEC = 0.7
+const MUSIC_CHECK_SEC = 1
 
 @component
 export class SoundService extends BaseScriptComponent {
@@ -73,6 +80,9 @@ export class SoundService extends BaseScriptComponent {
 
   private players: { [name: string]: AudioComponent } = {}
   private ambience: AudioComponent | null = null
+  private musicOn = true // wanted
+  private musicLevel = 0 // 0..1 of ambienceVolume, faded
+  private musicCheck = 0
   private addedListener: AudioListenerComponent | null = null
   private unsub: (() => void) | null = null
 
@@ -129,13 +139,15 @@ export class SoundService extends BaseScriptComponent {
       obj.setParent(this.getSceneObject())
       const comp = obj.createComponent("Component.AudioComponent") as AudioComponent
       comp.audioTrack = this.ambienceTrack
-      comp.volume = Math.max(0, Math.min(1, this.ambienceVolume))
+      comp.volume = 0 // fades in
       this.ambience = comp
+      this.musicLevel = 0
       try {
         comp.play(-1)
       } catch (e) {
         print("Sounds: ambience could not start: " + e)
       }
+      this.createEvent("UpdateEvent").bind(() => this.updateMusic())
     }
     print("Sounds: ready, " + Object.keys(this.players).length + " sounds")
   }
@@ -171,6 +183,45 @@ export class SoundService extends BaseScriptComponent {
       }
     }
     return comp
+  }
+
+  setMusic(on: boolean): void {
+    this.musicOn = on
+  }
+
+  /** Fades the music to where it should be; if the device stopped it, it starts again with a fade-in. */
+  private updateMusic(): void {
+    const a = this.ambience
+    if (!a || isNull(a)) return
+    const dt = getDeltaTime()
+    let playing = false
+    try {
+      playing = a.isPlaying()
+    } catch (e) {}
+    if (this.musicOn && !playing) {
+      this.musicCheck += dt
+      if (this.musicCheck >= MUSIC_CHECK_SEC) {
+        this.musicCheck = 0
+        this.musicLevel = 0
+        try {
+          a.volume = 0
+          a.play(-1)
+          print("Sounds: music had stopped, fading it back in")
+        } catch (e) {}
+      }
+      return
+    }
+    this.musicCheck = 0
+    const step = dt / MUSIC_FADE_SEC
+    this.musicLevel = this.musicOn ? Math.min(1, this.musicLevel + step) : Math.max(0, this.musicLevel - step)
+    // smoothstep, so the fade has no audible corners
+    const l = this.musicLevel * this.musicLevel * (3 - 2 * this.musicLevel)
+    a.volume = Math.max(0, Math.min(1, this.ambienceVolume)) * l
+    if (!this.musicOn && this.musicLevel <= 0 && playing) {
+      try {
+        a.pause()
+      } catch (e) {}
+    }
   }
 
   private cleanUp(): void {
