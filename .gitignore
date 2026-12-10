@@ -1,1 +1,18 @@
+
 .DS_Store
+.vscode/
+*.lock
+/jsconfig.json
+/tsconfig.json
+# If you want to make changes to this file, please put them either above or below this section.
+# Ignore Cache and Workspaces Spectacles Template .gitignore
+# Ignores both cache and workspaces
+# Please do not modify them manually, as changes will be overwritten each time!
+# Shipped by Lens Studio
+# The lines below are automatically generated and updated by Lens Studio.
+BackUp/**
+Cache/**
+PluginsUserPreferences/**
+Support/**
+Workspaces/**
+Workspaces/** 
