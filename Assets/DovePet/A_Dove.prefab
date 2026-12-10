@@ -85,7 +85,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Position: {x: 0.000000, y: 6.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 2.000000, y: 2.000000, z: 2.000000}
     HasSegmentScaleCompensation: false
@@ -125,7 +125,7 @@
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 22.000000
-      eggLabelHeightCm: !<float> 18.000000
+      eggLabelHeightCm: !<float> 25.000000
       pickTitle: Pick an egg
       pickHint: "Choose grass, fire or water"
       surfaceTitle: Find a table
@@ -354,6 +354,7 @@
     - !<own> b86bece5-8268-44e4-bb6b-b8896ff6a806
     - !<own> 1ffdc575-3679-4428-a8ef-87a43769f2a9
     - !<own> 7200c964-94d1-4563-a858-a573743402c6
+    - !<own> e67979dc-2c65-4a67-a8af-242974fece07
   Components:
     - !<own> 37a55b0f-a209-41f7-8ec3-b8656a226673
 - !<ScriptComponent/3c5e7b0c-a4d8-427c-b89b-27186fca2d04>
@@ -505,7 +506,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 22.000000, y: 0.000000, z: 0.000000}
+    Position: {x: 22.000000, y: 6.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 2.000000, y: 2.000000, z: 2.000000}
     HasSegmentScaleCompensation: false
@@ -522,7 +523,6 @@
   ScriptAsset: !<reference> c4f62a3b-35ee-4384-8937-a66b8432ca8b
   ScriptInputsDefault:
     doveMaterial: true
-    effectMaterial: true
     grassTint: true
     fireTint: true
     waterTint: true
@@ -545,7 +545,7 @@
     "":
       babyDove: !<reference.SceneObject> 27ff17de-6ac1-468f-af60-d9a066eb2c01
       doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
-      effectMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      effectMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
       grassTint: !<Vec4> {x: 0.620000, y: 0.900000, z: 0.550000, w: 1.000000}
       fireTint: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.420000, w: 1.000000}
       waterTint: !<Vec4> {x: 0.550000, y: 0.820000, z: 1.000000, w: 1.000000}
@@ -829,7 +829,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: -22.000000, y: 0.000000, z: 0.000000}
+    Position: {x: -22.000000, y: 6.000000, z: 0.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 2.000000, y: 2.000000, z: 2.000000}
     HasSegmentScaleCompensation: false
@@ -1050,6 +1050,21 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<SceneObject/e67979dc-2c65-4a67-a8af-242974fece07>
+  PrefabRemaps:
+    []
+  Name: EggClouds
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fa84fd5f-00fe-4a40-8963-2b03b1b7bcf5
 - !<SceneObject/ec6747a5-a299-4f01-9e8e-f143f71fce7b>
   PrefabRemaps:
     []
@@ -1116,6 +1131,28 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<ScriptComponent/fa84fd5f-00fe-4a40-8963-2b03b1b7bcf5>
+  PrefabRemaps:
+    []
+  Name: DovePetClouds
+  Enabled: true
+  ScriptAsset: !<reference> 8485eec0-4e90-4148-acfc-650d3e4763d4
+  ScriptInputsDefault:
+    cloudScale: true
+    driftCm: true
+    driftSpeed: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      picker: !<MappingBased.AssignableType_1> 37a55b0f-a209-41f7-8ec3-b8656a226673
+      cloudMaterial: !<reference.Material> e8caf8bd-0b39-45f2-b6d0-371843480b26
+      cloudScale: !<float> 1.000000
+      driftCm: 0.400000
+      driftSpeed: 0.800000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/fc9d1d77-777f-446a-afc7-25babd4596d2>
   PrefabRemaps:
     []

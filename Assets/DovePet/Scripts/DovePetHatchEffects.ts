@@ -23,7 +23,7 @@ type Particle = {
   age: number
   life: number
   scale: vec3
-  kind: "shell" | "sparkle" | "heart"
+  kind: "shell" | "sparkle" | "heart" | "drop" | "ripple"
   floorY: number
   swayPhase: number
 }
@@ -37,6 +37,8 @@ export class DovePetHatchEffects {
   private heartMesh: RenderMesh | null = null
   private smileMesh: RenderMesh | null = null
   private discMesh: RenderMesh | null = null
+  private dropMesh: RenderMesh | null = null
+  private ringMesh: RenderMesh | null = null
 
   constructor(parent: SceneObject, baseMaterial: Material | null) {
     this.parent = parent
@@ -135,6 +137,83 @@ export class DovePetHatchEffects {
     })
   }
 
+  /**
+   * A splash where the dove comes out: a crown of droplets that shoots up and out and falls
+   * back, a thin jet straight up, and ripple rings that spread over the surface at floorY.
+   * `strength` scales the whole splash (1 = the hatch, smaller for a landing).
+   */
+  burstSplash(center: vec3, floorY: number, tint: vec4, strength: number = 1): void {
+    const light = new vec4(
+      tint.x + (1 - tint.x) * 0.55, tint.y + (1 - tint.y) * 0.55, tint.z + (1 - tint.z) * 0.55, 1)
+    const colors = [tint, light, new vec4(1, 1, 1, 1)]
+    const base = new vec3(center.x, floorY + 0.3, center.z)
+
+    // Crown: droplets leave a ring around the spot, steeply up and outward.
+    const crown = Math.round(22 * strength)
+    for (let i = 0; i < crown; i++) {
+      const a = (i / crown) * Math.PI * 2 + rand(-0.12, 0.12)
+      const out = new vec3(Math.sin(a), 0, Math.cos(a))
+      const s = rand(0.45, 0.85) * (0.6 + 0.4 * strength)
+      this.spawnDrop(
+        base.add(out.uniformScale(2.2 * strength)),
+        out.uniformScale(rand(16, 30) * strength).add(new vec3(0, rand(55, 85) * Math.sqrt(strength), 0)),
+        s, colors[i % colors.length], floorY, rand(0.9, 1.3))
+    }
+    // Jet: a few smaller drops straight up from the middle.
+    const jet = Math.round(6 * strength)
+    for (let i = 0; i < jet; i++) {
+      const dir = new vec3(rand(-0.15, 0.15), 1, rand(-0.15, 0.15)).normalize()
+      this.spawnDrop(base, dir.uniformScale(rand(70, 105) * Math.sqrt(strength)),
+        rand(0.35, 0.6) * (0.6 + 0.4 * strength), colors[(i + 1) % colors.length], floorY, rand(1.0, 1.4))
+    }
+    // Ripples spreading over the surface, the second one a moment later.
+    const rings = strength >= 0.75 ? 2 : 1
+    for (let i = 0; i < rings; i++) {
+      const obj = this.makeObject("DoveSplashRipple")
+      const rmv = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      rmv.mesh = this.getRingMesh()
+      this.applyColor(rmv, i === 0 ? light : new vec4(1, 1, 1, 1))
+      const r = (11 + i * 4) * strength
+      this.particles.push({
+        obj,
+        t: obj.getTransform(),
+        pos: new vec3(center.x, floorY + 0.15 + i * 0.05, center.z),
+        vel: vec3.zero(),
+        spinAxis: vec3.up(),
+        spinSpeed: 0,
+        angle: 0,
+        age: -0.18 * i, // starts later; hidden until its age reaches 0
+        life: 0.85,
+        scale: new vec3(r, 1, r),
+        kind: "ripple",
+        floorY,
+        swayPhase: 0
+      })
+    }
+  }
+
+  private spawnDrop(pos: vec3, vel: vec3, size: number, color: vec4, floorY: number, life: number): void {
+    const obj = this.makeObject("DoveSplashDrop")
+    const rmv = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    rmv.mesh = this.getDropMesh()
+    this.applyColor(rmv, color)
+    this.particles.push({
+      obj,
+      t: obj.getTransform(),
+      pos,
+      vel,
+      spinAxis: vec3.up(),
+      spinSpeed: 0,
+      angle: 0,
+      age: 0,
+      life,
+      scale: new vec3(size, size, size),
+      kind: "drop",
+      floorY,
+      swayPhase: 0
+    })
+  }
+
   // --- Face ----------------------------------------------------------------------
 
   /**
@@ -184,6 +263,10 @@ export class DovePetHatchEffects {
         this.particles.splice(i, 1)
         continue
       }
+      if (p.age < 0) {
+        p.t.setWorldScale(new vec3(0.001, 0.001, 0.001))
+        continue
+      }
       const u = p.age / p.life
       let scaleK = 1
       let rot: quat
@@ -199,6 +282,34 @@ export class DovePetHatchEffects {
         p.angle += p.spinSpeed * dt
         rot = quat.angleAxis(p.angle, p.spinAxis)
         scaleK = u > 0.75 ? 1 - (u - 0.75) / 0.25 : 1
+      } else if (p.kind === "drop") {
+        p.vel = p.vel.add(new vec3(0, -GRAVITY_CM * dt, 0))
+        p.pos = p.pos.add(p.vel.uniformScale(dt))
+        if (p.pos.y < p.floorY && p.vel.y < 0) {
+          // Back on the surface: gone.
+          p.obj.destroy()
+          this.particles.splice(i, 1)
+          continue
+        }
+        // Stretch along the direction of travel, like a flying drop.
+        const speed = p.vel.length
+        rot = speed > 0.001 ? quat.rotationFromTo(vec3.up(), p.vel.uniformScale(1 / speed)) : quat.quatIdentity()
+        const stretch = 1 + Math.min(1.2, speed * 0.012)
+        const popIn = Math.min(1, p.age / 0.06)
+        const fade = u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1
+        const k = Math.max(0.001, popIn * fade)
+        p.t.setWorldPosition(p.pos)
+        p.t.setWorldRotation(rot)
+        p.t.setWorldScale(new vec3(p.scale.x * k / Math.sqrt(stretch), p.scale.y * k * stretch, p.scale.z * k / Math.sqrt(stretch)))
+        continue
+      } else if (p.kind === "ripple") {
+        // Spreads fast, then slows; the ring thins away at the end.
+        const grow = 0.15 + 0.85 * (1 - Math.pow(1 - u, 3))
+        const thin = u > 0.7 ? Math.max(0.001, 1 - (u - 0.7) / 0.3) : 1
+        p.t.setWorldPosition(p.pos)
+        p.t.setWorldRotation(quat.quatIdentity())
+        p.t.setWorldScale(new vec3(p.scale.x * grow, thin, p.scale.z * grow))
+        continue
       } else if (p.kind === "sparkle") {
         const drag = Math.max(0, 1 - SPARKLE_DRAG * dt)
         p.vel = p.vel.uniformScale(drag).add(new vec3(0, -SPARKLE_GRAVITY_CM * dt, 0))
@@ -345,6 +456,45 @@ export class DovePetHatchEffects {
     return this.smileMesh
   }
 
+  /** A smooth round drop: a low-poly sphere of radius 1. */
+  private getDropMesh(): RenderMesh {
+    if (this.dropMesh) return this.dropMesh
+    this.dropMesh = finish(newBuilder(), ...sphere(8, 12))
+    return this.dropMesh
+  }
+
+  /** A thin flat ring in the XZ plane (outer radius 1, inner 0.86), seen from above and below. */
+  private getRingMesh(): RenderMesh {
+    if (this.ringMesh) return this.ringMesh
+    const verts: number[] = []
+    const idx: number[] = []
+    const segs = 40
+    const rIn = 0.86
+    const h = 0.12
+    for (let side = 0; side < 2; side++) {
+      const ny = side === 0 ? 1 : -1
+      const y = side === 0 ? h : 0
+      const base = verts.length / 8
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2
+        const c = Math.cos(a)
+        const sn = Math.sin(a)
+        verts.push(c, y, sn, 0, ny, 0, 0.5, 0.5)
+        verts.push(c * rIn, y, sn * rIn, 0, ny, 0, 0.5, 0.5)
+      }
+      for (let i = 0; i < segs; i++) {
+        const o = base + i * 2
+        if (side === 0) {
+          idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3)
+        } else {
+          idx.push(o, o + 2, o + 1, o + 2, o + 3, o + 1)
+        }
+      }
+    }
+    this.ringMesh = finish(newBuilder(), verts, idx)
+    return this.ringMesh
+  }
+
   /** A flat round disc of radius 1 in the XY plane, visible from both sides. */
   private getDiscMesh(): RenderMesh {
     if (this.discMesh) return this.discMesh
@@ -397,6 +547,33 @@ function doubleSidedFan(center: vec3, outline: vec3[]): [number[], number[]] {
       } else {
         idx.push(base, a, b)
       }
+    }
+  }
+  return [verts, idx]
+}
+
+/** A UV sphere of radius 1 (rings x segments), as interleaved verts and indices. */
+export function sphere(rings: number, segs: number): [number[], number[]] {
+  const verts: number[] = []
+  const idx: number[] = []
+  for (let r = 0; r <= rings; r++) {
+    const v = r / rings
+    const phi = v * Math.PI
+    for (let k = 0; k <= segs; k++) {
+      const u = k / segs
+      const th = u * Math.PI * 2
+      const x = Math.sin(phi) * Math.cos(th)
+      const y = Math.cos(phi)
+      const z = Math.sin(phi) * Math.sin(th)
+      verts.push(x, y, z, x, y, z, u, v)
+    }
+  }
+  const row = segs + 1
+  for (let r = 0; r < rings; r++) {
+    for (let k = 0; k < segs; k++) {
+      const a = r * row + k
+      const b = a + row
+      idx.push(a, a + 1, b, a + 1, b + 1, b)
     }
   }
   return [verts, idx]

@@ -459,6 +459,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     const center = this.targetPos.add(new vec3(0, 3, 0))
     this.effects.burstShell(eggVisual, center, this.targetPos.y, SHELL_PIECES)
     this.effects.burstSparkles(center, this.tintFor(this.element), SPARKLES)
+    this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 1)
 
     this.eggTransform.setWorldPosition(this.targetPos)
     this.eggTransform.setWorldRotation(this.eggYaw)
@@ -502,6 +503,8 @@ export class DovePetHatchController extends BaseScriptComponent {
       this.doveTransform.setLocalScale(this.doveBaseScale)
       this.doveTransform.setWorldPosition(this.targetPos)
       this.setSmile(1)
+      // A small splash as it lands from the pop-out jump.
+      this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 0.5)
       for (let i = 0; i < 3; i++) {
         this.effects.spawnHeart(this.targetPos.add(new vec3(0, 7 + i * 1.5, 0)), 1.6 - i * 0.2)
       }
@@ -734,6 +737,19 @@ export class DovePetHatchController extends BaseScriptComponent {
         return this.waterTint
       default:
         return this.grassTint
+    }
+  }
+
+  /** Strong colour for the hatch splash (the tints above are pale on purpose, for the dove). */
+  private splashColorFor(element: EggElement): vec4 {
+    switch (element) {
+      // A little over 1 so the drops stay bright under soft room lighting.
+      case "fire":
+        return new vec4(1.3, 0.55, 0.18, 1)
+      case "water":
+        return new vec4(0.35, 0.85, 1.3, 1)
+      default:
+        return new vec4(0.45, 1.1, 0.38, 1)
     }
   }
 
