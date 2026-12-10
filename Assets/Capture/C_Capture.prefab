@@ -420,7 +420,6 @@
   ScriptInputsDefault:
     useStillOnDevice: true
     maxSize: true
-    cropMode: true
     demoMode: true
   ScriptTypesDefault:
     {}
@@ -429,7 +428,7 @@
       demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
       useStillOnDevice: true
       maxSize: !<float> 512.000000
-      cropMode: center
+      cropMode: framed
       demoMode: false
   ScriptTypes:
     "":

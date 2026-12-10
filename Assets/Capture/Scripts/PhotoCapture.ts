@@ -35,10 +35,12 @@ interface CaptureJob {
 }
 
 const STILL_TIMEOUT_S = 3.0
+/** The first capture of a fresh session includes pipeline warm-up, so it gets longer. */
+const STILL_TIMEOUT_FIRST_S = 6.0
 const STREAM_SMALLER_DIM_DEVICE = 720
 const STREAM_SMALLER_DIM_EDITOR = 512
 /** Stills are requested at roughly this smaller dimension (enough for a 512 crop, cheap to read back). */
-const STILL_SMALLER_DIM = 1024
+const STILL_SMALLER_DIM = 640
 
 @component
 export class PhotoCapture extends BaseScriptComponent {
@@ -81,6 +83,7 @@ export class PhotoCapture extends BaseScriptComponent {
   private sessionStatusReg: EventRegistration | null = null
   private stillConfig: CameraModule.StreamConfig | null = null
   private stillInFlight: boolean = false
+  private sessionCaptures: number = 0
 
   private deviceCamera: DeviceCamera | null = null
   private headObject: SceneObject | null = null
@@ -104,6 +107,19 @@ export class PhotoCapture extends BaseScriptComponent {
    * Produces a photo and calls onDone exactly once (asynchronously, at least one frame later
    * unless the demo photo is returned). frame is only used when cropMode is "framed".
    */
+  /**
+   * Start (or restart) the still capture session ahead of the shot. The camera service ends an
+   * idle session after 60 s, so call this whenever the user can take a photo again.
+   */
+  prewarm(): void {
+    if (this.demoMode || this.isEditor() || !this.useStillOnDevice) return
+    try {
+      this.ensureSession()
+    } catch (e) {
+      print("[PhotoCapture] prewarm failed: " + e)
+    }
+  }
+
   capture(frame: ImageRect | null, onDone: (r: CaptureResult) => void): void {
     const job: CaptureJob = {
       frame: frame,
@@ -221,6 +237,7 @@ export class PhotoCapture extends BaseScriptComponent {
         return false
       }
       this.session = session
+      this.sessionCaptures = 0
       this.stillConfig = config
       this.sessionStatusReg = session.onStatusChanged.add((status: CameraModule.StreamStatus) => {
         if (status === CameraModule.StreamStatus.Disconnected) this.dropSession(false)
@@ -290,11 +307,12 @@ export class PhotoCapture extends BaseScriptComponent {
 
   private startStill(job: CaptureJob): void {
     job.waitingStill = true
-    job.stillDeadline = getTime() + STILL_TIMEOUT_S
-    this.stillInFlight = true
+    job.stillDeadline = getTime() + (this.sessionCaptures === 0 ? STILL_TIMEOUT_FIRST_S : STILL_TIMEOUT_S)
     const session = this.session!
-    session
-      .capture()
+    const promise = session.capture()
+    this.stillInFlight = true
+    this.sessionCaptures++
+    promise
       .then((f: CameraModule.Frame) => {
         this.stillInFlight = false
         if (job.done || !job.waitingStill) return // timed out; the stream frame is used
@@ -480,12 +498,11 @@ export class PhotoCapture extends BaseScriptComponent {
   }
 
   private cleanup(): void {
-    // Any pending job gets the demo photo so callers are never left waiting.
+    // Pending jobs are dropped without a callback: the caller is being destroyed with us, and
+    // answering now would announce a fake (demo) photo during teardown.
     const pending = this.jobs
     this.jobs = []
-    for (let i = 0; i < pending.length; i++) {
-      if (!pending[i].done) this.finishDemo(pending[i], "destroyed")
-    }
+    for (let i = 0; i < pending.length; i++) pending[i].done = true
     this.dropSession(true)
     if (this.cameraProvider && this.frameReg) {
       try {
