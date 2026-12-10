@@ -40,6 +40,7 @@
     courier: false
     demoPhoto: false
     dove: false
+    doveLengthCm: false
     flyOffDistance: false
     flyOffSpeed: false
     gestureDetector: false
@@ -84,6 +85,7 @@
       countdownSeconds: !<float> 3.000000
       catchAt: front
       modelYawOffset: !<float> 0.000000
+      doveLengthCm: !<float> 26.000000
   ScriptTypes:
     -
       {}
@@ -116,4 +118,5 @@
     - '// @input float countdownSeconds = 3 {"hint":"Countdown before the photo (s), so the hands are out of the picture. 0 = no countdown."}'
     - '// @input string catchAt = "front" {"hint":"Where the card waits for the dove: in front of you, or above your tracked left/right hand", "widget":"combobox", "values":[{"label":"In front", "value":"front"}, {"label":"Left hand", "value":"left"}, {"label":"Right hand", "value":"right"}]}'
     - '// @input float modelYawOffset {"hint":"Extra yaw (deg) if the bird model faces the wrong way"}'
+    - '// @input float doveLengthCm = 26 {"hint":"Length (cm) of the courier pigeon at full size"}'
     - '// @ui {"widget":"group_end"}'

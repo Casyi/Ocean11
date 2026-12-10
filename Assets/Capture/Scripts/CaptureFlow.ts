@@ -16,6 +16,7 @@ import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
 import { Viewfinder } from "./Viewfinder"
 import { MemoryCourier } from "./MemoryCourier"
 import { Prompts } from "../../Core/Scripts/Prompts"
+import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
 import { Head } from "../../Core/Scripts/Head"
 
 enum Phase {
@@ -148,6 +149,10 @@ export class CaptureFlow extends BaseScriptComponent {
   @input
   @hint("Extra yaw (deg) if the bird model faces the wrong way")
   modelYawOffset: number = 0
+
+  @input
+  @hint("Length (cm) of the courier pigeon at full size")
+  doveLengthCm: number = 26
   @ui.group_end
 
   private phase: Phase = Phase.Idle
@@ -155,6 +160,7 @@ export class CaptureFlow extends BaseScriptComponent {
   private photoId = ""
   private carrier: SceneObject | null = null
   private cardBaseScale: vec3 = vec3.one()
+  private pigeon: Pigeon | null = null
   private doveBaseScale: vec3 = vec3.one()
   private photoMaterial: Material | null = null
   private headPos: vec3 = vec3.zero()
@@ -214,6 +220,9 @@ export class CaptureFlow extends BaseScriptComponent {
     }
     this.cardBaseScale = this.card.getTransform().getLocalScale()
     this.doveBaseScale = this.dove.getTransform().getLocalScale()
+    // The courier is the shared animated pigeon (adult, flapping); it faces the dove's +Z itself.
+    this.pigeon = Pigeons.dress(this.dove, { lengthCm: this.doveLengthCm || 26, growth: 1, clip: "Flap", name: "CourierPigeon" })
+    if (this.pigeon) this.modelYawOffset = 0
     if (this.cardPhoto) {
       this.photoMaterial = this.cardPhoto.mainMaterial.clone()
       this.cardPhoto.mainMaterial = this.photoMaterial
@@ -667,6 +676,7 @@ export class CaptureFlow extends BaseScriptComponent {
 
   /** One cloned material for the dove, so A's hatch colour can be applied. */
   private prepareDoveTint(): void {
+    if (this.pigeon !== null) return // the pigeon keeps its own material (its colour is its age)
     const visuals: RenderMeshVisual[] = []
     const collect = (o: SceneObject) => {
       const comps = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
@@ -734,7 +744,7 @@ export class CaptureFlow extends BaseScriptComponent {
     }
 
     // Wing flap stand-in: a small bob on the flying dove.
-    this.flap(this.dove)
+    if (this.pigeon === null) this.flap(this.dove)
   }
 
   /** A short message on the shared prompt (first line = title, rest = hint). */

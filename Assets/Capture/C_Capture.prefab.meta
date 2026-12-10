@@ -282,6 +282,7 @@
     countdownSeconds: true
     catchAt: true
     modelYawOffset: true
+    doveLengthCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -309,6 +310,7 @@
       countdownSeconds: !<float> 3.000000
       catchAt: front
       modelYawOffset: !<float> 0.000000
+      doveLengthCm: !<float> 26.000000
   ScriptTypes:
     "":
       {}

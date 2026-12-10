@@ -16,6 +16,7 @@
 
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { GameBus } from "../../Core/Scripts/GameBus"
+import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
 
 const OPEN_SEC = 1.6
 // Bird: rise out of the hole, glide to above the wearer, then fly off over them.
@@ -50,6 +51,10 @@ export class DovePetSkyHole extends BaseScriptComponent {
   adultBird: SceneObject
 
   @input
+  @hint("Length (cm) of the adult pigeon that carries the egg (the shared animated pigeon replaces the old mesh)")
+  adultLengthCm: number = 34
+
+  @input
   @hint("Hole radius (cm), sizes the spotlight")
   holeRadiusCm: number = 35
 
@@ -79,6 +84,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
   private birdBaseScale: vec3 = vec3.one()
   // Flight path: start in the sky, above the hole, the drop point, gone over the wearer.
   private birdPath: vec3[] = []
+  private pigeon: Pigeon | null = null
   private birdActive = false
   private birdStart = 0
   private birdPrevPos: vec3 = vec3.zero()
@@ -166,6 +172,8 @@ export class DovePetSkyHole extends BaseScriptComponent {
     if (this.birdActive) {
       this.adultBird.enabled = true
       this.adultBird.getTransform().setLocalScale(this.birdBaseScale)
+      if (this.pigeon === null) this.pigeon = Pigeons.dress(this.adultBird, { lengthCm: this.adultLengthCm || 34, growth: 1, clip: "Flap", name: "AdultPigeon" })
+      if (this.pigeon) this.pigeon.play("Flap")
     }
     this.birdStart = getTime()
     this.birdPrevPos = this.birdPath[0]
@@ -270,8 +278,9 @@ export class DovePetSkyHole extends BaseScriptComponent {
         quat.angleAxis(yaw, vec3.up()).multiply(quat.angleAxis(-pitch, vec3.right())).multiply(quat.angleAxis(0.12 * flap, vec3.forward()))
       )
     }
+    // The pigeon flaps its own wings; the old mesh gets a squash as a stand-in.
     const b = this.birdBaseScale
-    bt.setLocalScale(new vec3(b.x * (1 + 0.1 * flap), b.y * (1 - 0.04 * flap), b.z))
+    if (this.pigeon === null) bt.setLocalScale(new vec3(b.x * (1 + 0.1 * flap), b.y * (1 - 0.04 * flap), b.z))
     if (t >= BIRD_RISE_SEC + BIRD_GLIDE_SEC + BIRD_EXIT_SEC) {
       this.birdActive = false
       this.adultBird.enabled = false

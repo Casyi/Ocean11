@@ -1,0 +1,141 @@
+// Pigeons.ts
+// Shared: the one animated bird of the Lens (Casyi's Pigeon_v2: rig, Idle/Walk/Hop/Flap, PigeonGrowth
+// 0 = chick .. 1 = adult). Every bird in the story is this pigeon: the chick, the adult dove that
+// brings the egg out of the hole, the courier that takes the photo.
+//
+//   const p = Pigeons.dress(birdObject, { lengthCm: 30, growth: 1, clip: "Flap" })
+//   p.play("Idle"); p.setGrowth(0.5)
+//
+// dress() puts a pigeon inside an existing bird object and hides that bird's own meshes, so the
+// bird keeps its scripts, flight and transform; only its look changes. The pigeon faces the bird's
+// +Z (PigeonService.yawDeg turns it if the model is authored another way).
+// One PigeonService (on Core) holds the prefab.
+
+export interface Pigeon {
+  root: SceneObject
+  /** Loops one clip: "Idle", "Walk", "Hop" or "Flap". */
+  play(name: string): void
+  /** 0 = chick, 1 = adult. */
+  setGrowth(g: number): void
+}
+
+let service: PigeonService | null = null
+
+/** Beak-to-tail length (cm) of the adult pigeon under a holder of world scale 1. */
+const ADULT_LENGTH_AT_UNIT = 155
+
+function findBelow(obj: SceneObject, type: string): any {
+  const own = obj.getComponent(type as any)
+  if (own) return own
+  const n = obj.getChildrenCount()
+  for (let i = 0; i < n; i++) {
+    const found = findBelow(obj.getChild(i), type)
+    if (found) return found
+  }
+  return null
+}
+
+function hideMeshes(obj: SceneObject): void {
+  const visuals = obj.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+  for (let i = 0; i < visuals.length; i++) visuals[i].enabled = false
+  const n = obj.getChildrenCount()
+  for (let i = 0; i < n; i++) hideMeshes(obj.getChild(i))
+}
+
+export const Pigeons = {
+  available(): boolean {
+    return service !== null && !isNull(service) && !isNull(service.pigeonPrefab)
+  },
+
+  /**
+   * Gives `bird` the pigeon's look. lengthCm: beak-to-tail length of the adult in world cm.
+   * Returns null (and leaves the bird as it was) when there is no pigeon prefab.
+   */
+  dress(bird: SceneObject, opts: { lengthCm?: number; growth?: number; clip?: string; name?: string } = {}): Pigeon | null {
+    if (!Pigeons.available() || !bird) return null
+    const svc = service!
+    try {
+      hideMeshes(bird)
+      const holder = global.scene.createSceneObject(opts.name || "Pigeon")
+      holder.setParent(bird)
+      const ht = holder.getTransform()
+      ht.setLocalPosition(vec3.zero())
+      ht.setLocalRotation(quat.angleAxis(svc.yawDeg * MathUtils.DegToRad, vec3.up()))
+      ht.setLocalScale(vec3.one())
+      const inst = svc.pigeonPrefab.instantiate(holder)
+      inst.getTransform().setLocalPosition(vec3.zero())
+      inst.getTransform().setLocalRotation(quat.quatIdentity())
+
+      const anim = findBelow(inst, "Component.AnimationPlayer") as AnimationPlayer
+      let growth: any = null
+      const scripts = inst.getComponents("Component.ScriptComponent") as any[]
+      for (let i = 0; i < scripts.length; i++) {
+        if (scripts[i] && typeof scripts[i].setGrowth === "function") growth = scripts[i]
+      }
+
+      // Size: the adult pigeon is ADULT_LENGTH_AT_UNIT cm long under a holder of world scale 1
+      // (measured on the chick: holder 0.15 gives an 11.6 cm chick at half size). The skinned mesh's
+      // own bounds are not usable for this.
+      const length = opts.lengthCm !== undefined ? opts.lengthCm : svc.defaultLengthCm
+      const birdScale = Math.max(1e-6, bird.getTransform().getWorldScale().x)
+      ht.setLocalScale(vec3.one().uniformScale(length / (ADULT_LENGTH_AT_UNIT * birdScale)))
+
+      let clipNow = ""
+      const pigeon: Pigeon = {
+        root: inst,
+        play(name: string) {
+          if (!anim || clipNow === name) return
+          const clips = anim.clips
+          let target = ""
+          for (let i = 0; i < clips.length; i++) {
+            const c = clips[i].name
+            if (c === name || c.endsWith("|" + name) || c.endsWith("_" + name)) target = c
+          }
+          if (target === "") return
+          for (let i = 0; i < clips.length; i++) {
+            const c = clips[i].name
+            if (c !== target) {
+              anim.stopClip(c)
+              anim.setClipEnabled(c, false)
+            }
+          }
+          anim.setClipEnabled(target, true)
+          anim.playClip(target)
+          clipNow = name
+        },
+        setGrowth(g: number) {
+          if (growth) growth.setGrowth(Math.max(0, Math.min(1, g)))
+        },
+      }
+      pigeon.setGrowth(opts.growth !== undefined ? opts.growth : 1)
+      pigeon.play(opts.clip || "Idle")
+      return pigeon
+    } catch (e) {
+      print("Pigeons: could not dress " + bird.name + ": " + e)
+      return null
+    }
+  },
+}
+
+@component
+export class PigeonService extends BaseScriptComponent {
+  @input
+  @hint("Casyi's animated pigeon (Bird Export.lspkg/Pigeon_v2)")
+  pigeonPrefab: ObjectPrefab
+
+  @input
+  @hint("Turns every pigeon around the vertical axis (degrees) so its beak points along the bird's +Z")
+  yawDeg: number = 0
+
+  @input
+  @hint("Adult length (cm) when a caller gives none")
+  defaultLengthCm: number = 30
+
+  onAwake(): void {
+    service = this
+  }
+
+  onDestroy(): void {
+    if (service === this) service = null
+  }
+}

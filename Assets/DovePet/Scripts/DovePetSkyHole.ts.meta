@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     adultBird: false
+    adultLengthCm: false
     baseMaterial: false
     holeRadiusCm: false
     spotlightHeightCm: false
@@ -44,6 +45,7 @@
   DefaultScriptInputs:
     - baseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       adultBird: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      adultLengthCm: !<float> 34.000000
       holeRadiusCm: !<float> 22.000000
       spotlightHeightCm: !<float> 230.000000
   ScriptTypes:
@@ -52,5 +54,6 @@
   InputLines:
     - '// @input Asset.Material baseMaterial {"hint":"Plain white material to tint (e.g. DoveEffects); cloned per part"}'
     - '// @input SceneObject adultBird {"hint":"The adult dove (child of this object, disabled). Its front faces +Z."}'
+    - '// @input float adultLengthCm = 34 {"hint":"Length (cm) of the adult pigeon that carries the egg (the shared animated pigeon replaces the old mesh)"}'
     - '// @input float holeRadiusCm = 35 {"hint":"Hole radius (cm), sizes the spotlight"}'
     - '// @input float spotlightHeightCm = 230 {"hint":"Spotlight height above the floor (cm)"}'

@@ -1746,6 +1746,7 @@
     countdownSeconds: true
     catchAt: true
     modelYawOffset: true
+    doveLengthCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1773,6 +1774,7 @@
       countdownSeconds: !<float> 3.000000
       catchAt: front
       modelYawOffset: !<float> 0.000000
+      doveLengthCm: !<float> 26.000000
   ScriptTypes:
     "":
       {}
@@ -3983,6 +3985,25 @@
     - !<own> ffa6015d-02fb-47d8-9ee9-19fba5cad543
   Components:
     []
+- !<ScriptComponent/d147b2f3-4a7e-4405-b2cc-d2548d1e6b2d>
+  PrefabRemaps:
+    []
+  Name: Pigeons
+  Enabled: true
+  ScriptAsset: !<reference> 2f61763a-d88e-47d5-9de0-7021cbc4ca6e
+  ScriptInputsDefault:
+    yawDeg: true
+    defaultLengthCm: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      pigeonPrefab: !<reference.ObjectPrefab> 71aff2eb-f450-48be-82af-12ecf283ba68
+      yawDeg: !<float> 0.000000
+      defaultLengthCm: !<float> 30.000000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/d1f44886-2f70-4c84-abf7-951310a187be>
   PrefabRemaps:
     []
@@ -4598,6 +4619,7 @@
   Enabled: true
   ScriptAsset: !<reference> 15fed898-254f-4e08-840b-eb0eb3816d40
   ScriptInputsDefault:
+    adultLengthCm: true
     spotlightHeightCm: true
   ScriptTypesDefault:
     {}
@@ -4605,6 +4627,7 @@
     "":
       baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
       adultBird: !<reference.SceneObject> fb729759-3cbb-4727-aee6-cfbb59ed9cc0
+      adultLengthCm: !<float> 34.000000
       holeRadiusCm: !<float> 35.000000
       spotlightHeightCm: !<float> 230.000000
   ScriptTypes:
@@ -4829,6 +4852,7 @@
   Components:
     - !<own> f96afe69-9cfe-4bac-821f-8d6f30e39e41
     - !<own> a3e77eaa-dcef-4942-9ea6-045e059829ac
+    - !<own> d147b2f3-4a7e-4405-b2cc-d2548d1e6b2d
 - !<SceneObject/fec649a8-9bf8-4262-afcc-31e4466a91a4>
   PrefabRemaps:
     []
