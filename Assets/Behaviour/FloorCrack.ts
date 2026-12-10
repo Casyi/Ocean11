@@ -67,6 +67,13 @@ const SINK = 32 // cm the slabs sink into the floor if they are set to go
 const BAKED_RADIUS = 35 // cm: the radius of the disc in the bake
 const PLAY_SPEED = 1.5 // the bake is played a little faster than it was simulated
 const UNDER = 0.86 // a slab's underside is this much smaller than its top
+const SKY_SIZE = 512 // px each way
+const SKY_ROWS = 8 // rows of cloud painted per frame, so building the sky never stalls a frame
+const SKY_GRID = 64 // the cloud noise repeats every this many cells; a power of two
+const SKY_CELLS = 15 // cells of cloud noise across the sky: several clouds show through the hole at once
+const SKY_DRIFT = 0.6 // degrees a second the clouds turn
+const SUN_TURN = 0.6 // radians round from straight ahead of the wearer
+const SUN_LOW = 0.7 // 0 straight down, 1 at the horizon
 
 enum Stage {
   Hidden,
@@ -191,6 +198,10 @@ export class FloorCrack extends BaseScriptComponent {
 
   private holeObject: SceneObject | null = null
   private skyMaterial: Material | null = null
+  private skyTransform: Transform | null = null
+  private skyTexture: Texture | null = null
+  private skyLattice: Float32Array | null = null
+  private skyRow = SKY_SIZE // the next row of cloud to paint; SKY_SIZE when done
 
   private chunksObject: SceneObject | null = null
   private breakMaterial: Material | null = null
@@ -285,7 +296,7 @@ export class FloorCrack extends BaseScriptComponent {
     this.tint(0)
     this.allLandedAt = -1
     this.chunksGone = false
-    this.topTries = 45 // frames in which to get the floor's picture onto the slabs
+    this.topTries = 1 // keep trying until the wearer looks at the slabs and the floor's picture is on them
     this.stage = Stage.Open
     this.stageStart = getTime()
   }
@@ -337,6 +348,7 @@ export class FloorCrack extends BaseScriptComponent {
     if (this.failed) return
     const now = getTime()
     this.followFlow(now)
+    this.paintSky()
     if (this.stage === Stage.Hidden) return
 
     // Stay on the floor as the floor finder refines its height.
@@ -490,6 +502,7 @@ export class FloorCrack extends BaseScriptComponent {
     const flare = 1 - smooth(t / 0.8)
     this.setColor(this.rimMaterial, this.light, 0.86 + 0.08 * Math.sin(now * 2.3) + 0.06 * flare)
     this.setColor(this.skyMaterial, new vec4(1, 1, 1, 1), 0.82 + 0.18 * flare)
+    if (this.skyTransform) this.skyTransform.setLocalRotation(quat.angleAxis(now * SKY_DRIFT * (Math.PI / 180), UP))
 
     this.updateChunks(now, t)
   }
@@ -499,10 +512,7 @@ export class FloorCrack extends BaseScriptComponent {
   private updateChunks(now: number, t: number) {
     if (this.chunksGone) return
 
-    if (this.topTries > 0) {
-      this.topTries--
-      if (this.paintTops()) this.topTries = 0
-    }
+    if (this.topTries > 0 && this.paintTops()) this.topTries = 0
 
     if (this.allLandedAt < 0) {
       const last = BREAK_FRAMES - 1
@@ -640,7 +650,9 @@ export class FloorCrack extends BaseScriptComponent {
     this.setColor(wall, this.chunkColor, 0.9)
     this.visual(this.child(this.holeObject, "Walls"), this.buildWalls(edge), wall, -2)
     this.skyMaterial = this.material(this.solidMaterial, skyTexture)
-    this.visual(this.child(this.holeObject, "Sky"), this.buildSky(), this.skyMaterial, -2)
+    const skyObject = this.child(this.holeObject, "Sky")
+    this.skyTransform = skyObject.getTransform()
+    this.visual(skyObject, this.buildSky(), this.skyMaterial, -2)
 
     // --- the slabs: one mesh, played from the bake by its shader ---
     this.chunksObject = this.child(this.root, "Slabs")
@@ -976,21 +988,22 @@ export class FloorCrack extends BaseScriptComponent {
   }
 
   // The sky: the inside of a bowl hanging below the floor. The texture is
-  // laid on from above, its middle at the bottom of the bowl.
+  // wrapped so that its middle is straight down and its edge is the horizon,
+  // with equal steps down the bowl taking equal steps across the texture, so
+  // clouds keep their shape all the way up the sides.
   private buildSky(): RenderMesh {
     const builder = this.newBuilder()
     const radius = Math.min(Math.max(this.skyDepth, 30), MASK_RADIUS * 0.8)
-    const rings = 8
-    const segments = 28
+    const rings = 12
+    const segments = 36
     for (let r = 0; r <= rings; r++) {
       const down = (r / rings) * (Math.PI / 2) // 0 at the rim, straight down at the bottom
       const y = -1.5 - Math.sin(down) * radius
       const out = Math.cos(down) * radius
+      const across = 0.49 * (1 - r / rings)
       for (let s = 0; s <= segments; s++) {
         const a = (s / segments) * TWO_PI
-        const x = Math.sin(a) * out
-        const z = Math.cos(a) * out
-        builder.appendVerticesInterleaved([x, y, z, 0, 1, 0, 0.5 + (0.49 * x) / radius, 0.5 + (0.49 * z) / radius])
+        builder.appendVerticesInterleaved([Math.sin(a) * out, y, Math.cos(a) * out, 0, 1, 0, 0.5 + across * Math.sin(a), 0.5 + across * Math.cos(a)])
       }
     }
     for (let r = 0; r < rings; r++) {
@@ -1039,55 +1052,130 @@ export class FloorCrack extends BaseScriptComponent {
     }
   }
 
-  // Sky seen from above: deeper blue straight down, paler toward the sides,
-  // with soft white cloud. Bright all over, because SPECS shows dark as
-  // nothing.
+  // The sky under the floor: deep blue straight down, paling to a bright
+  // haze at the horizon, a low sun off to one side, and heaped white clouds
+  // lit from the sun's side. Bright all over, because SPECS shows dark as
+  // nothing. This lays down the blue and the sun; paintSky adds the clouds a
+  // few rows a frame.
   private buildSkyTexture(): Texture | null {
     try {
-      const size = 128
       const random = seededRandom(Math.round(this.seed) + 101)
-      const grid = 16
-      const lattice: number[] = []
-      for (let i = 0; i < grid * grid; i++) lattice.push(random())
-      const noise = (x: number, y: number): number => {
-        const xi = Math.floor(x)
-        const yi = Math.floor(y)
-        const fx = smooth(x - xi)
-        const fy = smooth(y - yi)
-        const at = (ix: number, iy: number) => lattice[(((iy % grid) + grid) % grid) * grid + (((ix % grid) + grid) % grid)]
-        const top = at(xi, yi) + (at(xi + 1, yi) - at(xi, yi)) * fx
-        const bottom = at(xi, yi + 1) + (at(xi + 1, yi + 1) - at(xi, yi + 1)) * fx
-        return top + (bottom - top) * fy
+      const lattice = new Float32Array(SKY_GRID * SKY_GRID)
+      for (let i = 0; i < lattice.length; i++) lattice[i] = random()
+      this.skyLattice = lattice
+      const texture = ProceduralTextureProvider.createWithFormat(SKY_SIZE, SKY_SIZE, TextureFormat.RGBA8Unorm)
+      const data = new Uint8Array(SKY_SIZE * SKY_SIZE * 4)
+      for (let row = 0; row < SKY_SIZE; row++) {
+        for (let column = 0; column < SKY_SIZE; column++) this.skyPixel(column, row, false, data, (row * SKY_SIZE + column) * 4)
       }
-      const texture = ProceduralTextureProvider.createWithFormat(size, size, TextureFormat.RGBA8Unorm)
-      const data = new Uint8Array(size * size * 4)
-      for (let row = 0; row < size; row++) {
-        for (let column = 0; column < size; column++) {
-          const u = (column + 0.5) / size
-          const v = (row + 0.5) / size
-          const out = Math.min(1, Math.sqrt((u - 0.5) * (u - 0.5) + (v - 0.5) * (v - 0.5)) * 2)
-          const pale = smooth(out * 1.1)
-          let r = 0.3 + (0.84 - 0.3) * pale
-          let g = 0.6 + (0.94 - 0.6) * pale
-          let b = 1.0
-          // Small enough that several clouds show through the hole at once.
-          const billow = 0.55 * noise(u * 11, v * 11) + 0.3 * noise(u * 23 + 3, v * 23 + 7) + 0.15 * noise(u * 47 + 5, v * 47 + 1)
-          const cloud = 0.92 * smooth((billow - 0.52) / 0.16)
-          r += (1 - r) * cloud
-          g += (1 - g) * cloud
-          b += (1 - b) * cloud
-          const i = (row * size + column) * 4
-          data[i] = Math.round(255 * r)
-          data[i + 1] = Math.round(255 * g)
-          data[i + 2] = Math.round(255 * b)
-          data[i + 3] = 255
-        }
-      }
-      ;(texture.control as ProceduralTextureProvider).setPixels(0, 0, size, size, data)
+      ;(texture.control as ProceduralTextureProvider).setPixels(0, 0, SKY_SIZE, SKY_SIZE, data)
+      this.skyTexture = texture
+      this.skyRow = 0
       return texture
     } catch (e) {
       return null
     }
+  }
+
+  // Paints the next few rows of cloud into the sky. Every frame until done.
+  private paintSky() {
+    if (!this.skyTexture || this.skyRow >= SKY_SIZE) return
+    const rows = Math.min(SKY_ROWS, SKY_SIZE - this.skyRow)
+    const data = new Uint8Array(SKY_SIZE * rows * 4)
+    for (let r = 0; r < rows; r++) {
+      for (let column = 0; column < SKY_SIZE; column++) this.skyPixel(column, this.skyRow + r, true, data, (r * SKY_SIZE + column) * 4)
+    }
+    try {
+      ;(this.skyTexture.control as ProceduralTextureProvider).setPixels(0, this.skyRow, SKY_SIZE, rows, data)
+      this.skyRow += rows
+    } catch (e) {
+      this.skyRow = SKY_SIZE // leave the sky clear
+      this.log("could not paint the clouds (" + e + ")")
+    }
+  }
+
+  // One pixel of the sky, written to data at i.
+  private skyPixel(column: number, row: number, clouds: boolean, data: Uint8Array, i: number) {
+    const u = (column + 0.5) / SKY_SIZE
+    const v = (row + 0.5) / SKY_SIZE
+    const dx = u - 0.5
+    const dy = v - 0.5
+    const out = Math.min(1, Math.sqrt(dx * dx + dy * dy) / 0.49) // 0 straight down, 1 at the horizon
+    const pale = out * Math.sqrt(out)
+    let r = 0.13 + 0.65 * pale
+    let g = 0.42 + 0.48 * pale
+    let b = 1
+
+    // The sun: a small disc in a wide warm halo.
+    const sx = u - (0.5 + 0.49 * SUN_LOW * Math.sin(SUN_TURN))
+    const sy = v - (0.5 + 0.49 * SUN_LOW * Math.cos(SUN_TURN))
+    const fromSun = Math.sqrt(sx * sx + sy * sy)
+    const sun = Math.exp(-(fromSun / 0.014) * (fromSun / 0.014)) + 0.42 * Math.exp(-fromSun / 0.07)
+    r += (1 - r) * Math.min(1, sun)
+    g += (1 - g) * Math.min(1, sun * 0.96)
+    b += (1 - b) * Math.min(1, sun * 0.8)
+
+    if (clouds) {
+      const x = u * SKY_CELLS
+      const y = v * SKY_CELLS
+      // Pushed about by a slower noise, so the clouds are heaped and torn and
+      // not round blobs.
+      const qx = x + 1.5 * (this.skyNoise(x * 0.5 + 31.4, y * 0.5 + 7.7) - 0.5)
+      const qy = y + 1.5 * (this.skyNoise(x * 0.5 + 77.1, y * 0.5 + 53.2) - 0.5)
+      const thick = this.skyBillow(qx, qy, 5)
+      const cloud = smooth((thick - 0.5) / 0.095)
+      if (cloud > 0.002) {
+        // Lit from the sun's side: bright where the cloud thins toward the
+        // sun, blue-grey where more cloud stands in the way.
+        const toward = 0.24 / Math.max(fromSun, 0.0001)
+        const sunward = this.skyBillow(qx - sx * toward, qy - sy * toward, 3)
+        const lit = Math.min(1, Math.max(0, 0.6 + (thick - sunward) * 4.5 + 0.35 * Math.exp(-fromSun / 0.12)))
+        const veil = cloud * 0.96 * (1 - 0.45 * smooth((out - 0.72) / 0.28)) // thinner in the haze
+        r += (0.58 + 0.42 * lit - r) * veil
+        g += (0.7 + 0.3 * lit - g) * veil
+        b += (0.91 + 0.09 * lit - b) * veil
+      }
+    }
+    data[i] = Math.round(255 * Math.min(1, r))
+    data[i + 1] = Math.round(255 * Math.min(1, g))
+    data[i + 2] = Math.round(255 * Math.min(1, b))
+    data[i + 3] = 255
+  }
+
+  // Smooth noise, 0 to 1, that repeats every SKY_GRID cells.
+  private skyNoise(x: number, y: number): number {
+    const lattice = this.skyLattice
+    const xi = Math.floor(x)
+    const yi = Math.floor(y)
+    let fx = x - xi
+    let fy = y - yi
+    fx = fx * fx * (3 - 2 * fx)
+    fy = fy * fy * (3 - 2 * fy)
+    const mask = SKY_GRID - 1
+    const x0 = xi & mask
+    const x1 = (xi + 1) & mask
+    const y0 = (yi & mask) * SKY_GRID
+    const y1 = ((yi + 1) & mask) * SKY_GRID
+    const top = lattice[y0 + x0] + (lattice[y0 + x1] - lattice[y0 + x0]) * fx
+    const bottom = lattice[y1 + x0] + (lattice[y1 + x1] - lattice[y1 + x0]) * fx
+    return top + (bottom - top) * fy
+  }
+
+  // Noise on noise: each layer twice as fine and half as strong, turned so
+  // the layers never line up.
+  private skyBillow(x: number, y: number, layers: number): number {
+    let sum = 0
+    let total = 0
+    let weight = 0.5
+    for (let layer = 0; layer < layers; layer++) {
+      sum += weight * this.skyNoise(x, y)
+      total += weight
+      const nx = 1.6 * x - 1.2 * y + 17.3
+      y = 1.2 * x + 1.6 * y + 5.1
+      x = nx
+      weight *= 0.5
+    }
+    return sum / total
   }
 
   // ---- helpers ----
