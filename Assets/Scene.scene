@@ -1640,6 +1640,7 @@
         - D  Memories
         - E  Onboarding
         - D  Spatial Image
+        - W  Walk
       areaPrefabs: !<reference.ObjectPrefab[]>
         - !<reference> 24a89588-82d6-4d55-8d6a-6e44bc0bf8c6
         - !<reference> c9830180-2676-409a-b134-47722f36a902
@@ -1647,6 +1648,7 @@
         - !<reference> da2ef9df-f1d6-48e5-966b-c25274eb545c
         - !<reference> 00000000-0000-0000-0000-000000000000
         - !<reference> 3f9b30df-bcac-4b7f-a9c4-509007cdba48
+        - !<reference> 1ad3ab7e-af86-4560-971c-3782c7b3663a
       testMode: false
       startArea: !<float> -1.000000
       alignToWearer: true
