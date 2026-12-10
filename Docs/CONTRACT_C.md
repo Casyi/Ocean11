@@ -1,0 +1,88 @@
+# Area C contract: how the other areas connect to capture and courier
+
+From area C (Marko), branch `bozxm-capture-and-courier`. Status: proposal. Please answer the open questions for your area at the bottom.
+
+Area C covers the photo gesture, the photo card, the dove that steals the photo and flies off, the birds that come back wearing the photo, and the moment the user catches the photo (and later opens the memory).
+
+## Where area C lives
+
+| Path | What |
+| --- | --- |
+| `Assets/Capture/Capture.prefab` | The Capture root. The scene holds one instance of it at the root. |
+| `Assets/Capture/Scripts/CaptureBus.ts` | The shared events (below). Ask area C before changing a signature. |
+| `Assets/Capture/...` | Everything else of area C. Only area C edits it. |
+
+## `CaptureBus`: the shared events
+
+`CaptureBus` is a plain TypeScript module, not a component. Import it and add listeners. There are no scene lookups between areas, so hierarchy order and object names do not matter.
+
+```ts
+import { CaptureBus } from "../../Capture/Scripts/CaptureBus"
+
+CaptureBus.onPhotoTaken.add((e) => { /* e.photoId, e.texture */ })
+CaptureBus.memoryReady.invoke({ photoId: "..." })
+```
+
+### Events area C sends
+
+| Event | Payload | Who listens |
+| --- | --- | --- |
+| `onPhotoTaken` | `photoId: string`, `texture: Texture`, `width`, `height` | D: start making the splat. E: prompts. |
+| `onCourierDeparted` | `photoId` | E: prompt, wait music |
+| `onCourierReturned` | `photoId`, `birdCount` | E: prompt "Catch the photo" |
+| `onPhotoCaught` | `photoId`, `handPosition: vec3` | E |
+| `onMemoryOpened` | `photoId`, `worldPosition: vec3`, `worldRotation: quat` | D: show the splat here |
+| `onSfx` | `name: string`, `position: vec3` | E: plays the sound. If nobody listens, area C plays its own. |
+
+Sound names: `shutter`, `card_appear`, `card_to_hand`, `dove_arrive`, `dove_steal`, `dove_flap`, `dove_depart`, `flock_return`, `card_shine`, `card_drop`, `card_catch`, `memory_open`.
+
+### Events area C listens to
+
+| Event | Sent by | Payload | What area C does |
+| --- | --- | --- | --- |
+| `memoryStarted` | D | `photoId` | Nothing visible, the story wait goes on |
+| `memoryReady` | D | `photoId` | The birds come back with the photo |
+| `memoryFailed` | D | `photoId`, `reason` | The birds come back. D shows the fallback memory. |
+| `demoStart` | E | none | Uses the prepared demo photo and short delays |
+| `forceReturn` | E | none | The birds come back now |
+| `requestCapture` | E | none | Takes a photo as if the user made the gesture |
+
+### The photo handed to D
+
+A square `Texture`, at most 512 px. D turns it into JPEG with `Base64.encodeTextureAsync` when uploading. The first version of area C does not wait for D: the birds come back after a fixed delay.
+
+### Borrowing the pet dove (B)
+
+Area C does not own the pet dove. When B is ready, B registers a provider:
+
+```ts
+CaptureBus.setDoveProvider({
+  borrow: () => doveSceneObject,      // B stops following, area C flies it
+  release: (dove) => { /* B takes it back */ }
+})
+```
+
+Until then, area C uses its own stand-in dove. The birds that come back with the photo are area C's own birds.
+
+## Message for every teammate's agent
+
+> Paste this into your agent's context.
+>
+> We are 5 areas (A dove, B behaviour, C capture, D memories, E onboarding) on one Lens Studio 5.25.2 SPECS project. To keep merges safe:
+>
+> 1. **One folder per area:** `Assets/Dove*` (A/B), `Assets/Capture/` (C), `Assets/Memories/` (D), `Assets/Onboarding/` (E). Edit only your own folder. Never edit another area's files. Ask the owner.
+> 2. **One prefab per area, one instance at the scene root.** Build everything inside your prefab. Edit `Scene.scene` only to add or remove your one prefab instance. If `Scene.scene` conflicts in a rebase, take main's version and add your prefab instance again in Lens Studio.
+> 3. **Areas talk through events, not scene lookups.** Use `CaptureBus.ts` for anything about the photo, the courier and the memory. Do not find another area's objects by name.
+> 4. **Use the installed kits before building your own:** Interaction Kit for hands, pinch, poke and grab. UI Kit for buttons and panels. The Lens Studio Asset Library for models, effects and packages. Install a new package only after you agree with the team, because packages change the project file.
+> 5. **Do not hand-edit** `Ocean11.esproj`, `Cache/`, `Support/` or `Workspaces/`.
+> 6. **Small commits** with the area in the message (`C: dove steals card`). Rebase on `origin/main` often. Push only your own branch.
+> 7. **Every feature works in Preview without real hands** (a UI Kit button, or Interaction Kit's mouse in Preview), because raw hand gestures do not fire in the editor. Demo mode must play the whole loop on the spot.
+> 8. **SPECS limits:** black is invisible, so everything is bright. 51° view, content 0.6 to 2.5 m in front. Under 50 draw calls in total, textures 512 px or smaller, no PBR or shadows.
+> 9. **Verify before you say done:** run Preview, capture a screenshot, read the logs and list what changed. Write down anything that can only be tested on the device.
+
+## Open questions
+
+- **B:** which dove object and which script will be the dove provider? Is `borrow`/`release` enough?
+- **D:** is a `Texture` handover fine? Will you send `memoryStarted`, `memoryReady` and `memoryFailed` through `CaptureBus`?
+- **E:** is `onSfx` with names enough for sound? Will demo mode send `demoStart`, `requestCapture` and `forceReturn`?
+- **All:** is the A/B folder `Assets/DovePet/` or `Assets/Dove/`?
