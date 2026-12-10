@@ -22,6 +22,12 @@ import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { PlacementResult } from "./DovePetSceneContracts"
 
 const RESCAN_INTERVAL_FRAMES = 30
+// The glasses' hit test misses now and then for a frame or a few. Keep the last good spot
+// this long through misses, so the ring does not flicker and a pinch still counts.
+const MISS_GRACE_SEC = 0.6
+// A pinch that comes while no surface is found yet is kept this long, and confirms the spot
+// as soon as one is found.
+const PENDING_PINCH_SEC = 0.8
 
 @component
 export class DovePetSurfacePlacer extends BaseScriptComponent {
@@ -101,6 +107,8 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
   private lastClassification: number | null = null
   // Show the ring on surfaces but never choose a spot (another area chooses it).
   private previewOnly: boolean = false
+  private lastValidTime: number = -10
+  private pendingPinchUntil: number = 0
   private snapSession: HitTestSession | null = null
 
   private readonly onHitBound = (hit?: WorldQueryHitTestResult | null): void => {
@@ -159,6 +167,7 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     this.active = true
     this.startTime = getTime()
     this.hasValidTarget = false
+    this.pendingPinchUntil = 0
     this.frameCounter = 0
     this.hideReticle()
     if (this.session) {
@@ -247,7 +256,7 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     // surface, so there the hand/mouse ray takes over while the gaze ray misses.
     this.usingGaze = this.findGazeRay()
     if (!this.usingGaze && !this.findRay()) {
-      this.invalidate()
+      this.miss()
       return
     }
 
@@ -343,6 +352,14 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
         }
       }
     }
+    this.miss()
+  }
+
+  /** No surface this frame: keep the last good spot for a moment before giving it up. */
+  private miss(): void {
+    if (this.hasValidTarget && getTime() - this.lastValidTime < MISS_GRACE_SEC) {
+      return
+    }
     this.invalidate()
   }
 
@@ -367,6 +384,7 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       this.smoothedPos = vec3.lerp(this.smoothedPos, hitPos, alpha)
     }
     this.hasValidTarget = true
+    this.lastValidTime = getTime()
 
     if (this.reticleTransform) {
       this.reticleTransform.setWorldPosition(this.smoothedPos)
@@ -376,6 +394,11 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       this.reticle.enabled = true
     }
     this.updateDwell()
+    // A pinch came just before the surface was found: it counts now.
+    if (this.active && this.pendingPinchUntil > getTime()) {
+      this.pendingPinchUntil = 0
+      this.confirm()
+    }
   }
 
   /** Confirms the spot after dwellSeconds of steady looking; the ring grows as it fills. */
@@ -461,6 +484,7 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       return
     }
     if (!this.hasValidTarget) {
+      this.pendingPinchUntil = getTime() + PENDING_PINCH_SEC
       return
     }
     this.confirm()
