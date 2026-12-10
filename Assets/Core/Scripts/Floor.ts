@@ -43,6 +43,9 @@ export const Floor = {
 
 const listeners: ((y: number) => void)[] = []
 
+/** Seconds the eye-height guess follows the head before it holds (no floor found yet). */
+const GUESS_SETTLE_SEC = 3
+
 @component
 export class FloorService extends BaseScriptComponent {
   @input
@@ -58,8 +61,11 @@ export class FloorService extends BaseScriptComponent {
   private guessed = false
   private finder: AutoFloorFinder | null = null
 
+  private startTime = 0
+
   onAwake() {
     service = this
+    this.startTime = getTime()
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
   }
@@ -112,6 +118,16 @@ export class FloorService extends BaseScriptComponent {
     if (!this.guessed) {
       this.guess()
       this.notify()
+      return
+    }
+    // Until a floor is found, the guess follows the head while tracking settles (the head's
+    // first frames can be anywhere), then holds so crouching does not move the floor.
+    if (!this.detected && getTime() - this.startTime < GUESS_SETTLE_SEC) {
+      const y = Head.position().y - this.eyeHeight
+      if (Math.abs(y - this.y) >= 0.5) {
+        this.y = y
+        this.notify()
+      }
     }
   }
 
