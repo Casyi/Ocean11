@@ -5,6 +5,8 @@
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> d029bf48-19f5-41ef-add6-c6cc721f8ad4
     - !<own> 87c4cfa6-5013-4b1b-8f11-f1ae4cb801bf
+    - !<own> 34af3ca2-419e-4c60-b195-e63d5fdf22f0
+    - !<own> c8f8b57f-a4ad-4ecb-8534-31fcb86e3ca5
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -3563,6 +3565,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/34af3ca2-419e-4c60-b195-e63d5fdf22f0>
+  PrefabRemaps:
+    []
+  Name: Cube
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 20.000000, y: 5.000000, z: -80.000000}
+    Rotation: {x: 20.000000, y: 35.000000, z: 0.000000}
+    Scale: {x: 15.000000, y: 15.000000, z: 15.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9daaeaad-a2db-4bd3-8c50-cf4fb7200a30
 - !<SceneObject/34fe8ef6-76af-4d78-8333-8fc494e3eda9>
   PrefabRemaps:
     []
@@ -9014,6 +9031,22 @@
     Jelly_Tentacles_Close: 0.205847
     Jelly_Tentacles_Rotate: -0.400000
     Jelly_Squish_Top: 0.329152
+- !<ScriptComponent/7d3f56ae-1ebf-43bd-97f9-aef28e47fc84>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/7ea6e4e2-dacf-4f83-996a-a0408b1230df>
   PrefabRemaps:
     []
@@ -11189,6 +11222,26 @@
   ScriptTypes:
     "":
       {}
+- !<RenderMeshVisual/9daaeaad-a2db-4bd3-8c50-cf4fb7200a30>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ddf108aa-bad0-48bf-a273-9de9dc37738d
+  Mesh: !<reference> 24c73c87-e32e-4e11-8840-751c2c9bbd1e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
 - !<ScriptComponent/9db68d2b-41a6-49b7-b159-0d591f738a1b>
   PrefabRemaps:
     []
@@ -15174,6 +15227,21 @@
     - !<own> 6ec55482-9e15-4f01-adbe-73ad19b3a1a9
   Components:
     []
+- !<SceneObject/c8f8b57f-a4ad-4ecb-8534-31fcb86e3ca5>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7d3f56ae-1ebf-43bd-97f9-aef28e47fc84
 - !<ScriptComponent/c9730286-1646-4eea-be32-a83a0b0c71bb>
   PrefabRemaps:
     []
