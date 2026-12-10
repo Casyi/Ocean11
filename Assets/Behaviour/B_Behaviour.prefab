@@ -215,6 +215,7 @@
     openDistance: true
     openWithEggHatch: true
     replaceRing: true
+    replaceDoveHole: true
     testOpenAfter: true
     seed: true
     debug: true
@@ -238,6 +239,7 @@
       openDistance: !<float> 130.000000
       openWithEggHatch: false
       replaceRing: true
+      replaceDoveHole: true
       testOpenAfter: !<float> 0.000000
       seed: !<float> 7.000000
       debug: true
