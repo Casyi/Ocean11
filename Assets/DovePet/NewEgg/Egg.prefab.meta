@@ -1,0 +1,71 @@
+- !<AssetImportMetadata/1af1db8b-f9c8-4542-bfee-2ecbf8394e43>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> 391639f8-a58d-4a52-9110-89c861955e79
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> 391639f8-a58d-4a52-9110-89c861955e79
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> 041c3bdb-843b-438c-9945-41559bd430b3
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<ObjectPrefabAssetData/041c3bdb-843b-438c-9945-41559bd430b3>
+  Prototype: !<ObjectOwner/5588b6ea-22da-48a5-a501-95ec5ae9fda9>
+    PackagePath: ""
+    objects:
+      - !<own> 9778b67c-1057-4c46-4847-1d33ce25a489
+- !<SceneObject/63e2567a-829b-4c91-4381-99c35f1037f9>
+  PrefabRemaps:
+    []
+  Name: Egg 3
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 10.000000, y: 10.000000, z: 13.000404}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> eefce949-4b23-485c-523d-10f0935948d8
+- !<SceneObject/9778b67c-1057-4c46-4847-1d33ce25a489>
+  PrefabRemaps:
+    []
+  Name: Egg
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 63e2567a-829b-4c91-4381-99c35f1037f9
+  Components:
+    []
+- !<RenderMeshVisual/eefce949-4b23-485c-523d-10f0935948d8>
+  PrefabRemaps:
+    []
+  Name: component_0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 520d5dbf-5911-43a8-98eb-5eee291ccbc9
+  Mesh: !<reference> c7fae960-f5b6-4834-ab31-49cd3de5c0aa
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    Key 1: 0.000000
