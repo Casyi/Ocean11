@@ -363,6 +363,17 @@ export class DovePetHatchController extends BaseScriptComponent {
     return frontIsPlusZ ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz)
   }
 
+  /** Where the egg or the dove is right now (for spatial sound); null when neither is out. */
+  getSoundPosition(): vec3 | null {
+    if (!isNull(this.eggTransform)) {
+      return this.eggTransform.getWorldPosition()
+    }
+    if (this.wired && this.babyDove.enabled) {
+      return this.doveTransform.getWorldPosition().add(new vec3(0, DOVE_CENTER_CM, 0))
+    }
+    return null
+  }
+
   private viewerPos(): vec3 | null {
     return this.viewer && !isNull(this.viewer) ? this.viewer.getWorldPosition() : null
   }

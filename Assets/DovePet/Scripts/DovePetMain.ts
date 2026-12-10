@@ -111,6 +111,8 @@ export class DovePetMain extends BaseScriptComponent {
       print("[DovePetMain] No camera found - gaze aiming and facing the user are off.")
     }
     this.placer.setCamera(cameraTransform)
+    this.audio.setListener(isNull(this.cameraObject) ? null : this.cameraObject)
+    this.audio.setSourcePosition(() => this.hatch.getSoundPosition())
     this.hatch.setViewer(cameraTransform)
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
