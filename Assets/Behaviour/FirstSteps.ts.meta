@@ -34,7 +34,6 @@
     debug: false
     editorWait: false
     hatchDistance: false
-    showDebugReadout: false
     textDistance: false
     textSize: false
     trail: false
@@ -54,7 +53,6 @@
       textDistance: !<float> 90.000000
       textSize: !<float> 48.000000
       editorWait: 2.500000
-      showDebugReadout: true
       debug: true
   ScriptTypes:
     -
@@ -67,5 +65,4 @@
     - '// @input float textDistance = 90 {"hint":"Distance in cm from the eyes to the prompt text"}'
     - '// @input float textSize = 160 {"hint":"Size of the prompt text"}'
     - '// @input float editorWait = 2.5 {"hint":"In the Lens Studio Preview only: seconds to wait before moving on without a real floor"}'
-    - '// @input bool showDebugReadout = true {"hint":"Show a small line of floor diagnostics low in the view, for testing on the glasses without the Logger"}'
     - // @input bool debug = true
