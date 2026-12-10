@@ -75,6 +75,9 @@ const PECK_SEC = 0.75 // two quick pecks at a treat
 const CHASE_MIN_SPEED = 22 // cm/s when the treat is close
 const CHASE_MAX_SPEED = 110 // cm/s when it has fallen far behind
 const GROW_SEC = 1.1 // the grow-up bounce
+const FEED_FLY_UP_SEC = 0.9 // flutter up to the seeds in the hand
+const FEED_PECK_SEC = 1.8 // three pecks at the seeds
+const FEED_FLY_DOWN_SEC = 0.8 // flutter back down to the floor
 
 const enum Perch {
   None = 0,
@@ -208,6 +211,9 @@ export class DovePetHatchController extends BaseScriptComponent {
   private onAteEvent = new Event<void>()
   /** The dove reached the treat set with setFoodTarget and pecked it up. */
   readonly onAte: PublicApi<void> = this.onAteEvent.publicApi()
+  private onHandFedEvent = new Event<void>()
+  /** The dove has pecked up the seeds held in the wearer's hand (it then flies back down). */
+  readonly onHandFed: PublicApi<void> = this.onHandFedEvent.publicApi()
 
   private wired = false
   private stage: Stage = Stage.Idle
@@ -269,6 +275,12 @@ export class DovePetHatchController extends BaseScriptComponent {
   private growFrom = 1
   private growTo = 1
   private growStart = -10
+  // Feeding from the hand: 0 none, 1 flying up, 2 pecking, 3 flying down.
+  private feedPhase = 0
+  private feedStart = 0
+  private feedFrom: vec3 = vec3.zero()
+  private feedTarget: (() => vec3 | null) | null = null
+  private feedLast: vec3 = vec3.zero()
 
   onAwake(): void {
     if (isNull(this.babyDove)) {
@@ -341,6 +353,8 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.babyDove.enabled = false
     this.foodTarget = null
     this.peckStart = -1
+    this.feedPhase = 0
+    this.feedTarget = null
     this.growFrom = 1
     this.growTo = 1
     this.growStart = -10
@@ -392,6 +406,113 @@ export class DovePetHatchController extends BaseScriptComponent {
     if (target === null) this.peckStart = -1
   }
 
+  /**
+   * The dove flutters up to the seeds held in the wearer's hand (getTarget gives where they are
+   * each frame), pecks them up, fires onHandFed, and flutters back down to the floor.
+   */
+  startHandFeed(getTarget: () => vec3 | null): void {
+    if (!this.wired || this.stage !== Stage.DoveIdle) return
+    if (this.perch !== Perch.None) {
+      this.perch = Perch.None
+      this.onPerchChangedEvent.invoke(false)
+    }
+    this.foodTarget = null
+    this.feedTarget = getTarget
+    const first = getTarget()
+    this.feedLast = first !== null ? first : this.dovePos
+    this.feedFrom = this.dovePos
+    this.feedPhase = 1
+    this.feedStart = getTime()
+    this.onChirpEvent.invoke()
+  }
+
+  isHandFeeding(): boolean {
+    return this.feedPhase !== 0
+  }
+
+  /** Where the dove's feet go to reach the seeds: just past them, a little lower. */
+  private feedPerch(seeds: vec3): vec3 {
+    const k = this.doveBaseScale.x / Math.max(0.0001, this.doveOrigScale.x)
+    const viewer = this.viewerPos()
+    let away = new vec3(0, 0, -1)
+    if (viewer !== null) {
+      const d = new vec3(seeds.x - viewer.x, 0, seeds.z - viewer.z)
+      if (d.length > 0.5) away = d.normalize()
+    }
+    return seeds.add(away.uniformScale(5 * k)).add(new vec3(0, -4 * k, 0))
+  }
+
+  private updateHandFeed(now: number, dt: number, growLift: number): void {
+    const live = this.feedTarget !== null ? this.feedTarget() : null
+    if (live !== null) this.feedLast = live
+    const seeds = this.feedLast
+    const t = now - this.feedStart
+    const b = this.doveBaseScale
+    let pos = this.dovePos
+    let pitch = 0
+    let roll = 0
+    let sx = 1
+    let sy = 1
+    let faceYaw = this.doveYawAngle
+
+    if (this.feedPhase === 1) {
+      const u = Math.min(1, t / FEED_FLY_UP_SEC)
+      const e = u * u * (3 - 2 * u)
+      const to = this.feedPerch(seeds)
+      pos = vec3.lerp(this.feedFrom, to, e).add(new vec3(0, 12 * Math.sin(u * Math.PI), 0))
+      roll = 10 * Math.sin(now * 30)
+      sx = 1 + 0.08 * Math.sin(now * 40)
+      pitch = -12
+      faceYaw = this.yawToward(pos, seeds, this.doveFrontIsPlusZ)
+      if (u >= 1) {
+        this.feedPhase = 2
+        this.feedStart = now
+      }
+    } else if (this.feedPhase === 2) {
+      const u = Math.min(1, t / FEED_PECK_SEC)
+      pos = this.feedPerch(seeds).add(new vec3(0, 0.6 * Math.sin(now * 18), 0))
+      pitch = 36 * Math.abs(Math.sin(u * Math.PI * 3))
+      sx = 1 + 0.05 * Math.sin(now * 40)
+      faceYaw = this.yawToward(pos, seeds, this.doveFrontIsPlusZ)
+      if (u >= 1) {
+        this.onHandFedEvent.invoke()
+        this.onChirpEvent.invoke()
+        for (let i = 0; i < 6; i++) {
+          this.effects.spawnHeart(pos.add(new vec3((i - 2.5) * 2.2, 7, 0)), 1.4)
+        }
+        this.feedPhase = 3
+        this.feedStart = now
+        this.feedFrom = pos
+      }
+    } else {
+      const u = Math.min(1, t / FEED_FLY_DOWN_SEC)
+      const e = u * u * (3 - 2 * u)
+      const floor = new vec3(this.feedFrom.x, this.doveHome.y, this.feedFrom.z)
+      pos = vec3.lerp(this.feedFrom, floor, e).add(new vec3(0, 6 * Math.sin(u * Math.PI), 0))
+      roll = 8 * Math.sin(now * 28)
+      sx = 1 + 0.06 * Math.sin(now * 36)
+      const viewer = this.viewerPos()
+      if (viewer !== null) faceYaw = this.yawToward(pos, viewer, this.doveFrontIsPlusZ)
+      if (u >= 1) {
+        pos = floor
+        this.doveHome = floor
+        this.feedPhase = 0
+        this.feedTarget = null
+        this.startMove(Move.Hop, now)
+      }
+    }
+    this.dovePos = pos
+    this.doveYawAngle += wrapAngle(faceYaw - this.doveYawAngle) * Math.min(1, dt * TURN_SPEED * 2)
+    const rot = quat
+      .angleAxis(this.doveYawAngle, vec3.up())
+      .multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward()))
+      .multiply(quat.angleAxis(pitch * MathUtils.DegToRad, vec3.right()))
+    this.doveTransform.setWorldRotation(rot)
+    this.doveTransform.setWorldPosition(pos.add(new vec3(0, growLift, 0)))
+    this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
+    this.setSmile(this.feedPhase === 2 ? 1.2 : 1)
+  }
+
   /** True while it is running to, or pecking at, a treat. */
   isChasingFood(): boolean {
     return this.foodTarget !== null
@@ -399,7 +520,7 @@ export class DovePetHatchController extends BaseScriptComponent {
 
   /** True once the dove is out and free to walk (not hatching, not on a hand). */
   canWalk(): boolean {
-    return this.wired && this.stage === Stage.DoveIdle && this.perch === Perch.None
+    return this.wired && this.stage === Stage.DoveIdle && this.perch === Perch.None && this.feedPhase === 0
   }
 
   /** Feet position of the dove (world, cm). */
@@ -758,6 +879,10 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.updatePetting(now)
     this.updateAura(dt)
     const growLift = this.updateGrowth(now)
+    if (this.feedPhase !== 0) {
+      this.updateHandFeed(now, dt, growLift)
+      return
+    }
     if (this.updatePerch(now, dt)) {
       return
     }
