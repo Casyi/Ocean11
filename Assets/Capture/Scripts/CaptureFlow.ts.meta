@@ -50,6 +50,8 @@
     photoCapture: false
     returnBird: false
     returnDelay: false
+    revealMode: false
+    revealScale: false
     showButton: false
     showHints: false
     stealFrom: false
@@ -79,6 +81,8 @@
       showHints: true
       hintOffset: !<Vec3> {x: 60.000000, y: 14.000000, z: 0.000000}
       stealFrom: hand
+      revealMode: pull
+      revealScale: 2.600000
       returnDelay: !<float> 6.000000
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
@@ -113,6 +117,8 @@
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Behaviour"}'
     - '// @input string stealFrom = "hand" {"widget":"combobox", "values":[{"label":"From hand", "value":"hand"}, {"label":"In the air", "value":"air"}]}'
+    - '// @input string revealMode = "pull" {"hint":"After the catch: pinch the photo to see it big, or it just stays in the hand", "widget":"combobox", "values":[{"label":"Pull it big", "value":"pull"}, {"label":"Stay in hand", "value":"stay"}]}'
+    - '// @input float revealScale = 2.6 {"hint":"Size of the opened photo, times the card size"}'
     - '// @input float returnDelay = 6 {"hint":"Seconds the courier is away before birds return (fixed-delay mode)"}'
     - '// @input float flyOffSpeed = 45 {"hint":"Courier flight speed when leaving (cm/s). Slower = user may follow it"}'
     - '// @input float flyOffDistance = 400 {"hint":"How far forward the courier flies before it vanishes (cm)"}'

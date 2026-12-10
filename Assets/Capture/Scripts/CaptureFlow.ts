@@ -117,6 +117,15 @@ export class CaptureFlow extends BaseScriptComponent {
   stealFrom: string = "hand"
 
   @input
+  @hint("After the catch: pinch the photo to see it big, or it just stays in the hand")
+  @widget(new ComboBoxWidget([new ComboBoxItem("Pull it big", "pull"), new ComboBoxItem("Stay in hand", "stay")]))
+  revealMode: string = "pull"
+
+  @input
+  @hint("Size of the opened photo, times the card size")
+  revealScale: number = 2.6
+
+  @input
   @hint("Seconds the courier is away before birds return (fixed-delay mode)")
   returnDelay: number = 6
 
@@ -173,6 +182,7 @@ export class CaptureFlow extends BaseScriptComponent {
   private hintTimer = 0
   private photoTex: Texture | null = null
   private returnTimer = 0
+  private revealed = false
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -247,6 +257,7 @@ export class CaptureFlow extends BaseScriptComponent {
       })
     }
     this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
+    this.makeInteractable(this.card, 9, () => this.onCardTouched())
     if (this.flock) {
       const fl = this.flock
       const onTouch = (_i: number) => this.onBirdTouched()
@@ -370,6 +381,7 @@ export class CaptureFlow extends BaseScriptComponent {
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
     if (this.flock) this.flock.hideAll()
     this.photoTex = null
+    this.revealed = false
     print("[CaptureFlow] capture by " + (shot ? shot.gesture : "button"))
 
     // The card shows the photo as soon as it exists (camera copy can take a frame or a still ~1-3 s).
@@ -542,7 +554,7 @@ export class CaptureFlow extends BaseScriptComponent {
     const ctrl = new vec3((from.x + to.x) / 2, Math.max(from.y, to.y) + 5, (from.z + to.z) / 2)
     this.addMove(this.card, from, ctrl, to, 0.9, 0.6, 1, false, () => {
       this.phase = Phase.Caught
-      this.setHint("You caught your memory!")
+      this.setHint(this.revealMode === "pull" ? "You caught your memory!\nPinch it to see it big" : "You caught your memory!")
       this.hintTimer = 4
       this.faceCamera(this.card)
       this.sfx("card_catch", this.card)
@@ -559,6 +571,46 @@ export class CaptureFlow extends BaseScriptComponent {
     this.addMove(this.returnBird, bFrom, bFrom.add(new vec3(0, 40, 0)), bTo, 4, 1, 0.2, true, () => {
       this.returnBird.enabled = false
     })
+  }
+
+  /** The card itself: while carried it counts as touching the bird; once caught it opens big. */
+  private onCardTouched(): void {
+    if (this.phase === Phase.Circling || this.phase === Phase.ReturnIn) {
+      this.onBirdTouched()
+      return
+    }
+    if (this.phase !== Phase.Caught || this.revealMode !== "pull") return
+    for (let i = 0; i < this.moves.length; i++) if (this.moves[i].obj === this.card) return
+    this.captureHead()
+    const from = this.card.getTransform().getWorldPosition()
+    const k = Math.max(1, this.revealScale)
+    if (!this.revealed) {
+      this.revealed = true
+      this.captureButton.enabled = false
+      if (this.gestureDetector) this.gestureDetector.setEnabled(false)
+      const to = this.inFront(75, -3, 0)
+      const ctrl = new vec3((from.x + to.x) / 2, Math.max(from.y, to.y) + 8, (from.z + to.z) / 2)
+      this.sfx("memory_open", this.card)
+      this.addMove(this.card, from, ctrl, to, 1.0, 1, k, false, () => {
+        this.faceCamera(this.card)
+        this.setHint("Your memory\nPinch it again to put it back")
+        this.hintTimer = 3
+        CaptureBus.onMemoryOpened.invoke({
+          photoId: this.photoId,
+          worldPosition: to,
+          worldRotation: this.card.getTransform().getWorldRotation()
+        })
+      })
+    } else {
+      this.revealed = false
+      const to = this.catchPoint()
+      const ctrl = new vec3((from.x + to.x) / 2, Math.max(from.y, to.y) + 4, (from.z + to.z) / 2)
+      this.addMove(this.card, from, ctrl, to, 0.8, k, 1, false, () => {
+        this.faceCamera(this.card)
+        this.setHint(this.idleHint(true))
+        this.placeButton()
+      })
+    }
   }
 
   // ---------- per frame ----------
@@ -650,7 +702,10 @@ export class CaptureFlow extends BaseScriptComponent {
     if (!this.hintText || !this.showHints) return
     if (this.hintTimer > 0) {
       this.hintTimer -= dt
-      if (this.hintTimer <= 0 && this.phase === Phase.Caught) this.setHint(this.idleHint(true))
+      if (this.hintTimer <= 0 && this.phase === Phase.Caught) {
+        if (this.revealed) this.hintText.getSceneObject().enabled = false // keep the open photo clear
+        else this.setHint(this.idleHint(true))
+      }
     }
     // Lazy follow: glide toward a spot in front of the eyes, facing the user.
     const camT = this.cameraObject.getTransform()
