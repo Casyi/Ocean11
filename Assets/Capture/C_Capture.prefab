@@ -105,6 +105,35 @@
     - !<own> cff99419-7b9e-42ae-a562-fc9fadb4e1ee
   Components:
     []
+- !<ScriptComponent/08fa68ea-4a28-4764-bb18-599e68486f12>
+  PrefabRemaps:
+    []
+  Name: PhotoCta
+  Enabled: true
+  ScriptAsset: !<reference> c040635b-bbb1-4402-8910-e384804e6554
+  ScriptInputsDefault:
+    iconSizeCm: true
+    distanceCm: true
+    belowEyesCm: true
+    followSeconds: true
+    showAtStart: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      iconMaterial: !<reference.Material> 12f8ae19-4a27-4c29-861f-36f0f9ad1e1c
+      palmIcon: !<reference.Texture> d319d591-f0a0-4f40-a479-8a334233c91f
+      tapIcon: !<reference.Texture> 5fc98e06-b88f-426c-8f52-04199f55ccca
+      cameraIcon: !<reference.Texture> b4499567-956d-4421-94f6-f9a8f521f0db
+      arrowIcon: !<reference.Texture> 0fa71998-c26d-4509-9534-8e22b4c045f2
+      iconSizeCm: !<float> 5.000000
+      distanceCm: !<float> 55.000000
+      belowEyesCm: !<float> 6.000000
+      followSeconds: 0.500000
+      showAtStart: false
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/0b83645d-8dea-4175-bbb1-fd9b4ad7428d>
   PrefabRemaps:
     []
@@ -212,6 +241,7 @@
     - !<own> 7c005cdc-418a-49bf-bd1f-b9d22fc31495
     - !<own> 9592ce16-7cf1-4a44-99c3-5bad6316f79c
     - !<own> 7e9e43b3-aa2a-4594-86c2-e5501e526f3d
+    - !<own> 08fa68ea-4a28-4764-bb18-599e68486f12
 - !<RenderMeshVisual/6d72144b-0c0f-4d4a-9418-9579a9724cd4>
   PrefabRemaps:
     []

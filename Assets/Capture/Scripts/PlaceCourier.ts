@@ -19,6 +19,7 @@ import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
 import { Prompts } from "../../Core/Scripts/Prompts"
 import { Sounds } from "../../Core/Scripts/Sounds"
 import { Floor } from "../../Core/Scripts/Floor"
+import { PhotoCta } from "./PhotoCta"
 
 const ARRIVE_SEC = 4.5
 const LEAVE_SEC = 3.5
@@ -369,7 +370,10 @@ export class PlaceCourier extends BaseScriptComponent {
     const dx = eye.x - this.placeSpot.x
     const dz = eye.z - this.placeSpot.z
     if (Math.sqrt(dx * dx + dz * dz) > PLACE_REACHED_CM) return
-    Prompts.show("You're here!", "Take a picture for your chick.")
+    // The light has done its job: it stops shining, and the icons show how to take the photo.
+    if (this.marker) this.marker.enabled = false
+    Prompts.show("You're here!", "Take a photo")
+    PhotoCta.show()
     Sounds.play("egg_select", this.placeSpot)
     this.setStage(Stage.Arrived, now)
     this.log("place reached")
@@ -378,6 +382,7 @@ export class PlaceCourier extends BaseScriptComponent {
   private photoAtPlace() {
     if (this.stage !== Stage.Arrived) return
     this.visits++
+    PhotoCta.hide()
     if (this.marker) this.marker.enabled = false
     if (this.card) this.card.enabled = false
     Prompts.flash("Your chick loves this place", "Look at it, it is growing!", 5)
