@@ -4105,7 +4105,6 @@
   ScriptInputsDefault:
     maxAway: true
     minAwaySeconds: true
-    maxMemoryWait: true
     testMemory: true
     landing: true
     circleDistance: true
@@ -4119,7 +4118,7 @@
       splatDrop: !<MappingBased.AssignableType_4> 9a4116eb-0124-4dba-86fa-0d4c9f2aa085
       maxAway: !<float> 5.000000
       minAwaySeconds: !<float> 6.000000
-      maxMemoryWait: !<float> 120.000000
+      maxMemoryWait: !<float> 300.000000
       testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
       circleDistance: !<float> 70.000000
