@@ -111,7 +111,8 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     }
   }
 
-  stopPlacement(): void {
+  /** Stops aiming. With keepMarker, the reticle stays where it last was, as the chosen spot. */
+  stopPlacement(keepMarker: boolean = false): void {
     this.active = false
     this.hasValidTarget = false
     if (this.session) {
@@ -121,6 +122,13 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
         print("[DovePetSurfacePlacer] HitTestSession.stop failed: " + e)
       }
     }
+    if (!keepMarker) {
+      this.hideReticle()
+    }
+  }
+
+  /** Hides the reticle left behind by stopPlacement(true). */
+  hideMarker(): void {
     this.hideReticle()
   }
 

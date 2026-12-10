@@ -1,5 +1,6 @@
 // DovePetMain.ts
-// Owns: the phase flow Pick -> Aim -> Hatching -> Hatched and Start Over. Reads like an
+// Owns: the phase flow Surface -> Pick -> Hatching -> Hatched and Start Over. The user first
+// chooses a table spot, then picks an egg, which drops onto that spot and hatches. Reads like an
 // orchestration table: it forwards controller events to the state machine, the UI and audio.
 // @inputs: picker, placer, hatch, audio (controllers), ui (DovePetUI), cameraObject (optional),
 //          prompt strings per phase, hatchedTextTemplate, repositionEggsOnRestart, debugColliders.
@@ -46,14 +47,14 @@ export class DovePetMain extends BaseScriptComponent {
 
   @input pickTitle: string = "Pick an egg"
   @input pickHint: string = "Choose grass, fire or water"
-  @input aimTitle: string = "Aim at a table"
-  @input aimHint: string = "Aim at a table and pinch to place"
+  @input surfaceTitle: string = "Find a table"
+  @input surfaceHint: string = "Aim at a table and pinch where your egg should hatch"
   @input hatchingTitle: string = "Hatching..."
   @input hatchingHint: string = "Watch closely!"
   @input
   @hint("{element} is replaced with grass / fire / water")
   hatchedTextTemplate: string = "Your {element} dove has hatched!"
-  @input hatchedHint: string = "Tap Start Over to try another egg"
+  @input hatchedHint: string = "Tap Start Over to hatch another egg here"
 
   private state = new DovePetState()
   private started = false
@@ -83,7 +84,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.state.onPhaseChanged = (phase) => this.applyPhase(phase)
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
-    this.placer.onPlaced.add((result) => this.handlePlaced(result))
+    this.placer.onPlaced.add((result) => this.handleSurfaceChosen(result))
     this.hatch.onEggLanded.add(() => this.audio.playPlace())
     this.hatch.onCrack.add(() => this.audio.playCrack())
     this.hatch.onHatched.add(() => this.handleHatched())
@@ -95,20 +96,22 @@ export class DovePetMain extends BaseScriptComponent {
 
   // --- Event handlers ---------------------------------------------------------
 
+  private handleSurfaceChosen(result: PlacementResult): void {
+    if (!this.started) return
+    if (!this.state.chooseSurface(result)) return
+    this.audio.playSelect()
+  }
+
   private handleEggPicked(element: EggElement): void {
     if (!this.started) return
+    const surface = this.state.surface
+    if (surface === null) return
     // Stop the bob/hover before the egg leaves the row (picker contract).
     this.picker.setPickingEnabled(false)
     if (!this.state.selectEgg(element)) return
     this.audio.playSelect()
-  }
-
-  private handlePlaced(result: PlacementResult): void {
-    if (!this.started) return
-    const element = this.state.selectedElement
-    if (element === null) return
-    if (!this.state.beginHatching()) return
-    this.hatch.playHatch(this.picker.getEggObject(element), element, result.position, this.viewerPosition())
+    // The chosen egg drops onto the table spot and hatches there.
+    this.hatch.playHatch(this.picker.getEggObject(element), element, surface.position, this.viewerPosition())
   }
 
   private handleHatched(): void {
@@ -125,7 +128,8 @@ export class DovePetMain extends BaseScriptComponent {
     if (this.repositionEggsOnRestart && !isNull(this.cameraObject)) {
       this.picker.repositionInFrontOf(this.cameraObject.getTransform())
     }
-    this.state.reset()
+    // Back to egg selection on the same table spot.
+    this.state.restart()
   }
 
   // --- Phase presentation -----------------------------------------------------
@@ -134,8 +138,18 @@ export class DovePetMain extends BaseScriptComponent {
     if (!this.started) return
     const element = this.state.selectedElement
     switch (phase) {
+      case DovePetPhase.Surface:
+        this.picker.setPickingEnabled(false)
+        this.picker.hideAll()
+        this.ui.showPromptPanel()
+        this.ui.setPrompt(this.surfaceTitle, this.surfaceHint, "touch_app")
+        this.ui.hideEggLabels()
+        this.ui.hideRestartButton()
+        this.placer.startPlacement()
+        break
       case DovePetPhase.Pick:
-        this.placer.stopPlacement()
+        // Keep the ring on the chosen spot so the user sees where the egg will hatch.
+        this.placer.stopPlacement(true)
         this.picker.showAll()
         this.picker.setPickingEnabled(true)
         this.ui.showPromptPanel()
@@ -144,17 +158,13 @@ export class DovePetMain extends BaseScriptComponent {
         this.ui.showEggLabels()
         this.ui.hideRestartButton()
         break
-      case DovePetPhase.Aim:
+      case DovePetPhase.Hatching:
         if (element !== null) {
           this.picker.showOnly(element)
           this.ui.setEggLabelHighlighted(element)
         }
         this.ui.hideEggLabels()
-        this.ui.setPrompt(this.aimTitle, this.aimHint, "touch_app")
-        this.placer.startPlacement()
-        break
-      case DovePetPhase.Hatching:
-        this.placer.stopPlacement()
+        this.placer.hideMarker()
         this.ui.setPrompt(this.hatchingTitle, this.hatchingHint, "none")
         break
       case DovePetPhase.Hatched: {

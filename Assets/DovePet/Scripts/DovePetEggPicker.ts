@@ -192,6 +192,16 @@ export class DovePetEggPicker extends BaseScriptComponent {
     }
   }
 
+  /** Disable all three eggs (used until a surface is chosen). */
+  hideAll(): void {
+    if (!this.valid) {
+      return
+    }
+    for (let i = 0; i < this.eggs.length; i++) {
+      this.eggs[i].enabled = false
+    }
+  }
+
   /** Disable the other two eggs; keep the chosen one enabled. */
   showOnly(element: EggElement): void {
     if (!this.valid) {
