@@ -13,6 +13,7 @@
 // "Hide Crack Look" hides the meshes of the old FloorCrack, so only the new floor is seen.
 
 import { FloorBreakReveal } from "../../FloorOpening/FloorBreakReveal"
+import { FloorCrack } from "../../Behaviour/FloorCrack"
 import { GameBus } from "./GameBus"
 import { Head } from "./Head"
 
@@ -49,6 +50,18 @@ export class FloorOpeningOption extends BaseScriptComponent {
     if (this.opening) this.opening.enabled = false
     if (!this.useFloorOpening || !this.opening) return
     this.createEvent("OnStartEvent").bind(() => {
+      // When the new floor breaks (the wearer walked up), the old crack logic opens at once too,
+      // so the egg rises out of the hole straight away instead of a step later.
+      const reveal = this.opening.getComponent(FloorBreakReveal.getTypeName()) as FloorBreakReveal
+      if (reveal) {
+        reveal.onOpened(() => {
+          const crack = this.floorCrack ? (this.floorCrack.getComponent(FloorCrack.getTypeName()) as FloorCrack) : null
+          if (crack && !crack.isOpen()) {
+            print("FloorOpeningOption: the new floor broke, opening the hatch now")
+            crack.open(Head.position())
+          }
+        })
+      }
       GameBus.hatchSpotChosen.add((a) => {
         if (a && a.position) this.place(a.position)
       })
