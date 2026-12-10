@@ -1626,7 +1626,6 @@
   Enabled: true
   ScriptAsset: !<reference> 0a0c31ab-da22-42d4-bc3f-bd4f3b7446c5
   ScriptInputsDefault:
-    testMode: true
     startArea: true
     alignToWearer: true
     hideAtRuntime: true
@@ -1648,7 +1647,7 @@
         - !<reference> da2ef9df-f1d6-48e5-966b-c25274eb545c
         - !<reference> 00000000-0000-0000-0000-000000000000
         - !<reference> 3f9b30df-bcac-4b7f-a9c4-509007cdba48
-      testMode: true
+      testMode: false
       startArea: !<float> -1.000000
       alignToWearer: true
       hideAtRuntime: !<reference.SceneObject[]>
