@@ -38,7 +38,7 @@ The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`)
 
 `Assets/Memories/Splats/test_cherry_50k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
 
-**Budget: at most 3 MB per memory.** A thinned `.ply` stores 56 bytes per splat, so a memory bundled in the Lens has at most 50,000 splats (2.8 MB). The server sends MSP1, 17 bytes per splat, so a live memory has 100,000 splats in 1.70 MB (150,000 fit in 2.55 MB but lagged on SPECS).
+**Budget: at most 3 MB per memory.** A thinned `.ply` stores 56 bytes per splat, so a memory bundled in the Lens has at most 50,000 splats (2.8 MB). **Lag comes from overlap, not only from the count.** What the glasses pay for is how many splats stack over each point of the memory. The cherry stand-in stacks about 18 deep and runs smoothly; Le Greenwich at 39 lagged. Keep a prepared memory under about 20 (Docs/PLACES.md has the fix: shrink its splats). The server sends MSP1, 17 bytes per splat, so a live memory has 100,000 splats in 1.70 MB (150,000 fit in 2.55 MB but lagged on SPECS).
 
 ## Moving and resizing a memory
 

@@ -78,6 +78,8 @@ Justin chose three of his own photos. Each is thinned to 50,000 splats (2.8 MB, 
 | Pigeon Soldier monument | `place_pigeon_soldier_50k.ply` | Three-quarter view with trees |
 | La Fleur en Papier Doré | `place_fleur_en_papier_dore_50k.ply` | Inside, with guests at a table |
 
+**Lag fix, 10 December:** Le Greenwich lagged on SPECS. Its splats stacked about 39 deep over the front of the memory, against 18 for the cherry stand-in that runs smoothly. The splats of Le Greenwich and La Fleur en Papier Doré (42 deep) were shrunk to x0.65 and x0.63, so both are now about 17 deep. That also makes them look sharper, with no holes from the side. The Magritte Museum and the Pigeon Soldier are under 1 deep: light, but their splats are tiny, so they may look sparse.
+
 They are imported but not placed in the scene or wired to any step yet. Show them with `MemoryHandle.showMemory(asset, bounds)`, which sizes a memory to 60 cm: the raw scale is a guess (the museum comes out hundreds of metres deep). The photos come from websites and their licences are unknown. The café photo shows recognisable people.
 
 ## Voice recordings (10 Dec, evening)
