@@ -39,6 +39,14 @@ Sound names sent today: `shutter`, `card_appear`, `card_to_hand`, `dove_arrive`,
 
 **Placeholder sounds:** the `CaptureSounds` component on `C_Capture` plays a sound for each name above (files in `Assets/Capture/Audio/`). When E plays these sounds itself, untick **Play Sounds** on `CaptureSounds` so nothing plays twice.
 
+### Return mode: fixed delay or "when memory is ready"
+
+`CaptureFlow` → **Return Mode** in the Inspector:
+- **Fixed delay** (default): the birds come back `returnDelay` seconds after the dove is out of sight.
+- **When memory is ready**: when the dove leaves, C sends the photo to D's memory server with `MemoryClient.makeMemory(photo, fovDeg)` (the photo's own field of view, narrowed to the crop). C sends `memoryStarted`, then `memoryReady` with `memory` = the `MemoryResult` (asset, bounds, splats, seconds), or `memoryFailed`. The birds come back once it is ready or failed (never before `returnDelay`), and at the latest after `maxMemoryWait` (90 s). While waiting the hint shows the server status. Without `Assets/Local/memory-server.json` it fails at once and the birds come back on the normal delay.
+
+**D:** in this mode, show `memory.asset` where `onMemoryOpened` says. You don't need to make the memory yourself.
+
 ### Dove colour from A (optional, one line)
 
 When A's dove hatches, A can call `CaptureBus.setDoveTint(colour)` (a `vec4`, the same pale tint A gives the dove). Area C remembers it and paints its courier dove the same colour, so the dove that steals the photo looks like the one you hatched. Example for `DovePetHatchController.applyTint`:

@@ -281,6 +281,8 @@
     revealMode: true
     revealScale: true
     returnDelay: true
+    returnMode: true
+    maxMemoryWait: true
     flyOffSpeed: true
     flyOffDistance: true
     cardDistance: true
@@ -310,6 +312,8 @@
       revealMode: pull
       revealScale: 2.600000
       returnDelay: !<float> 6.000000
+      returnMode: delay
+      maxMemoryWait: !<float> 90.000000
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000

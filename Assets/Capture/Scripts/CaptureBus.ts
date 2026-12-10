@@ -50,6 +50,14 @@ export interface MemoryOpenedArgs {
   worldPosition: vec3
   worldRotation: quat
 }
+/**
+ * memoryReady: `memory` is set when area C made the memory itself with D's MemoryClient
+ * (a MemoryResult: asset, bounds, splats, seconds). D shows it where onMemoryOpened says.
+ */
+export interface MemoryReadyArgs {
+  photoId: string
+  memory?: any
+}
 export interface MemoryFailedArgs {
   photoId: string
   reason: string
@@ -78,7 +86,7 @@ class CaptureBusImpl {
 
   // ---- Listened to by area C ----
   readonly memoryStarted = new BusEvent<PhotoIdArgs>() // from D
-  readonly memoryReady = new BusEvent<PhotoIdArgs>() // from D
+  readonly memoryReady = new BusEvent<MemoryReadyArgs>() // from D, or from C in "memory" return mode
   readonly memoryFailed = new BusEvent<MemoryFailedArgs>() // from D
   readonly demoStart = new BusEvent<void>() // from E
   readonly forceReturn = new BusEvent<void>() // from E

@@ -13,6 +13,7 @@ import { CourierTrail } from "./CourierTrail"
 import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
 import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
 import { MagritteFlock } from "./MagritteFlock"
+import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
 
 enum Phase {
   Idle,
@@ -130,6 +131,15 @@ export class CaptureFlow extends BaseScriptComponent {
   returnDelay: number = 6
 
   @input
+  @hint("When the birds return: after the fixed delay, or when the 3D memory is made (Justin's memory server)")
+  @widget(new ComboBoxWidget([new ComboBoxItem("Fixed delay", "delay"), new ComboBoxItem("When memory is ready", "memory")]))
+  returnMode: string = "delay"
+
+  @input
+  @hint("Memory mode: longest wait for the memory before the birds come back anyway (s)")
+  maxMemoryWait: number = 90
+
+  @input
   @hint("Courier flight speed when leaving (cm/s). Slower = user may follow it")
   flyOffSpeed: number = 45
 
@@ -184,6 +194,11 @@ export class CaptureFlow extends BaseScriptComponent {
   private returnTimer = 0
   private revealed = false
   private doveMat: Material | null = null
+  private photoFov: number | null = null
+  private memoryClient: MemoryClient | null = null
+  private memoryState: "none" | "working" | "ready" | "failed" = "none"
+  private memoryNote = ""
+  private waitElapsed = 0
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -259,6 +274,12 @@ export class CaptureFlow extends BaseScriptComponent {
     }
     this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
     this.makeInteractable(this.card, 9, () => this.onCardTouched())
+    this.listen<{ photoId: string }>(CaptureBus.memoryReady, (a) => {
+      if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "ready"
+    })
+    this.listen<{ photoId: string; reason: string }>(CaptureBus.memoryFailed, (a) => {
+      if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "failed"
+    })
     this.prepareDoveTint()
     if (CaptureBus.currentDoveTint) this.applyDoveTint(CaptureBus.currentDoveTint)
     this.listen<vec4>(CaptureBus.doveTint, (c) => this.applyDoveTint(c))
@@ -274,8 +295,9 @@ export class CaptureFlow extends BaseScriptComponent {
 
     this.listen<void>(CaptureBus.requestCapture, () => this.startCapture(null))
     this.listen<void>(CaptureBus.forceReturn, () => {
+      // In Waiting: return now. Earlier: takes effect as soon as the courier is out of sight.
       if (this.phase === Phase.Waiting) this.waitLeft = 0
-      else this.returnNow = true // takes effect as soon as the courier is out of sight
+      this.returnNow = true
     })
     this.listen<void>(CaptureBus.demoStart, () => {
       this.demoMode = true
@@ -385,6 +407,9 @@ export class CaptureFlow extends BaseScriptComponent {
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
     if (this.flock) this.flock.hideAll()
     this.photoTex = null
+    this.photoFov = null
+    this.memoryState = "none"
+    this.memoryNote = ""
     this.revealed = false
     print("[CaptureFlow] capture by " + (shot ? shot.gesture : "button"))
 
@@ -394,6 +419,7 @@ export class CaptureFlow extends BaseScriptComponent {
       this.photoCapture.capture(this.frameRect(shot), (r: CaptureResult) => {
         if (!this.ready || this.photoId !== id) return
         this.setCardPhoto(r.texture)
+        this.photoFov = r.fovDeg
         print("[CaptureFlow] photo from " + r.source + " " + r.width + "x" + r.height)
         if (r.texture) {
           CaptureBus.onPhotoTaken.invoke({ photoId: id, texture: r.texture, width: r.width, height: r.height })
@@ -493,6 +519,7 @@ export class CaptureFlow extends BaseScriptComponent {
     const dur = Math.max(3, from.distance(to) / speed)
     this.sfx("dove_depart", this.dove)
     CaptureBus.onCourierDeparted.invoke({ photoId: this.photoId })
+    if (this.returnMode === "memory") this.startMemory()
     this.addMove(this.dove, from, ctrl, to, dur, 1, 0.15, true, () => {
       this.dove.enabled = false
       this.card.enabled = false
@@ -502,7 +529,48 @@ export class CaptureFlow extends BaseScriptComponent {
       this.setHint("Wait... the dove is carrying your memory away")
       const delay = this.demoMode ? Math.min(this.returnDelay, 2) : this.returnDelay
       this.waitLeft = this.returnNow ? 0 : Math.max(0, delay)
+      this.waitElapsed = 0
     })
+  }
+
+  /** Memory mode: turn the photo into a 3D memory on Justin's server while the dove is away. */
+  private startMemory(): void {
+    const id = this.photoId
+    const tex = this.photoTex ? this.photoTex : this.demoPhoto
+    this.memoryState = "working"
+    CaptureBus.memoryStarted.invoke({ photoId: id })
+    const fail = (reason: string) => {
+      print("[CaptureFlow] memory failed: " + reason)
+      if (this.photoId === id) CaptureBus.memoryFailed.invoke({ photoId: id, reason })
+    }
+    try {
+      if (!this.memoryClient) this.memoryClient = new MemoryClient(this)
+      if (!this.memoryClient.isConfigured) {
+        fail("memory server not configured (Assets/Local/memory-server.json)")
+        return
+      }
+      if (!tex) {
+        fail("no photo")
+        return
+      }
+      print("[CaptureFlow] making memory, fov " + (this.photoFov ? this.photoFov.toFixed(1) : "unknown"))
+      this.memoryClient
+        .makeMemory(tex, this.photoFov, (u: MemoryUpdate) => {
+          if (!this.ready || this.photoId !== id) return
+          this.memoryNote = u.status + (u.etaSeconds ? " ~" + Math.round(u.etaSeconds) + " s" : "")
+        })
+        .then((result) => {
+          if (!this.ready || this.photoId !== id) return
+          print("[CaptureFlow] memory ready: " + result.splats + " splats in " + result.seconds.toFixed(1) + " s")
+          CaptureBus.memoryReady.invoke({ photoId: id, memory: result })
+        })
+        .catch((e) => {
+          if (!this.ready || this.photoId !== id) return
+          fail("" + e)
+        })
+    } catch (e) {
+      fail("" + e)
+    }
   }
 
   private birdReturn(): void {
@@ -678,7 +746,19 @@ export class CaptureFlow extends BaseScriptComponent {
     }
 
     // Waiting for the memory (M1: fixed delay).
-    if (this.phase === Phase.Waiting) {
+    if (this.phase === Phase.Waiting && this.returnMode === "memory") {
+      // Birds return once the memory is ready (or failed), never before the normal story delay,
+      // and at the latest after maxMemoryWait.
+      this.waitElapsed += dt
+      this.waitLeft -= dt
+      const settled = this.memoryState === "ready" || this.memoryState === "failed"
+      if (this.returnNow || (settled && this.waitLeft <= 0) || this.waitElapsed >= Math.max(5, this.maxMemoryWait)) {
+        this.birdReturn()
+      } else if (this.memoryState === "working" && this.waitLeft <= 0) {
+        const t = "The dove is making your memory..." + (this.memoryNote ? "\n(" + this.memoryNote + ")" : "")
+        if (this.hintText && this.hintText.text !== t) this.setHint(t)
+      }
+    } else if (this.phase === Phase.Waiting) {
       this.waitLeft -= dt
       if (this.waitLeft <= 0) this.birdReturn()
     }

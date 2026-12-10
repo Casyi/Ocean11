@@ -46,10 +46,12 @@
     gestureDetector: false
     hintOffset: false
     hintText: false
+    maxMemoryWait: false
     modelYawOffset: false
     photoCapture: false
     returnBird: false
     returnDelay: false
+    returnMode: false
     revealMode: false
     revealScale: false
     showButton: false
@@ -84,6 +86,8 @@
       revealMode: pull
       revealScale: 2.600000
       returnDelay: !<float> 6.000000
+      returnMode: delay
+      maxMemoryWait: !<float> 90.000000
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000
@@ -120,6 +124,8 @@
     - '// @input string revealMode = "pull" {"hint":"After the catch: pinch the photo to see it big, or it just stays in the hand", "widget":"combobox", "values":[{"label":"Pull it big", "value":"pull"}, {"label":"Stay in hand", "value":"stay"}]}'
     - '// @input float revealScale = 2.6 {"hint":"Size of the opened photo, times the card size"}'
     - '// @input float returnDelay = 6 {"hint":"Seconds the courier is away before birds return (fixed-delay mode)"}'
+    - "// @input string returnMode = \"delay\" {\"hint\":\"When the birds return: after the fixed delay, or when the 3D memory is made (Justin's memory server)\", \"widget\":\"combobox\", \"values\":[{\"label\":\"Fixed delay\", \"value\":\"delay\"}, {\"label\":\"When memory is ready\", \"value\":\"memory\"}]}"
+    - '// @input float maxMemoryWait = 90 {"hint":"Memory mode: longest wait for the memory before the birds come back anyway (s)"}'
     - '// @input float flyOffSpeed = 45 {"hint":"Courier flight speed when leaving (cm/s). Slower = user may follow it"}'
     - '// @input float flyOffDistance = 400 {"hint":"How far forward the courier flies before it vanishes (cm)"}'
     - '// @input float cardDistance = 50 {"hint":"Card distance in front when it appears (cm)"}'
