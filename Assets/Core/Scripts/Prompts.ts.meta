@@ -1,0 +1,74 @@
+- !<AssetImportMetadata/4777cbf2-4cc3-4e86-92e4-448abd09a104>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> da03d841-d262-4b55-8309-14944b59c40e
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> da03d841-d262-4b55-8309-14944b59c40e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 815b2536-500d-4686-beec-2b40766370bb
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/815b2536-500d-4686-beec-2b40766370bb>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 4fee4b76-c929-4015-a863-66f96dec6625
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    below: false
+    distance: false
+    followSeconds: false
+    hintColor: false
+    hintTextSize: false
+    panelBorderColor: false
+    panelColor: false
+    showPlate: false
+    titleColor: false
+    titleTextSize: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - distance: !<float> 60.000000
+      below: !<float> 14.000000
+      showPlate: false
+      followSeconds: 0.600000
+      titleTextSize: !<float> 56.000000
+      hintTextSize: !<float> 38.000000
+      panelColor: !<Vec4> {x: 0.090000, y: 0.110000, z: 0.130000, w: 0.920000}
+      panelBorderColor: !<Vec4> {x: 0.620000, y: 0.880000, z: 0.900000, w: 1.000000}
+      titleColor: !<Vec4> {x: 1.000000, y: 0.960000, z: 0.860000, w: 1.000000}
+      hintColor: !<Vec4> {x: 0.820000, y: 0.930000, z: 0.920000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input float distance = 60 {"hint":"How far ahead of the eyes the panel floats (cm)"}'
+    - '// @input float below = -10 {"hint":"How far below eye height (cm); negative = above. Above the eyes keeps the egg, the hatch and the chick (all low) in clear view."}'
+    - '// @input bool showPlate {"hint":"Draw the panel behind the text (off: just the text, nothing blocks the view)"}'
+    - '// @input float followSeconds = 0.6 {"hint":"Seconds the panel takes to catch up when the wearer turns (lazy follow)"}'
+    - '// @input float titleTextSize = 56 {"hint":"Title font size (UIKit font scale, not cm)"}'
+    - '// @input float hintTextSize = 38 {"hint":"Hint font size (UIKit font scale, not cm)"}'
+    - '// @input vec4 panelColor = {0.09,0.11,0.13,0.92} {"widget":"color"}'
+    - '// @input vec4 panelBorderColor = {0.62,0.88,0.9,1} {"widget":"color"}'
+    - '// @input vec4 titleColor = {1,0.96,0.86,1} {"widget":"color"}'
+    - '// @input vec4 hintColor = {0.82,0.93,0.92,1} {"widget":"color"}'

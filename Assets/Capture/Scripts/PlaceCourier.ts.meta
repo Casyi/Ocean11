@@ -1,0 +1,104 @@
+- !<AssetImportMetadata/d4e5a6ea-d2c4-4343-b29b-cbda253e3a6c>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 17b7b24b-6064-4aaf-a7fa-3f6a34d66aea
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 17b7b24b-6064-4aaf-a7fa-3f6a34d66aea
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 1be400a4-10d2-40e0-b7e6-f38d7aebcdd5
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/1be400a4-10d2-40e0-b7e6-f38d7aebcdd5>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: f5ea0ba6-e2f8-4fde-90fa-7a77c61f2837
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cardTemplate: false
+    debug: false
+    delaySeconds: false
+    doveLeads: false
+    doveLengthCm: false
+    leadDelaySeconds: false
+    markerMaterial: false
+    photoFaceName: false
+    placeLine: false
+    placeLines: false
+    placeName: false
+    placeOrder: false
+    placePicture: false
+    placeTitles: false
+    viewSeconds: false
+    voice: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cardTemplate: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      photoFaceName: CardPhotoFace
+      placePicture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      placeName: Magritte Museum
+      placeLine: "Place Royale, Brussels: the world's largest collection of Magritte's work."
+      placeOrder: !<string[]>
+        - Greenwich
+        - La Fleur
+        - Magritte Museum
+        - Pigeon Soldier
+      placeTitles: !<string[]>
+        - Le Greenwich
+        - La Fleur en Papier Doré
+        - Magritte Museum
+        - Pigeon Soldier
+      placeLines: !<string[]>
+        - "Rue des Chartreux: the chess café where Magritte played."
+        - "Rue des Alexiens: the surrealists' living room since 1944."
+        - "Place Royale: the world's largest collection of Magritte's work."
+        - "Square des Blindés: a monument to the pigeons of the First World War."
+      voice: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      delaySeconds: !<float> 25.000000
+      viewSeconds: !<float> 15.000000
+      doveLengthCm: !<float> 40.000000
+      markerMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      doveLeads: true
+      leadDelaySeconds: !<float> 12.000000
+      debug: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - "// @input SceneObject cardTemplate {\"hint\":\"CaptureFlow's photo card root: it is copied for the place card\"}"
+    - '// @input string photoFaceName = "CardPhotoFace" {"hint":"Name of the mesh inside the card that shows the picture"}'
+    - '// @input Asset.Texture placePicture {"hint":"The picture of the place"}'
+    - '// @input string placeName = "Magritte Museum"'
+    - "// @input string placeLine = \"Place Royale, Brussels: the world's largest collection of Magritte's work.\""
+    - "// @input string[] placeOrder = {\"Greenwich\",\"La Fleur\",\"Magritte Museum\",\"Pigeon Soldier\"} {\"hint\":\"The places the doves bring, in order (names as in Memories' PlaceStories). Empty: placeName only.\"}"
+    - '// @input string[] placeTitles = {"Le Greenwich","La Fleur en Papier Doré","Magritte Museum","Pigeon Soldier"} {"hint":"Full name shown for each place, in the same order"}'
+    - "// @input string[] placeLines = {\"Rue des Chartreux: the chess café where Magritte played.\",\"Rue des Alexiens: the surrealists' living room since 1944.\",\"Place Royale: the world's largest collection of Magritte's work.\",\"Square des Blindés: a monument to the pigeons of the First World War.\"} {\"hint\":\"One line shown under each place's name, in the same order\"}"
+    - '// @input Asset.AudioTrackAsset voice {"hint":"The voice that tells the story of the place (optional)"}'
+    - '// @input float delaySeconds = 25 {"hint":"Seconds after the chick starts following before the dove arrives"}'
+    - '// @input float viewSeconds = 15 {"hint":"Seconds the open view stays when there is no voice"}'
+    - '// @input float doveLengthCm = 40 {"hint":"Length (cm) of the carrier dove"}'
+    - '// @input Asset.Material markerMaterial {"hint":"Plain white material for the spot of light (cloned, made to glow)"}'
+    - '// @input bool doveLeads = true {"hint":"On: no carrier dove; the pet dove leads the wearer to each place (GameBus.doveLead)"}'
+    - '// @input float leadDelaySeconds = 12 {"hint":"Dove leads: seconds after a photo at a place before it leads to the next one"}'
+    - // @input bool debug = true

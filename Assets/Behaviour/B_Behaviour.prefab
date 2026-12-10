@@ -34,7 +34,7 @@
   ScriptInputsDefault:
     hatchDistance: true
     arriveRadiusAtEggs: true
-    textDistance: true
+    walkHint: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -45,9 +45,8 @@
       hatchDistance: !<float> 200.000000
       arriveRadius: !<float> 80.000000
       arriveRadiusAtEggs: !<float> 90.000000
-      walkPrompt: Walk to the crack
-      textDistance: !<float> 90.000000
-      textSize: !<float> 160.000000
+      walkPrompt: Something is cracking
+      walkHint: Walk up to the crack.
       editorWait: !<float> 4.000000
       debug: true
   ScriptTypes:
@@ -125,9 +124,7 @@
     skyDepth: true
     chunkColor: true
     openDistance: true
-    openWithEggHatch: true
     replaceRing: true
-    replaceDoveHole: true
     testOpenAfter: true
     seed: true
     debug: true
@@ -149,9 +146,7 @@
       chunkColor: !<Vec4> {x: 0.950000, y: 0.920000, z: 0.860000, w: 1.000000}
       lineColor: !<Vec4> {x: 1.000000, y: 0.960000, z: 0.900000, w: 1.000000}
       openDistance: !<float> 130.000000
-      openWithEggHatch: false
       replaceRing: true
-      replaceDoveHole: true
       testOpenAfter: !<float> 0.000000
       seed: !<float> 7.000000
       debug: true
@@ -168,7 +163,6 @@
     strideLength: true
     footSpacing: true
     maxPrints: true
-    eyeHeight: true
     fadeStart: true
     fadeEnd: true
     holdSeconds: true
@@ -177,7 +171,6 @@
     bodyOffset: true
     footLead: true
     toeOut: true
-    stepCracks: true
     crackReach: true
     crackLight: true
     debug: true
@@ -189,7 +182,6 @@
       strideLength: !<float> 65.000000
       footSpacing: !<float> 9.000000
       maxPrints: !<float> 80.000000
-      eyeHeight: !<float> 160.000000
       fadeStart: !<float> 250.000000
       fadeEnd: !<float> 400.000000
       holdSeconds: !<float> 30.000000
@@ -199,7 +191,7 @@
       bodyOffset: !<float> 10.000000
       footLead: !<float> 18.000000
       toeOut: !<float> 6.000000
-      stepCracks: true
+      stepCracks: false
       crackColor: !<Vec4> {x: 1.000000, y: 0.960000, z: 0.900000, w: 1.000000}
       crackReach: !<float> 30.000000
       crackLight: !<float> 9.000000
@@ -226,7 +218,7 @@
   PrefabRemaps:
     []
   Name: StepCounter
-  Enabled: true
+  Enabled: false
   ScriptAsset: !<reference> eaa0a63e-1833-429b-9479-8069a14316ca
   ScriptInputsDefault:
     distance: true

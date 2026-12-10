@@ -33,41 +33,25 @@
     captureButton: false
     card: false
     cardDistance: false
-    cardOnBirds: false
     cardPhoto: false
     catchAt: false
     catchOffset: false
-    circleDistance: false
-    circleRadius: false
-    circleSpeed: false
     countdownSeconds: false
     courier: false
     demoPhoto: false
     dove: false
-    flock: false
-    floorBelowHead: false
-    flowMode: false
+    doveLengthCm: false
     flyOffDistance: false
     flyOffSpeed: false
     gestureDetector: false
-    hintOffset: false
     hintText: false
-    landing: false
-    maxMemoryWait: false
     modelYawOffset: false
-    particles: false
     photoCapture: false
     photoCheck: false
-    returnBird: false
-    returnDelay: false
-    returnMode: false
-    revealMode: false
-    revealScale: false
     showButton: false
     showHints: false
-    splatDrop: false
+    skyDove: false
     stealFrom: false
-    testMemory: false
     trail: false
     viewfinder: false
   ScriptTypesHidden:
@@ -83,43 +67,27 @@
       card: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       cardPhoto: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
       dove: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      returnBird: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       captureButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       trail: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       photoCapture: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       gestureDetector: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       showButton: true
-      flock: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       demoPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       hintText: !<reference.Text> 00000000-0000-0000-0000-000000000000
       showHints: true
-      hintOffset: !<Vec3> {x: 60.000000, y: 14.000000, z: 0.000000}
       stealFrom: hand
-      revealMode: pull
-      particles: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
-      splatDrop: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
-      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
-      landing: floor
-      floorBelowHead: !<float> 150.000000
-      revealScale: 2.600000
-      returnDelay: !<float> 6.000000
-      returnMode: delay
-      maxMemoryWait: !<float> 90.000000
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
       photoCheck: ask
-      flowMode: palette
-      courier: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
-      viewfinder: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      courier: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      viewfinder: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       countdownSeconds: !<float> 3.000000
       catchAt: front
-      cardOnBirds: carry
-      circleDistance: !<float> 110.000000
-      circleRadius: !<float> 35.000000
-      circleSpeed: 0.400000
       modelYawOffset: !<float> 0.000000
+      doveLengthCm: !<float> 26.000000
+      skyDove: true
   ScriptTypes:
     -
       {}
@@ -129,45 +97,29 @@
     - '// @input SceneObject card {"hint":"Photo card root (the frame box)"}'
     - '// @input Component.RenderMeshVisual cardPhoto {"hint":"Mesh on the card that shows the photo"}'
     - "// @input SceneObject dove {\"hint\":\"Courier dove that steals the card (stand-in until B's dove)\"}"
-    - '// @input SceneObject returnBird {"hint":"Bird that comes back carrying the card"}'
     - '// @input SceneObject captureButton {"hint":"3D button that takes the photo (poke or pinch it)"}'
     - // @input AssignableType_1 trail
     - '// @input AssignableType_2 photoCapture {"hint":"Takes the real photo (camera). Empty: the demo photo is used."}'
     - '// @input AssignableType_3 gestureDetector {"hint":"Detects the photo gesture (pick the gesture on that component)"}'
     - '// @input bool showButton = true {"hint":"Show the blue button too (always works, also in the editor)"}'
-    - '// @input AssignableType_4 flock {"hint":"Photo birds that bring the photo back. Empty: the single Return Bird is used."}'
     - '// @input Asset.Texture demoPhoto {"hint":"Photo used until real capture exists (M2), and in demo mode"}'
-    - '// @input Component.Text hintText {"hint":"Text that tells the user what to do next"}'
+    - '// @input Component.Text hintText {"hint":"Label template for the Keep / Cancel / Retry buttons (never shown itself; prompts go to the shared Prompts)"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Hints"}'
     - "// @input bool showHints = true {\"hint\":\"Show guidance texts. Switch off when E's onboarding takes over.\"}"
-    - '// @input vec3 hintOffset = {60,14,0} {"hint":"Hint position: forward / up / right of the head (cm)"}'
     - '// @ui {"widget":"group_end"}'
     - '// @ui {"widget":"group_start", "label":"Behaviour"}'
     - '// @input string stealFrom = "hand" {"widget":"combobox", "values":[{"label":"From hand", "value":"hand"}, {"label":"In the air", "value":"air"}]}'
-    - '// @input string revealMode = "pull" {"hint":"After the catch: pinch the photo to see it big, or it just stays in the hand", "widget":"combobox", "values":[{"label":"Pull it big", "value":"pull"}, {"label":"Stay in hand", "value":"stay"}, {"label":"Magic particles", "value":"particles"}]}'
-    - '// @input AssignableType_5 particles {"hint":"Magic particles: the MemoryParticles component"}'
-    - '// @input AssignableType_6 splatDrop {"hint":"Magic particles: grows the splat memory where the particles land"}'
-    - '// @input Asset.GaussianSplattingAsset testMemory {"hint":"TEST ONLY: a stand-in memory used when there is no real one (Preview without the server). Leave empty for the real flow."}'
-    - '// @input string landing = "floor" {"hint":"Magic particles: where the memory lands when you let go", "widget":"combobox", "values":[{"label":"Floor where you drop", "value":"floor"}, {"label":"In your hand", "value":"hand"}]}'
-    - '// @input float floorBelowHead = 150 {"hint":"Magic particles: floor height below the eyes (cm), used when no floor is known"}'
-    - '// @input float revealScale = 2.6 {"hint":"Size of the opened photo, times the card size"}'
-    - '// @input float returnDelay = 6 {"hint":"Seconds the courier is away before birds return (fixed-delay mode)"}'
-    - "// @input string returnMode = \"delay\" {\"hint\":\"When the birds return: after the fixed delay, or when the 3D memory is made (Justin's memory server)\", \"widget\":\"combobox\", \"values\":[{\"label\":\"Fixed delay\", \"value\":\"delay\"}, {\"label\":\"When memory is ready\", \"value\":\"memory\"}]}"
-    - '// @input float maxMemoryWait = 90 {"hint":"Memory mode: longest wait for the memory before the birds come back anyway (s)"}'
     - '// @input float flyOffSpeed = 45 {"hint":"Courier flight speed when leaving (cm/s). Slower = user may follow it"}'
     - '// @input float flyOffDistance = 400 {"hint":"How far forward the courier flies before it vanishes (cm)"}'
     - '// @input float cardDistance = 50 {"hint":"Card distance in front when it appears (cm)"}'
     - '// @input vec3 catchOffset = {45,12,6} {"hint":"Catch point: forward / down / right of the head (cm)"}'
     - '// @input string photoCheck = "ask" {"hint":"After the shot: ask Keep / Retake before the dove takes the photo, or go straight on", "widget":"combobox", "values":[{"label":"Keep / Retake", "value":"ask"}, {"label":"No check", "value":"none"}]}'
-    - '// @input string flowMode = "palette" {"hint":"Which flow runs after the dove takes the photo", "widget":"combobox", "values":[{"label":"Palette: one 3D bird per photo, photos on the left hand", "value":"palette"}, {"label":"Classic: one photo at a time, flock returns", "value":"classic"}]}'
-    - '// @input AssignableType_7 courier {"hint":"Palette flow: birds, left-hand palette and memories (MemoryCourier)"}'
-    - '// @input AssignableType_8 viewfinder {"hint":"Corner brackets that show what the photo will contain during the countdown"}'
+    - '// @input AssignableType_4 courier {"hint":"Birds, left-hand palette and memories (MemoryCourier): takes each photo after the dove"}'
+    - '// @input AssignableType_5 viewfinder {"hint":"Corner brackets that show what the photo will contain during the countdown"}'
     - '// @input float countdownSeconds = 3 {"hint":"Countdown before the photo (s), so the hands are out of the picture. 0 = no countdown."}'
-    - '// @input string catchAt = "front" {"hint":"Where the dropped photo lands: in front of you, or on your tracked left/right hand (follows it)", "widget":"combobox", "values":[{"label":"In front", "value":"front"}, {"label":"Left hand", "value":"left"}, {"label":"Right hand", "value":"right"}]}'
-    - '// @input string cardOnBirds = "carry" {"hint":"Returning birds carry the photo card, or the card only appears when you poke a bird", "widget":"combobox", "values":[{"label":"Birds carry the card", "value":"carry"}, {"label":"Card appears on poke", "value":"hidden"}]}'
-    - "// @input float circleDistance = 65 {\"hint\":\"Circle the returning bird flies: distance in front, radius (cm). Within arm's reach so it can be poked.\"}"
-    - // @input float circleRadius = 25
-    - '// @input float circleSpeed = 0.4 {"hint":"Circling speed (radians per second)"}'
+    - '// @input string catchAt = "front" {"hint":"Where the card waits for the dove: in front of you, or above your tracked left/right hand", "widget":"combobox", "values":[{"label":"In front", "value":"front"}, {"label":"Left hand", "value":"left"}, {"label":"Right hand", "value":"right"}]}'
     - '// @input float modelYawOffset {"hint":"Extra yaw (deg) if the bird model faces the wrong way"}'
+    - '// @input float doveLengthCm = 26 {"hint":"Length (cm) of the courier pigeon at full size"}'
+    - '// @input bool skyDove = true {"hint":"The courier is a sky dove: its body shows blue sky with clouds (storyboard step 13)"}'
     - '// @ui {"widget":"group_end"}'

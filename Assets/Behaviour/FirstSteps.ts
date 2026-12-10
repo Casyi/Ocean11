@@ -1,35 +1,36 @@
 // The first few seconds of the walking area.
 //
-//  1. FootstepTrail's floor finder (Snap's AutoFloorFinder package) looks for
-//     the floor by itself and then locks it, which takes a few seconds.
-//     Meanwhile "Look at the floor" appears: the finder works best with open
-//     floor in view. No footprints yet.
-//  2. When the floor is locked, the HatchAnchor ring appears on it a few
-//     steps straight ahead and the prompt becomes "Walk to the circle".
-//     Footprints start here, so the walk is the first test of the trail.
+//  1. While the floor finder scans: "Look at the floor / Scanning for the floor...".
+//  2. Floor found: a ring follows the gaze on the floor, "Pinch to choose this spot"
+//     (in the Preview, chosen on its own after editorWait). After the pinch the ring
+//     pulses, "Hold still / Measuring the floor...", until the finder locks the height.
+//     Then the crack appears there and the prompt becomes walkPrompt. Footprints start.
 //  3. Inside the ring: onArrived listeners fire.
 //
 // FloorCrack, when it is in the scene, draws the hatch spot as a crack in the
 // floor instead of the ring, and breaks it open as the wearer comes near.
 //
-// The ring marks where the dove hatches. When the dove area (A Dove) is
-// running too, its table search is switched off and its eggs are stood on the
-// floor inside the ring, so "Walk to the circle" leads to the eggs.
+// The ring marks where the dove hatches: the spot goes out on GameBus.hatchSpotChosen
+// and the hatch (A) stands its egg there, so walking up to the crack leads to the egg.
 //
 // In the Lens Studio Preview only: if no floor is found within editorWait
-// seconds, the flow moves on with the trail's eyeHeight guess.
+// seconds, the flow moves on with the shared Floor's eye-height guess.
 //
 // Units are centimetres.
 
 import { FootstepTrail } from "./FootstepTrail"
 import { SpaceAnchors } from "./SpaceAnchors"
-import { DovePetMain } from "../DovePet/Scripts/DovePetMain"
+import { GameBus } from "../Core/Scripts/GameBus"
+import { Prompts } from "../Core/Scripts/Prompts"
+import { Sounds } from "../Core/Scripts/Sounds"
+import { Head } from "../Core/Scripts/Head"
+import { IK } from "InteractionKit.lspkg/IK"
 
 const UP = new vec3(0, 1, 0)
 const HATCH = "HatchAnchor"
-const DOVE_SEARCH_EVERY = 1 // seconds between looks for the dove area
 const LOCK_WAIT = 8 // seconds to wait for the floor to lock after it is first seen
-const PROMPT_DELAY = 1.5 // seconds without a floor before the wearer is asked to look at it
+const MIN_SPOT = 150 // cm: the chosen spot is at least this far ahead, so there is a walk to it
+const MAX_SPOT = 400 // cm: and at most this far
 
 enum Stage {
   LookDown,
@@ -58,16 +59,12 @@ export class FirstSteps extends BaseScriptComponent {
   arriveRadiusAtEggs: number = 90
 
   @input
-  @hint("What the wearer is told once the hatch spot is on the floor")
-  walkPrompt: string = "Walk to the circle"
+  @hint("What the wearer is told once the hatch spot is on the floor (shared Prompts)")
+  walkPrompt: string = "Something is cracking"
 
   @input
-  @hint("Distance in cm from the eyes to the prompt text")
-  textDistance: number = 90
-
-  @input
-  @hint("Size of the prompt text")
-  textSize: number = 160
+  @hint("The line under it")
+  walkHint: string = "Walk up to the crack."
 
   @input
   @hint("In the Lens Studio Preview only: seconds to wait for the floor before moving on without it")
@@ -80,15 +77,14 @@ export class FirstSteps extends BaseScriptComponent {
   private stage: Stage = Stage.LookDown
   private stageStart = 0
 
-  private textObject: SceneObject | null = null
-  private text: Text | null = null
-  private textPlaced = false
-  private hideTextAt = -1
   private floorSeenAt = -1
+  private pinched = false // the wearer pinched to choose the spot under the ring
+  private choosing = false // the ring is following the gaze over a found floor
+  private chosenAt = -1 // time of the pinch; measuring the floor runs from here
+  private spot: vec3 | null = null // where the ring is now (floor, world cm)
+  private pinchHooked = false
 
-  private dove: DovePetMain | null = null
   private eggsPlaced = false
-  private nextDoveSearch = 0
 
   private hatchPosition: vec3 | null = null
   private hatchRotation: quat = quat.quatIdentity()
@@ -129,11 +125,6 @@ export class FirstSteps extends BaseScriptComponent {
     return this.cameraTransform ? this.cameraTransform.getWorldPosition() : null
   }
 
-  /** The dove area's main script while that area is running, else null. */
-  getDove(): DovePetMain | null {
-    return this.dove !== null && !isNull(this.dove) ? this.dove : null
-  }
-
   /** Hides or shows the placeholder ring at the hatch spot, for a script that draws something better there. */
   setRingVisible(visible: boolean) {
     this.ringHidden = !visible
@@ -145,7 +136,7 @@ export class FirstSteps extends BaseScriptComponent {
       print("FirstSteps: ERROR trail and anchors must both be set")
       return
     }
-    const camera = this.findCamera()
+    const camera = Head.object()
     if (!camera) {
       print("FirstSteps: ERROR no enabled Camera found in the scene")
       return
@@ -154,9 +145,6 @@ export class FirstSteps extends BaseScriptComponent {
 
     this.trail.printsEnabled = false
     this.anchors.setMarkerVisible(HATCH, false)
-
-    this.createText()
-    this.textObject.enabled = false // only shown if the floor takes a while
 
     this.stageStart = getTime()
     this.log("ready, waiting for the floor")
@@ -167,109 +155,133 @@ export class FirstSteps extends BaseScriptComponent {
     const now = getTime()
     const head = this.cameraTransform.getWorldPosition()
 
-    this.followText(head)
-    if (this.hideTextAt > 0 && now > this.hideTextAt && this.textObject) {
-      this.textObject.enabled = false
-      this.hideTextAt = -1
-    }
 
-    this.findDove(now)
 
     if (this.stage === Stage.LookDown) this.updateLookDown(head, now)
     else if (this.stage === Stage.Walk) this.updateWalk(head, now)
   }
 
-  // ---- the dove area's eggs ----
+  // ---- the egg ----
 
-  // The dove area is a separate prefab, so it is found in the scene while it
-  // is running. It is told not to look for a table; the eggs go in the ring.
-  private findDove(now: number) {
-    if (this.dove !== null) {
-      if (!isNull(this.dove)) return
-      this.dove = null // the dove area was closed
-      this.eggsPlaced = false
-    }
-    if (now < this.nextDoveSearch) return
-    this.nextDoveSearch = now + DOVE_SEARCH_EVERY
-
-    const typeName = DovePetMain.getTypeName()
-    const search = (object: SceneObject): DovePetMain | null => {
-      if (!object.enabled) return null
-      const found = object.getComponent(typeName) as DovePetMain
-      if (found) return found
-      for (let i = 0; i < object.getChildrenCount(); i++) {
-        const inChild = search(object.getChild(i))
-        if (inChild) return inChild
-      }
-      return null
-    }
-    for (let i = 0; i < global.scene.getRootObjectsCount() && !this.dove; i++) {
-      this.dove = search(global.scene.getRootObject(i))
-    }
-    if (!this.dove) return
-
-    this.dove.useExternalSpot()
-    this.log("dove area found, its eggs will stand in the ring")
-    if (this.hatchPosition !== null) this.placeEggs()
-  }
-
+  /** Tells the hatch (A) where the egg stands: on the bus, no lookup of the other area. */
   private placeEggs() {
-    if (this.dove === null || isNull(this.dove) || this.hatchPosition === null) return
-    this.dove.placeEggsAt(this.hatchPosition, this.hatchRotation)
+    if (this.hatchPosition === null) return
+    GameBus.hatchSpotChosen.invoke({ position: this.hatchPosition, rotation: this.hatchRotation })
     this.eggsPlaced = true
     this.log("eggs placed in the ring at " + this.hatchPosition.toString())
   }
 
   // ---- stage 1: find the floor ----
 
+  // Feedback at every moment: "Look at the floor" while scanning; once a floor is found a
+  // ring follows the gaze on it ("Pinch to choose this spot"); after the pinch the ring pulses
+  // ("Hold still, measuring the floor") until the finder locks the height; then the crack.
   private updateLookDown(head: vec3, now: number) {
     // The anchors are created a few frames after start; wait for them.
     if (!this.anchors.getAnchor(HATCH)) return
+    this.hookPinch()
 
-    // Wait for the floor, and then for the finder to lock it, so the ring and
-    // the first prints land on a height that will not move under them.
     const waited = now - this.stageStart
-    const previewSkip = global.deviceInfoSystem.isEditor() && waited > this.editorWait
-    if (!previewSkip) {
-      let ready = false
-      if (this.trail.isFloorDetected()) {
-        if (this.floorSeenAt < 0) this.floorSeenAt = now
-        ready = this.trail.isFloorLocked() || now - this.floorSeenAt > LOCK_WAIT
-      }
-      if (!ready) {
-        if (waited > PROMPT_DELAY) this.setText("Look at the floor")
-        return
-      }
-    } else if (!this.trail.isFloorLocked()) {
-      this.log("in the Preview, continuing without a locked floor")
-    }
-    const floorY = this.trail.getFloorY()
-    if (floorY === null) return
+    const editor = global.deviceInfoSystem.isEditor()
+    // Raw hand pinches do not fire in the Lens Studio Preview: choose on its own there.
+    if (editor && waited > this.editorWait) this.pinched = true
 
-    this.placeHatch(head, floorY)
+    const detected = this.trail.isFloorDetected() || (editor && waited > this.editorWait)
+    const floorY = this.trail.getFloorY()
+    if (!detected || floorY === null) {
+      if (Prompts.current() === null || Prompts.current().title !== "Look at the floor") {
+        Prompts.show("Look at the floor", "Scanning for the floor...")
+      }
+      return
+    }
+    if (this.floorSeenAt < 0) this.floorSeenAt = now
+
+    // Not chosen yet: the ring follows where the wearer looks.
+    if (this.chosenAt < 0) {
+      this.spot = this.gazeSpot(head, floorY)
+      this.anchors.setAnchorPose(HATCH, this.spot, this.facingBack(head, this.spot))
+      this.anchors.setMarkerVisible(HATCH, true)
+      if (!this.choosing) {
+        this.choosing = true
+        this.pinched = this.pinched && editor // a pinch made before the floor showed does not count
+        Prompts.show("Floor found", "Look where the egg should come, and pinch.")
+        this.log("floor found, waiting for a pinch")
+      }
+      if (!this.pinched) return
+      this.chosenAt = now
+      Sounds.play("egg_select", this.spot)
+      this.log("spot chosen at " + this.spot.toString())
+    }
+
+    // Chosen: measure the floor (the finder locks its height), with the ring pulsing.
+    const locked = this.trail.isFloorLocked() || editor || now - this.chosenAt > LOCK_WAIT
+    if (!locked) {
+      if (Prompts.current() === null || Prompts.current().title !== "Hold still") {
+        Prompts.show("Hold still", "Measuring the floor...")
+      }
+      const pulse = 1 + 0.15 * Math.sin((now - this.chosenAt) * 8)
+      this.anchors.getAnchor(HATCH).getTransform().setLocalScale(new vec3(pulse, 1, pulse))
+      return
+    }
+    if (!this.trail.isFloorLocked()) this.log("continuing without a locked floor")
+    this.anchors.getAnchor(HATCH).getTransform().setLocalScale(vec3.one())
+
+    const lockedY = this.trail.getFloorY()
+    this.placeHatchAt(head, new vec3(this.spot.x, lockedY !== null ? lockedY : floorY, this.spot.z))
     this.placeEggs()
     this.trail.printsEnabled = true
-    this.setText(this.walkPrompt || "Walk to the circle")
-    this.hideTextAt = now + 6
+    Prompts.show(this.walkPrompt, this.walkHint)
     this.stage = Stage.Walk
     this.stageStart = now
-    this.log("floor " + (head.y - floorY).toFixed(0) + " cm below the head, hatch ring at " + this.hatchPosition.toString())
+    this.log("floor " + (head.y - this.hatchPosition.y).toFixed(0) + " cm below the head, hatch ring at " + this.hatchPosition.toString())
   }
 
-  private placeHatch(head: vec3, floorY: number) {
-    // Straight ahead along the floor. When the wearer looks steeply down the
-    // look direction has almost no horizontal part, and the top of the head
-    // points the way they face instead.
-    const look = this.cameraTransform.forward.uniformScale(-1)
-    let ahead = new vec3(look.x, 0, look.z)
-    if (ahead.length < 0.3) {
-      const up = this.cameraTransform.up
-      ahead = new vec3(up.x, 0, up.z)
+  /** Any pinch of either hand chooses the spot (only counted while choosing). */
+  private hookPinch() {
+    if (this.pinchHooked) return
+    try {
+      const data = IK.HandInputData
+      if (!data) return
+      const hands = [data.getHand("left" as any), data.getHand("right" as any)]
+      if (!hands[0] || !hands[1]) return
+      for (let i = 0; i < hands.length; i++) {
+        hands[i].onPinchDown.add(() => {
+          if (this.choosing && this.chosenAt < 0) this.pinched = true
+        })
+      }
+      this.pinchHooked = true
+    } catch (e) {
+      // InteractionKit not ready yet; try again next frame
     }
-    ahead = ahead.length > 0.01 ? ahead.normalize() : new vec3(0, 0, -1)
+  }
 
-    this.hatchPosition = new vec3(head.x + ahead.x * this.hatchDistance, floorY, head.z + ahead.z * this.hatchDistance)
-    this.hatchRotation = quat.angleAxis(Math.atan2(-ahead.x, -ahead.z), UP) // faces back to the wearer
+  /** Where the gaze meets the floor, kept between MIN_SPOT and MAX_SPOT ahead. */
+  private gazeSpot(head: vec3, floorY: number): vec3 {
+    const look = this.cameraTransform.forward.uniformScale(-1)
+    let flat = new vec3(look.x, 0, look.z)
+    if (flat.length < 0.3) {
+      const up = this.cameraTransform.up
+      flat = new vec3(up.x, 0, up.z)
+    }
+    flat = flat.length > 0.01 ? flat.normalize() : new vec3(0, 0, -1)
+    let dist = this.hatchDistance
+    if (look.y < -0.05) dist = (head.y - floorY) / -look.y * Math.sqrt(look.x * look.x + look.z * look.z)
+    dist = Math.max(MIN_SPOT, Math.min(MAX_SPOT, dist))
+    return new vec3(head.x + flat.x * dist, floorY, head.z + flat.z * dist)
+  }
+
+  private facingBack(head: vec3, spot: vec3): quat {
+    const dx = head.x - spot.x
+    const dz = head.z - spot.z
+    return quat.angleAxis(Math.atan2(-dx, -dz) + Math.PI, UP)
+  }
+
+  /** The hatch spot is the chosen one; the ring turns to face the wearer. */
+  private placeHatchAt(head: vec3, spot: vec3) {
+    this.hatchPosition = spot
+    const ahead = new vec3(spot.x - head.x, 0, spot.z - head.z)
+    const a = ahead.length > 0.01 ? ahead.normalize() : new vec3(0, 0, -1)
+    this.hatchRotation = quat.angleAxis(Math.atan2(-a.x, -a.z), UP) // faces back to the wearer
     this.anchors.setAnchorPose(HATCH, this.hatchPosition, this.hatchRotation)
     this.anchors.setMarkerVisible(HATCH, !this.ringHidden)
   }
@@ -291,72 +303,14 @@ export class FirstSteps extends BaseScriptComponent {
     if (Math.sqrt(dx * dx + dz * dz) > radius) return
 
     this.stage = Stage.Arrived
-    this.setText("You made it")
-    this.hideTextAt = now + 3
+    Prompts.flash("You made it", "", 3)
     this.log("arrived at the hatch ring after " + this.trail.stepCount + " prints")
     for (let i = 0; i < this.arrivedListeners.length; i++) {
       this.arrivedListeners[i](this.hatchPosition)
     }
   }
 
-  // ---- prompt text ----
-
-  private createText() {
-    this.textObject = global.scene.createSceneObject("Prompt")
-    this.textObject.setParent(this.getSceneObject())
-    this.textObject.layer = this.getSceneObject().layer
-    this.text = this.textObject.createComponent("Component.Text") as Text
-    this.text.size = this.textSize
-    this.text.horizontalAlignment = HorizontalAlignment.Center
-    this.text.verticalAlignment = VerticalAlignment.Center
-    this.text.textFill.color = new vec4(1, 0.95, 0.8, 1)
-  }
-
-  private setText(message: string) {
-    if (!this.text || !this.textObject) return
-    if (this.text.text !== message) this.text.text = message
-    this.textObject.enabled = true
-  }
-
-  // The prompt floats in the centre of the view, a little above the gaze, and
-  // trails the head softly so it is readable while looking down at the floor.
-  private followText(head: vec3) {
-    if (!this.textObject || !this.textObject.enabled) return
-    const look = this.cameraTransform.forward.uniformScale(-1)
-    const up = this.cameraTransform.up
-    const target = head.add(look.uniformScale(this.textDistance)).add(up.uniformScale(this.textDistance * 0.1))
-
-    const transform = this.textObject.getTransform()
-    let position = target
-    if (this.textPlaced) {
-      const t = 1 - Math.exp(-6 * getDeltaTime())
-      position = vec3.lerp(transform.getWorldPosition(), target, t)
-    }
-    this.textPlaced = true
-    transform.setWorldPosition(position)
-    transform.setWorldRotation(quat.lookAt(head.sub(position).normalize(), up))
-  }
-
   // ---- helpers ----
-
-  // The enabled perspective camera, which on SPECS is the wearer's head.
-  private findCamera(): SceneObject | null {
-    const search = (object: SceneObject): SceneObject | null => {
-      if (!object.enabled) return null
-      const camera = object.getComponent("Component.Camera")
-      if (camera && camera.enabled && camera.type === Camera.Type.Perspective) return object
-      for (let i = 0; i < object.getChildrenCount(); i++) {
-        const found = search(object.getChild(i))
-        if (found) return found
-      }
-      return null
-    }
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const found = search(global.scene.getRootObject(i))
-      if (found) return found
-    }
-    return null
-  }
 
   private log(message: string) {
     if (this.debug) print("FirstSteps: " + message)

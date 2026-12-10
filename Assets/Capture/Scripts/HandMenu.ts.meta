@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/b2124ffb-d617-4d1a-9d8c-84faf83ef5ae>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 41c4b022-4102-43c5-8e20-bd4a18ec77ee
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 41c4b022-4102-43c5-8e20-bd4a18ec77ee
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 2d990015-a951-4077-8062-8295b128bd0b
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/2d990015-a951-4077-8062-8295b128bd0b>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 67615082-7599-4cc3-a3d7-c40f98e22841
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    buttonSizeCm: false
+    buttonTemplate: false
+    label: false
+    labelTemplate: false
+    offset: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - buttonTemplate: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      labelTemplate: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      label: Photo
+      buttonSizeCm: !<float> 5.000000
+      offset: !<Vec3> {x: 10.000000, y: 6.000000, z: 2.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject buttonTemplate {"hint":"Object whose look the Photo button copies (the capture button)"}'
+    - '// @input Component.Text labelTemplate {"hint":"Text to copy for the button label"}'
+    - '// @input string label = "Photo" {"hint":"Button label"}'
+    - '// @input float buttonSizeCm = 5 {"hint":"Button diameter, cm"}'
+    - '// @input vec3 offset = {10,6,2} {"hint":"From the left palm: toward your right, up, toward you (cm)"}'

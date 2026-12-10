@@ -14,6 +14,7 @@
 // display). Units are centimetres.
 
 import { FootstepTrail } from "./FootstepTrail"
+import { Head } from "../Core/Scripts/Head"
 
 const UP = new vec3(0, 1, 0)
 
@@ -112,7 +113,7 @@ export class SpaceAnchors extends BaseScriptComponent {
   }
 
   private onStart() {
-    const camera = this.findCamera()
+    const camera = Head.object()
     if (!camera) {
       print("SpaceAnchors: ERROR no enabled Camera found in the scene")
       return
@@ -211,25 +212,6 @@ export class SpaceAnchors extends BaseScriptComponent {
     }
     builder.updateMesh()
     return builder.getMesh()
-  }
-
-  // The enabled perspective camera, which on SPECS is the wearer's head.
-  private findCamera(): SceneObject | null {
-    const search = (object: SceneObject): SceneObject | null => {
-      if (!object.enabled) return null
-      const camera = object.getComponent("Component.Camera")
-      if (camera && camera.enabled && camera.type === Camera.Type.Perspective) return object
-      for (let i = 0; i < object.getChildrenCount(); i++) {
-        const found = search(object.getChild(i))
-        if (found) return found
-      }
-      return null
-    }
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const found = search(global.scene.getRootObject(i))
-      if (found) return found
-    }
-    return null
   }
 
   private log(message: string) {

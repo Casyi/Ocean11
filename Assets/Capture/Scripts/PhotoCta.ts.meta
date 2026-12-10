@@ -1,0 +1,74 @@
+- !<AssetImportMetadata/ad3fe45d-0df7-4f9d-8bb7-9170d03b6d35>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> c040635b-bbb1-4402-8910-e384804e6554
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> c040635b-bbb1-4402-8910-e384804e6554
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> be5a6472-c9aa-483e-ba96-23fcf3567533
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/be5a6472-c9aa-483e-ba96-23fcf3567533>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: b6309bb1-746b-42a7-9c3d-f56a497cc3e7
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    arrowIcon: false
+    belowEyesCm: false
+    cameraIcon: false
+    distanceCm: false
+    followSeconds: false
+    iconMaterial: false
+    iconSizeCm: false
+    palmIcon: false
+    showAtStart: false
+    tapIcon: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - iconMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      palmIcon: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      tapIcon: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      cameraIcon: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      arrowIcon: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      iconSizeCm: !<float> 5.000000
+      distanceCm: !<float> 55.000000
+      belowEyesCm: !<float> 6.000000
+      followSeconds: 0.500000
+      showAtStart: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material iconMaterial {"hint":"Unlit material with a baseTex (cloned per icon, made transparent)"}'
+    - // @input Asset.Texture palmIcon
+    - // @input Asset.Texture tapIcon
+    - // @input Asset.Texture cameraIcon
+    - // @input Asset.Texture arrowIcon
+    - '// @input float iconSizeCm = 5 {"hint":"Icon size, cm"}'
+    - '// @input float distanceCm = 55 {"hint":"Distance in front of the eyes, cm"}'
+    - '// @input float belowEyesCm = 6 {"hint":"How far below eye level, cm"}'
+    - '// @input float followSeconds = 0.5 {"hint":"Seconds the row takes to catch up when the wearer turns"}'
+    - '// @input bool showAtStart {"hint":"Testing only: show the row from the start"}'

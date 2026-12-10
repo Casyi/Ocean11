@@ -1,0 +1,97 @@
+- !<AssetImportMetadata/4df4cb5d-3cc0-4295-bca2-b98fdea416de>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 1834e8dc-4d12-443a-a29a-3bedf9cfcf75
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 1834e8dc-4d12-443a-a29a-3bedf9cfcf75
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> d18071cb-e980-43c3-bbf5-e1d7c7cf0be4
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/d18071cb-e980-43c3-bbf5-e1d7c7cf0be4>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: ff7031e5-c2e6-4635-8bff-f3f2ee4eb924
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    arriveWithinMetres: false
+    arrivedText: false
+    cameraStandIn: false
+    findingText: false
+    lastPlaceText: false
+    navigation: false
+    nextPlaceAfterSeconds: false
+    placeLatitudes: false
+    placeLongitudes: false
+    placeNames: false
+    previewArriveAfterSeconds: false
+    previewStartMetres: false
+    startPlace: false
+    statusText: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - navigation: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      cameraStandIn: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      statusText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      placeNames: !<string[]>
+        []
+      placeLatitudes: !<string[]>
+        []
+      placeLongitudes: !<string[]>
+        []
+      arriveWithinMetres: !<float> 25.000000
+      startPlace: 0
+      nextPlaceAfterSeconds: !<float> 8.000000
+      findingText: Finding the sky…
+      arrivedText: "You're here. Take a picture."
+      lastPlaceText: That was the last place.
+      previewStartMetres: !<float> 120.000000
+      previewArriveAfterSeconds: !<float> 6.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"group_start", "label":"Wiring (inside this prefab)"}'
+    - "// @input AssignableType_1 navigation {\"hint\":\"The Navigation Kit component that keeps the places and the wearer's position.\"}"
+    - '// @input SceneObject cameraStandIn {"hint":"The object with the stand-in Camera that Navigation Kit reads. This script keeps it on the real camera."}'
+    - '// @input Component.Text statusText {"hint":"The one line of text in front of the wearer."}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Places"}'
+    - '// @input string[] placeNames = {} {"hint":"Names of the places, in the order the wearer visits them."}'
+    - '// @input string[] placeLatitudes = {} {"hint":"Latitude of each place, as a decimal number in text, for example 50.84194. Same order as the names."}'
+    - '// @input string[] placeLongitudes = {} {"hint":"Longitude of each place, as a decimal number in text, for example 4.35861. West of Greenwich is negative."}'
+    - '// @input float arriveWithinMetres = 25 {"hint":"The wearer has arrived when GPS puts them within this many metres of the place. GPS is 5 to 30 m off between buildings."}'
+    - '// @input int startPlace {"hint":"The place the guide starts with: 0 is the first. Use -1 to wait until another script calls guideTo."}'
+    - '// @input float nextPlaceAfterSeconds = 8 {"hint":"Seconds after arriving before the guide moves on to the next place. 0 stays at this place."}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Text"}'
+    - '// @input string findingText = "Finding the sky…"'
+    - "// @input string arrivedText = \"You're here. Take a picture.\""
+    - '// @input string lastPlaceText = "That was the last place."'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Test walk (Preview only, never on the glasses)"}'
+    - '// @input float previewStartMetres = 120 {"hint":"In the Preview there is no GPS. This puts the wearer this many metres south of the place. 0 switches the test walk off."}'
+    - '// @input float previewArriveAfterSeconds = 6 {"hint":"Seconds after which the test walk puts the wearer at the place, to show the arrival."}'
+    - '// @ui {"widget":"group_end"}'

@@ -19,10 +19,64 @@ import { Interactor, InteractorInputType } from "InteractionKit.lspkg/Core/Inter
 import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData"
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { sphere } from "./DovePetHatchEffects"
+import { Head } from "../../Core/Scripts/Head"
 
 const POP_IN_SEC = 0.4
 const EAT_SEC = 0.6
 const PINCH_RADIUS_CM = 9
+// The treat cloud: flies in to hang in front of the wearer; a hand held under it gets the seeds.
+const CLOUD_FLY_SEC = 3.0
+const CLOUD_HAND_RADIUS_CM = 20 // palm this close (sideways) under the cloud counts
+const CLOUD_HAND_BELOW_MIN_CM = 4
+const CLOUD_HAND_BELOW_MAX_CM = 60
+const CLOUD_HAND_HOLD_SEC = 0.3 // the hand stays under it this long
+const SEED_FALL_SEC = 0.45
+const CLOUD_LEAVE_SEC = 2.0
+const CLOUD_HIT_RADIUS_CM = 16 // pinch/poke the cloud as well (and in the Preview)
+const CLOUD_PUFFS: number[][] = [
+  [0, 3.4, 0, 5.0], [0.8, 5.4, 0.3, 3.4], [5.2, 2.6, 0.6, 3.6], [-5.0, 2.5, -0.4, 3.7],
+  [8.8, 1.8, 0.2, 2.4], [-8.6, 1.7, 0.5, 2.3], [1.8, 4.2, -2.2, 3.2], [-2.2, 3.6, 2.4, 3.2],
+  [2.6, 2.4, 3.0, 2.8], [-3.0, 2.2, -3.0, 2.7]
+]
+const enum Cloud { Off, Flying, Waiting, Falling, Leaving }
+// Food rain: glowing seeds keep falling from the cloud while it waits, so it is clear where to
+// hold the hand.
+const RAIN_DROPS = 14
+const RAIN_SPEED_CM = 38 // per second
+const RAIN_FALL_CM = 55
+const RAIN_EVERY_SEC = 0.12
+
+interface RainDrop {
+  obj: SceneObject
+  start: vec3
+  born: number
+  live: boolean
+}
+
+/** A fluffy white cloud (puffs, flat underneath) as a child of `parent`, about 20 cm wide. */
+export function makePuffCloud(parent: SceneObject, base: Material, name: string): SceneObject {
+  const mat = base.clone()
+  try {
+    if (base.name.indexOf("Cloud") < 0) mat.mainPass.baseColor = new vec4(0.95, 0.97, 1.0, 1)
+  } catch (e) {}
+  const [sv, si] = sphere(8, 12)
+  const verts: number[] = []
+  const idx: number[] = []
+  for (const [bx, by, bz, r] of CLOUD_PUFFS) {
+    const b0 = verts.length / 8
+    for (let i = 0; i < sv.length; i += 8) {
+      const y = Math.max(sv[i + 1] * r * 0.85 + by, 0.3)
+      verts.push(sv[i] * r + bx, y, sv[i + 2] * r + bz, sv[i + 3], sv[i + 4], sv[i + 5], sv[i + 6], sv[i + 7])
+    }
+    for (let i = 0; i < si.length; i++) idx.push(si[i] + b0)
+  }
+  const body = global.scene.createSceneObject(name)
+  body.setParent(parent)
+  const rmv = body.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+  rmv.mesh = meshFrom(verts, idx)
+  rmv.mainMaterial = mat
+  return body
+}
 
 @component
 export class DovePetHandSeeds extends BaseScriptComponent {
@@ -34,6 +88,10 @@ export class DovePetHandSeeds extends BaseScriptComponent {
   @hint("Same gold as B Behaviour's footprints, so the glows match")
   @widget(new ColorWidget())
   glowColor: vec4 = new vec4(1.0, 0.72, 0.1, 1)
+
+  @input
+  @hint("Size of the treat cloud (1 = about 20 cm wide)")
+  cloudScale: number = 1.4
 
   private onPickedUpEvent = new Event<void>()
   readonly onPickedUp: PublicApi<void> = this.onPickedUpEvent.publicApi()
@@ -49,6 +107,20 @@ export class DovePetHandSeeds extends BaseScriptComponent {
   private carrier: Interactor | null = null
   private eatenAt = -1
   private pos: vec3 = vec3.zero()
+  private inPalm = false
+  // The treat cloud.
+  private cloud: SceneObject | null = null
+  private cloudHit: Interactable | null = null
+  private cloudState = Cloud.Off
+  private cloudStart = 0
+  private cloudFrom: vec3 = vec3.zero()
+  private cloudPos: vec3 = vec3.zero()
+  private hoverAt: (() => vec3) | null = null
+  private handUnderSince = -1
+  private fallFrom: vec3 = vec3.zero()
+  private rain: RainDrop[] = []
+  private rainRoot: SceneObject | null = null
+  private lastDrop = 0
 
   onAwake(): void {
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
@@ -67,13 +139,47 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     this.interactable!.enabled = true
     this.visible = true
     this.held = false
+    this.inPalm = false
     this.hand = null
     this.carrier = null
     this.eatenAt = -1
     this.shownAt = getTime()
   }
 
+  /**
+   * A small cloud brings the seeds: it flies from `from` to hang at hoverAt() (called every
+   * frame, so it can stay in front of the wearer). The seeds hang under it; a hand held under
+   * the cloud (or a pinch/poke on it) gets them, and onPickedUp fires.
+   */
+  showCloud(from: vec3, hoverAt: () => vec3): void {
+    if (this.root === null) this.build()
+    if (this.cloud === null) this.buildCloud()
+    this.show(from.add(new vec3(0, -6, 0)))
+    this.interactable!.enabled = false
+    this.hoverAt = hoverAt
+    this.cloudFrom = from
+    this.cloudPos = from
+    this.cloudState = Cloud.Flying
+    this.cloudStart = getTime()
+    this.handUnderSince = -1
+    this.cloud!.getTransform().setWorldPosition(from)
+    this.cloud!.getTransform().setLocalScale(vec3.one().uniformScale(0.01))
+    this.cloud!.enabled = true
+    this.cloudHit!.enabled = true
+  }
+
+  /** Where the treat cloud is, or null when there is none (for "look at it" checks). */
+  getCloudPosition(): vec3 | null {
+    return this.cloudState === Cloud.Off ? null : this.cloudPos
+  }
+
   hide(): void {
+    for (const d of this.rain) {
+      d.live = false
+      d.obj.enabled = false
+    }
+    this.cloudState = Cloud.Off
+    if (this.cloud !== null) this.cloud.enabled = false
     this.visible = false
     this.held = false
     this.carrier = null
@@ -115,6 +221,10 @@ export class DovePetHandSeeds extends BaseScriptComponent {
       try {
         const hand = HandInputData.getInstance().getHand(this.hand)
         if (hand && hand.isTracked()) {
+          if (this.inPalm) {
+            const palm = hand.getPalmCenter()
+            if (palm) return palm.add(new vec3(0, 2.5, 0))
+          }
           if (hand.thumbTip && hand.indexTip) {
             return hand.thumbTip.position.add(hand.indexTip.position).uniformScale(0.5)
           }
@@ -137,8 +247,26 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     if (!this.visible || this.root === null) return
     const now = getTime()
     const rt = this.root.getTransform()
+    this.updateCloud(now)
 
-    if (this.held && this.eatenAt < 0) {
+    if (this.cloudState === Cloud.Flying || this.cloudState === Cloud.Waiting) {
+      // The seeds hang just under the cloud.
+      this.pos = this.cloudPos.add(new vec3(0, -4, 0))
+      rt.setWorldPosition(this.pos)
+    } else if (this.cloudState === Cloud.Falling) {
+      const u = Math.min(1, (now - this.cloudStart) / SEED_FALL_SEC)
+      const to = this.handHoldPoint() ?? this.fallFrom.add(new vec3(0, -25, 0))
+      this.pos = vec3.lerp(this.fallFrom, to, u * u)
+      rt.setWorldPosition(this.pos)
+      if (u >= 1) {
+        this.cloudState = Cloud.Leaving
+        this.cloudStart = now
+        this.held = true
+        this.cloudHit!.enabled = false
+        print("[DovePetHandSeeds] Seeds dropped into the " + (this.hand ?? "Preview") + " hand")
+        this.onPickedUpEvent.invoke()
+      }
+    } else if (this.held && this.eatenAt < 0) {
       const p = this.handHoldPoint()
       if (p !== null) {
         this.pos = vec3.lerp(this.pos, p, 0.5)
@@ -166,6 +294,180 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     if (this.pile) {
       this.pile.getTransform().setLocalRotation(quat.angleAxis(now * 0.8, vec3.up()))
     }
+  }
+
+  /** Seeds falling from the cloud while it waits for a hand. */
+  private updateRain(now: number): void {
+    const raining = this.cloudState === Cloud.Waiting || (this.cloudState === Cloud.Flying && now - this.cloudStart > CLOUD_FLY_SEC * 0.6)
+    if (raining && this.rainRoot === null) this.buildRain()
+    if (this.rainRoot === null) return
+    const size = this.cloudScale
+    if (raining && now - this.lastDrop > RAIN_EVERY_SEC) {
+      const d = this.rain.find((r) => !r.live)
+      if (d) {
+        this.lastDrop = now
+        const a = Math.random() * Math.PI * 2
+        const r = Math.sqrt(Math.random()) * 7 * size
+        d.start = this.cloudPos.add(new vec3(Math.cos(a) * r, 0, Math.sin(a) * r))
+        d.born = now
+        d.live = true
+        d.obj.enabled = true
+      }
+    }
+    for (const d of this.rain) {
+      if (!d.live) continue
+      const fall = (now - d.born) * RAIN_SPEED_CM
+      if (fall > RAIN_FALL_CM) {
+        d.live = false
+        d.obj.enabled = false
+        continue
+      }
+      const t = d.obj.getTransform()
+      t.setWorldPosition(d.start.add(new vec3(0, -fall, 0)))
+      const fade = 1 - Math.max(0, (fall - RAIN_FALL_CM * 0.6) / (RAIN_FALL_CM * 0.4))
+      t.setLocalScale(vec3.one().uniformScale(0.7 * Math.max(0.05, fade)))
+    }
+  }
+
+  private buildRain(): void {
+    const root = global.scene.createSceneObject("FoodRain")
+    root.setParent(this.getSceneObject())
+    this.rainRoot = root
+    const glow = this.baseMaterial.clone()
+    glow.mainPass.baseColor = this.glowColor
+    setAdditive(glow)
+    const [sv, si] = sphere(4, 6)
+    const mesh = meshFrom(sv, si)
+    for (let i = 0; i < RAIN_DROPS; i++) {
+      const o = global.scene.createSceneObject("Seed")
+      o.setParent(root)
+      const rmv = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      rmv.mesh = mesh
+      rmv.mainMaterial = glow
+      o.enabled = false
+      this.rain.push({ obj: o, start: vec3.zero(), born: 0, live: false })
+    }
+  }
+
+  private updateCloud(now: number): void {
+    this.updateRain(now)
+    if (this.cloudState === Cloud.Off || this.cloud === null) return
+    const ct = this.cloud.getTransform()
+    const t = now - this.cloudStart
+    const bob = new vec3(0, 1.5 * Math.sin(now * 1.7), 0)
+    const target = this.hoverAt ? this.hoverAt() : this.cloudFrom
+    const size = this.cloudScale
+    if (this.cloudState === Cloud.Flying && !Head.sees(this.cloudPos, 40) && !Head.sees(target, 40)) {
+      // Out of view: the cloud waits where it is until the wearer looks.
+      this.cloudStart += getDeltaTime()
+    } else if (this.cloudState === Cloud.Flying) {
+      const u = Math.min(1, t / CLOUD_FLY_SEC)
+      const e = u * u * (3 - 2 * u)
+      this.cloudPos = vec3.lerp(this.cloudFrom, target, e).add(new vec3(0, 12 * Math.sin(e * Math.PI), 0))
+      ct.setLocalScale(vec3.one().uniformScale(size * Math.max(0.01, Math.min(1, u * 2.5))))
+      if (u >= 1) {
+        this.cloudState = Cloud.Waiting
+        this.cloudStart = now
+      }
+    } else if (this.cloudState === Cloud.Waiting) {
+      // Stays in front of the wearer, drifting softly.
+      this.cloudPos = vec3.lerp(this.cloudPos, target, 0.04)
+      ct.setLocalScale(vec3.one().uniformScale(size))
+      const hand = this.handUnderCloud()
+      if (hand !== null) {
+        if (this.handUnderSince < 0) this.handUnderSince = now
+        if (now - this.handUnderSince >= CLOUD_HAND_HOLD_SEC) this.dropSeeds(hand, null)
+      } else {
+        this.handUnderSince = -1
+      }
+    } else if (this.cloudState === Cloud.Leaving) {
+      // Up and away, shrinking.
+      const u = Math.min(1, t / CLOUD_LEAVE_SEC)
+      this.cloudPos = this.cloudPos.add(new vec3(0, 0.6 + u * 1.5, 0))
+      ct.setLocalScale(vec3.one().uniformScale(size * Math.max(0.01, 1 - u)))
+      if (u >= 1) {
+        this.cloudState = Cloud.Off
+        this.cloud.enabled = false
+      }
+    }
+    ct.setWorldPosition(this.cloudPos.add(bob))
+    ct.setLocalRotation(quat.angleAxis(now * 0.15, vec3.up()))
+  }
+
+  /** A tracked palm held under the cloud: "left" / "right", or null. */
+  private handUnderCloud(): "left" | "right" | null {
+    const sides: ("left" | "right")[] = ["right", "left"]
+    for (const side of sides) {
+      try {
+        const hand = HandInputData.getInstance().getHand(side)
+        if (!hand || !hand.isTracked()) continue
+        const palm = hand.getPalmCenter()
+        if (!palm) continue
+        const dx = palm.x - this.cloudPos.x
+        const dz = palm.z - this.cloudPos.z
+        const below = this.cloudPos.y - palm.y
+        if (Math.sqrt(dx * dx + dz * dz) < CLOUD_HAND_RADIUS_CM * Math.max(1, this.cloudScale * 0.8) &&
+            below > CLOUD_HAND_BELOW_MIN_CM && below < CLOUD_HAND_BELOW_MAX_CM) {
+          return side
+        }
+      } catch (e) {
+        return null
+      }
+    }
+    return null
+  }
+
+  /** The seeds fall from the cloud into the hand (or the interactor's, in the Preview). */
+  private dropSeeds(hand: "left" | "right" | null, interactor: Interactor | null): void {
+    if (this.cloudState !== Cloud.Waiting && this.cloudState !== Cloud.Flying) return
+    this.hand = hand
+    this.carrier = interactor
+    if (hand === null && interactor !== null) {
+      const t = interactor.inputType
+      this.hand = (t & InteractorInputType.LeftHand) !== 0 ? "left" : (t & InteractorInputType.RightHand) !== 0 ? "right" : null
+    }
+    this.inPalm = hand !== null
+    this.fallFrom = this.pos
+    this.cloudState = Cloud.Falling
+    this.cloudStart = getTime()
+  }
+
+  private buildCloud(): void {
+    const cloud = global.scene.createSceneObject("TreatCloud")
+    cloud.setParent(this.getSceneObject())
+    this.cloud = cloud
+    const mat = this.baseMaterial.clone()
+    mat.mainPass.baseColor = new vec4(0.95, 0.97, 1.0, 1)
+    const [sv, si] = sphere(8, 12)
+    const verts: number[] = []
+    const idx: number[] = []
+    for (const [bx, by, bz, r] of CLOUD_PUFFS) {
+      const base = verts.length / 8
+      for (let i = 0; i < sv.length; i += 8) {
+        // Flat underneath, like Magritte's clouds.
+        const y = Math.max(sv[i + 1] * r * 0.85 + by, 0.3)
+        verts.push(sv[i] * r + bx, y, sv[i + 2] * r + bz, sv[i + 3], sv[i + 4], sv[i + 5], sv[i + 6], sv[i + 7])
+      }
+      for (let i = 0; i < si.length; i++) idx.push(si[i] + base)
+    }
+    const body = global.scene.createSceneObject("CloudBody")
+    body.setParent(cloud)
+    const rmv = body.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    rmv.mesh = meshFrom(verts, idx)
+    rmv.mainMaterial = mat
+
+    const hit = global.scene.createSceneObject("CloudHit")
+    hit.setParent(cloud)
+    hit.getTransform().setLocalPosition(new vec3(0, 2, 0))
+    const col = hit.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const shape = Shape.createSphereShape()
+    shape.radius = CLOUD_HIT_RADIUS_CM / Math.max(0.1, this.cloudScale)
+    col.shape = shape
+    const it = hit.createComponent(Interactable.getTypeName()) as Interactable
+    it.targetingMode = 7
+    it.onTriggerStart.add((e) => this.dropSeeds(null, e.interactor))
+    this.cloudHit = it
+    cloud.enabled = false
   }
 
   private build(): void {

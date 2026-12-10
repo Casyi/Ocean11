@@ -3,6 +3,7 @@
 // The ribbon faces the camera and tapers to nothing at its tail.
 // @inputs: target, cameraObject, material, points, width, minStep.
 // Must NOT: move the target or know about the capture flow.
+import { Head } from "../../Core/Scripts/Head"
 
 @component
 export class CourierTrail extends BaseScriptComponent {
@@ -65,13 +66,7 @@ export class CourierTrail extends BaseScriptComponent {
 
   private build(): void {
     if (!this.cameraObject || isNull(this.cameraObject)) {
-      for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-        const obj = global.scene.getRootObject(i)
-        if (obj.getComponent("Component.Camera")) {
-          this.cameraObject = obj
-          break
-        }
-      }
+      this.cameraObject = Head.object()
     }
     // Child of this object, so it is destroyed with the prefab. Vertices are written in its
     // local space (world points times the inverse world transform), so moving the area is fine.

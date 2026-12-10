@@ -184,6 +184,10 @@ export class FloorBreakReveal extends BaseScriptComponent {
   openDistance: number = 150
 
   @input
+  @hint("Break as soon as this object is switched on, with no hint crack first. For a flow that switches the opening on at the moment the floor breaks (Core/Scripts/FloorOpeningOption).")
+  breakWhenShown: boolean = false
+
+  @input
   @hint("For testing in the Preview: break this many seconds after the first crack appears. 0 waits for the wearer.")
   testOpenAfter: number = 0
 
@@ -263,6 +267,8 @@ export class FloorBreakReveal extends BaseScriptComponent {
   private openedListeners: (() => void)[] = []
 
   onAwake() {
+    // Awake runs when the object is first switched on, which for such a flow is the moment it breaks.
+    if (this.breakWhenShown) this.breakAsked = true
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
   }
 

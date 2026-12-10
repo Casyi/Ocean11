@@ -35,7 +35,6 @@
     crackReach: false
     debug: false
     distanceOnly: false
-    eyeHeight: false
     fadeEnd: false
     fadeSeconds: false
     fadeStart: false
@@ -61,7 +60,6 @@
       strideLength: !<float> 65.000000
       footSpacing: !<float> 9.000000
       maxPrints: !<float> 80.000000
-      eyeHeight: !<float> 160.000000
       fadeStart: !<float> 250.000000
       fadeEnd: !<float> 400.000000
       holdSeconds: !<float> 30.000000
@@ -84,7 +82,6 @@
     - '// @input float strideLength = 65 {"hint":"Distance in cm between prints when no real step is detected. Real steps may be shorter or a little longer."}'
     - '// @input float footSpacing = 9 {"hint":"Sideways distance in cm from the walking line to each foot"}'
     - '// @input float maxPrints = 80 {"hint":"Oldest prints are reused once this many exist"}'
-    - '// @input float eyeHeight = 160 {"hint":"Assumed head height in cm above the floor, used until the floor is detected"}'
     - '// @input float fadeStart = 250 {"hint":"Prints nearer than this many cm (along the floor) are at full brightness"}'
     - '// @input float fadeEnd = 400 {"hint":"Prints fade out between fadeStart and this distance in cm, and are hidden beyond it"}'
     - '// @input float holdSeconds = 30 {"hint":"Seconds a print stays at full brightness"}'

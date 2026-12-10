@@ -140,11 +140,7 @@
       {}
 - !<SceneObject/174c6c38-5c76-4876-5712-5c8722076e27>
   PrefabRemaps:
-    - 174c6c38-5c76-4876-5712-5c8722076e27: a9fbd5de-2225-4af9-697e-5c751e54a904
-    - 4ade5a21-8ddf-4e33-5456-4ce2277653ef: b66ae137-a1bb-4d33-62bf-53fa3e15aa82
-    - 818912a8-fbe6-4025-41b8-43be89311a9d: 7b774e7d-6ecc-470c-7aac-3c3b7a7ec2ab
-    - 9bfdbe88-44eb-4975-5d32-72ff0d4c1eae: 25391b26-f7cf-41b8-43d1-77a709e5ba24
-    - b9995056-c484-4658-4778-1960a3b86c87: e778683c-c3b9-4212-54e7-5eb5d92f599e
+    []
   Name: ReturnBird
   Enabled: true
   Layers: 1
@@ -274,33 +270,20 @@
     photoCapture: true
     gestureDetector: true
     showButton: true
-    flock: true
     showHints: true
-    hintOffset: true
     stealFrom: true
-    revealMode: true
-    particles: true
-    splatDrop: true
-    testMemory: true
-    landing: true
-    floorBelowHead: true
-    revealScale: true
-    returnDelay: true
-    returnMode: true
-    maxMemoryWait: true
     flyOffSpeed: true
     flyOffDistance: true
     cardDistance: true
     catchOffset: true
     photoCheck: true
-    flowMode: true
     courier: true
     viewfinder: true
     countdownSeconds: true
     catchAt: true
-    cardOnBirds: true
-    circleSpeed: true
     modelYawOffset: true
+    doveLengthCm: true
+    skyDove: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -309,43 +292,27 @@
       card: !<reference.SceneObject> 448f24e3-ec0e-45d0-75b1-cd440308ab24
       cardPhoto: !<reference.RenderMeshVisual> bd63cc76-fe43-4029-7827-8d138cdc6715
       dove: !<reference.SceneObject> b207a031-cd05-4a1f-4a0b-5f688104f126
-      returnBird: !<reference.SceneObject> 174c6c38-5c76-4876-5712-5c8722076e27
       captureButton: !<reference.SceneObject> 383375e6-47c3-4994-50b3-fa8e2d2d5996
       trail: !<MappingBased.AssignableType_1> 0b83645d-8dea-4175-444e-0264b528bd72
       photoCapture: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       gestureDetector: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       showButton: true
-      flock: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       demoPhoto: !<reference.Texture> eab44a4e-17ef-4e10-8b3c-41fc85579f65
       hintText: !<reference.Text> 03988c90-aa57-4338-5542-45873aaf27fb
       showHints: true
-      hintOffset: !<Vec3> {x: 60.000000, y: 14.000000, z: 0.000000}
       stealFrom: hand
-      revealMode: pull
-      particles: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
-      splatDrop: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
-      testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
-      landing: floor
-      floorBelowHead: !<float> 150.000000
-      revealScale: 2.600000
-      returnDelay: !<float> 6.000000
-      returnMode: delay
-      maxMemoryWait: !<float> 90.000000
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
       photoCheck: ask
-      flowMode: palette
-      courier: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
-      viewfinder: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
+      courier: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      viewfinder: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       countdownSeconds: !<float> 3.000000
       catchAt: front
-      cardOnBirds: carry
-      circleDistance: !<float> 65.000000
-      circleRadius: !<float> 25.000000
-      circleSpeed: 0.400000
       modelYawOffset: !<float> 0.000000
+      doveLengthCm: !<float> 26.000000
+      skyDove: true
   ScriptTypes:
     "":
       {}
@@ -421,11 +388,7 @@
     {}
 - !<SceneObject/b207a031-cd05-4a1f-4a0b-5f688104f126>
   PrefabRemaps:
-    - 06fb43fe-a437-4fe1-7c2c-42b68c8f7826: e778683c-c3b9-4212-54e7-5eb5d92f599e
-    - 6d72144b-0c0f-4d4a-6be7-6a86568db32b: 25391b26-f7cf-41b8-43d1-77a709e5ba24
-    - b207a031-cd05-4a1f-4a0b-5f688104f126: a9fbd5de-2225-4af9-697e-5c751e54a904
-    - cff99419-7b9e-42ae-5a9d-0360524b1e11: 7b774e7d-6ecc-470c-7aac-3c3b7a7ec2ab
-    - f6df7751-931e-4cc4-567d-d983e8261913: b66ae137-a1bb-4d33-62bf-53fa3e15aa82
+    []
   Name: CourierDove
   Enabled: true
   Layers: 1

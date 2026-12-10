@@ -3,9 +3,9 @@
 // floor. The dove runs after them along the path and pecks each one up. Every stepsPerStage
 // steps it grows one stage bigger.
 //
-// Steps come from B Behaviour's FootstepTrail when it is in the scene (one print = one step,
-// the same count its step counter shows). It is found by what it can do (onStep), so A Dove
-// imports nothing from B. Without it, this counts a step every strideCm the head moves.
+// Steps come from B Behaviour's FootstepTrail on GameBus.stepTaken (one print = one step,
+// the same count its step counter shows), so A Dove imports nothing from B. Until a footprint
+// arrives, this counts a step every strideCm the head moves.
 //
 // Owns: the treat visuals (created under this object at runtime, prefab-safe), the step count
 //   since hatching and the growth stage.
@@ -16,14 +16,18 @@
 // Must NOT: touch UI or audio, or move the dove itself (it asks the hatch controller).
 
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
+import { GameBus } from "../../Core/Scripts/GameBus"
 import { setAdditive } from "./DovePetHandSeeds"
 import { DovePetHatchController } from "./DovePetHatchController"
 import { sphere } from "./DovePetHatchEffects"
+import { Prompts } from "../../Core/Scripts/Prompts"
 
 export type TreatProgress = { steps: number; stepsPerStage: number; stage: number; maxStages: number }
 
 type Treat = { obj: SceneObject; pos: vec3; born: number; eatenAt: number }
 
+const TREAT_AHEAD_CM = 90 // treats land this far ahead of the wearer's step
+const WATCH_DEG = 22 // the chick counts as watched within this angle of the gaze
 const POP_IN_SEC = 0.35
 const EATEN_SEC = 0.3
 
@@ -67,7 +71,9 @@ export class DovePetTreatTrail extends BaseScriptComponent {
   private viewer: Transform | null = null
   private floorY = 0
   private steps = 0
-  private stage = 0
+  private stage = 0 // the stage the chick shows
+  private earned = 0 // the stage the steps have earned (shown when the wearer looks)
+  private lookHintAt = -100
   private treats: Treat[] = []
   private eating: Treat | null = null
   private root: SceneObject | null = null
@@ -92,6 +98,7 @@ export class DovePetTreatTrail extends BaseScriptComponent {
     this.viewer = viewer
     this.steps = 0
     this.stage = 0
+    this.earned = 0
     this.lastHead = null
     this.travelled = 0
     this.clearTreats()
@@ -121,20 +128,20 @@ export class DovePetTreatTrail extends BaseScriptComponent {
 
   // --- Steps --------------------------------------------------------------------
 
-  /** B Behaviour's footprints, found by their onStep function. Listens once for the session. */
+  /** B's footprints: steps arrive on GameBus.stepTaken. Listens once for the session. */
   private hookTrail(): void {
     if (this.trailHooked) return
-    const trail = findScriptWith("onStep")
-    if (trail === null) {
-      print("[DovePetTreatTrail] No footprint trail in the scene: counting steps from head movement.")
-      return
-    }
     this.trailHooked = true
-    this.trailFound = true
-    trail.onStep((position: vec3) => {
-      if (this.active) this.addStep(position)
+    GameBus.stepTaken.add((a) => {
+      this.trailFound = true // footprints are coming: stop counting from the head
+      if (this.active) this.addStep(a.position)
     })
-    print("[DovePetTreatTrail] Using the footprint trail's steps.")
+    // Act 5: a visit to the dove's place earns a stage too (shown when the wearer looks at the chick).
+    GameBus.placeVisited.add(() => {
+      if (!this.active) return
+      this.earned = Math.min(this.maxStages, Math.max(this.earned, this.stage) + 1)
+      this.emitProgress()
+    })
   }
 
   /** Fallback step counter: a step every strideCm of head travel along the floor. */
@@ -159,14 +166,42 @@ export class DovePetTreatTrail extends BaseScriptComponent {
 
   private addStep(position: vec3): void {
     this.steps++
-    this.dropTreat(new vec3(position.x, this.floorY, position.z))
-    while (this.stage < this.maxStages && this.steps >= this.stepsPerStage * (this.stage + 1)) {
-      this.stage++
-      if (this.hatch !== null) this.hatch.growUp(this.stage, this.growthPerStage, this.maxStages)
-      print("[DovePetTreatTrail] Grew to stage " + this.stage + " after " + this.steps + " steps")
-      this.onGrewEvent.invoke(this.stage)
-    }
+    // The treat lands a little ahead of the wearer, not at their feet: the glasses' field of view
+    // is small, so the chick stays in sight and out from under the wearer's legs.
+    const ahead = this.aheadOfViewer()
+    this.dropTreat(new vec3(position.x + ahead.x * TREAT_AHEAD_CM, this.floorY, position.z + ahead.z * TREAT_AHEAD_CM))
+    while (this.earned < this.maxStages && this.steps >= this.stepsPerStage * (this.earned + 1)) this.earned++
     this.emitProgress()
+  }
+
+  /** A stage that was earned is shown only while the wearer looks at the chick, so they see it grow. */
+  private growIfWatched(): void {
+    if (this.stage >= this.earned || this.hatch === null || this.viewer === null || isNull(this.viewer)) return
+    const chick = this.hatch.getSoundPosition()
+    if (chick === null) return
+    const eye = this.viewer.getWorldPosition()
+    const to = chick.sub(eye)
+    const look = this.viewer.back
+    const inView = to.length < 500 && to.length > 1 && to.normalize().dot(look) > Math.cos(WATCH_DEG * Math.PI / 180)
+    if (!inView) {
+      if (getTime() - this.lookHintAt > 8) {
+        this.lookHintAt = getTime()
+        Prompts.flash("Your chick is changing", "Look at it!", 3)
+      }
+      return
+    }
+    this.stage++
+    this.hatch.growUp(this.stage, this.growthPerStage, this.maxStages)
+    print("[DovePetTreatTrail] Grew to stage " + this.stage + " after " + this.steps + " steps, watched")
+    this.onGrewEvent.invoke(this.stage)
+    this.emitProgress()
+  }
+
+  private aheadOfViewer(): vec3 {
+    if (this.viewer === null || isNull(this.viewer)) return vec3.zero()
+    const b = this.viewer.back
+    const f = new vec3(b.x, 0, b.z)
+    return f.length > 0.05 ? f.normalize() : vec3.zero()
   }
 
   private emitProgress(): void {
@@ -209,6 +244,7 @@ export class DovePetTreatTrail extends BaseScriptComponent {
   private onUpdate(): void {
     if (!this.active) return
     this.trackHead()
+    this.growIfWatched()
     const now = getTime()
 
     // Animate: pop in, shrink away when eaten.
@@ -289,24 +325,4 @@ export class DovePetTreatTrail extends BaseScriptComponent {
     this.treats = []
     this.eating = null
   }
-}
-
-/** The first script in the scene that has a function with this name (duck typing, no import). */
-function findScriptWith(fn: string): any {
-  const visit = (obj: SceneObject): any => {
-    const scripts = obj.getComponents("Component.ScriptComponent") as any[]
-    for (let i = 0; i < scripts.length; i++) {
-      if (scripts[i] && typeof scripts[i][fn] === "function") return scripts[i]
-    }
-    for (let i = 0; i < obj.getChildrenCount(); i++) {
-      const r = visit(obj.getChild(i))
-      if (r !== null) return r
-    }
-    return null
-  }
-  for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-    const r = visit(global.scene.getRootObject(i))
-    if (r !== null) return r
-  }
-  return null
 }

@@ -1,24 +1,23 @@
 // CaptureFlow.ts
-// Owns: the area C loop (M1 basic version).
-//   button -> card appears in front -> card glides to the catch point -> dove steals it ->
-//   dove flies off forward with a light trail -> wait -> a bird returns carrying the shining card ->
-//   user pokes / pinches the bird -> card drops to the catch point -> caught.
-// @inputs: camera, card, card photo face, dove, return bird, capture button, trail, demo photo, tuning.
-// Talks to other areas only through CaptureBus (Docs/CONTRACT_C.md).
+// Owns: the area C capture loop.
+//   gesture / button -> countdown -> card appears in front -> Keep / Cancel / Retry ->
+//   card glides to the catch point -> dove steals it -> dove flies off forward with a light trail ->
+//   MemoryCourier takes the photo (birds, left-hand palette, memories); the next photo can start.
+// @inputs: camera, card, card photo face, dove, capture button, trail, courier, demo photo, tuning.
+// Talks to other areas only through GameBus (Docs/CONTRACT_C.md).
 // Must NOT: find other areas' objects by name.
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { IK } from "InteractionKit.lspkg/IK"
-import { CaptureBus } from "./CaptureBus"
+import { GameBus } from "../../Core/Scripts/GameBus"
 import { CourierTrail } from "./CourierTrail"
 import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
 import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
-import { MagritteFlock } from "./MagritteFlock"
-import { MemoryParticles } from "./MemoryParticles"
 import { Viewfinder } from "./Viewfinder"
-import { MemorySplatDrop } from "./MemorySplatDrop"
 import { MemoryCourier } from "./MemoryCourier"
-import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
+import { Prompts } from "../../Core/Scripts/Prompts"
+import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
+import { Head } from "../../Core/Scripts/Head"
 
 enum Phase {
   Idle,
@@ -26,11 +25,6 @@ enum Phase {
   CardToHand,
   DoveApproach,
   FlyOff,
-  Waiting,
-  ReturnIn,
-  Circling,
-  Drop,
-  Caught,
   Countdown,
   Review
 }
@@ -69,10 +63,6 @@ export class CaptureFlow extends BaseScriptComponent {
   dove: SceneObject
 
   @input
-  @hint("Bird that comes back carrying the card")
-  returnBird: SceneObject
-
-  @input
   @hint("3D button that takes the photo (poke or pinch it)")
   captureButton: SceneObject
 
@@ -95,17 +85,12 @@ export class CaptureFlow extends BaseScriptComponent {
   showButton: boolean = true
 
   @input
-  @allowUndefined
-  @hint("Photo birds that bring the photo back. Empty: the single Return Bird is used.")
-  flock: MagritteFlock
-
-  @input
   @hint("Photo used until real capture exists (M2), and in demo mode")
   demoPhoto: Texture
 
   @input
   @allowUndefined
-  @hint("Text that tells the user what to do next")
+  @hint("Label template for the Keep / Cancel / Retry buttons (never shown itself; prompts go to the shared Prompts)")
   hintText: Text
   @ui.group_end
 
@@ -114,67 +99,12 @@ export class CaptureFlow extends BaseScriptComponent {
   @hint("Show guidance texts. Switch off when E's onboarding takes over.")
   showHints: boolean = true
 
-  @input
-  @hint("Hint position: forward / up / right of the head (cm)")
-  hintOffset: vec3 = new vec3(60, 14, 0)
   @ui.group_end
 
   @ui.group_start("Behaviour")
   @input
   @widget(new ComboBoxWidget([new ComboBoxItem("From hand", "hand"), new ComboBoxItem("In the air", "air")]))
   stealFrom: string = "hand"
-
-  @input
-  @hint("After the catch: pinch the photo to see it big, or it just stays in the hand")
-  @widget(
-    new ComboBoxWidget([
-      new ComboBoxItem("Pull it big", "pull"),
-      new ComboBoxItem("Stay in hand", "stay"),
-      new ComboBoxItem("Magic particles", "particles")
-    ])
-  )
-  revealMode: string = "pull"
-
-  @input
-  @allowUndefined
-  @hint("Magic particles: the MemoryParticles component")
-  particles: MemoryParticles
-
-  @input
-  @allowUndefined
-  @hint("Magic particles: grows the splat memory where the particles land")
-  splatDrop: MemorySplatDrop
-
-  @input
-  @allowUndefined
-  @hint("TEST ONLY: a stand-in memory used when there is no real one (Preview without the server). Leave empty for the real flow.")
-  testMemory: GaussianSplattingAsset
-
-  @input
-  @hint("Magic particles: where the memory lands when you let go")
-  @widget(new ComboBoxWidget([new ComboBoxItem("Floor where you drop", "floor"), new ComboBoxItem("In your hand", "hand")]))
-  landing: string = "floor"
-
-  @input
-  @hint("Magic particles: floor height below the eyes (cm), used when no floor is known")
-  floorBelowHead: number = 150
-
-  @input
-  @hint("Size of the opened photo, times the card size")
-  revealScale: number = 2.6
-
-  @input
-  @hint("Seconds the courier is away before birds return (fixed-delay mode)")
-  returnDelay: number = 6
-
-  @input
-  @hint("When the birds return: after the fixed delay, or when the 3D memory is made (Justin's memory server)")
-  @widget(new ComboBoxWidget([new ComboBoxItem("Fixed delay", "delay"), new ComboBoxItem("When memory is ready", "memory")]))
-  returnMode: string = "delay"
-
-  @input
-  @hint("Memory mode: longest wait for the memory before the birds come back anyway (s)")
-  maxMemoryWait: number = 90
 
   @input
   @hint("Courier flight speed when leaving (cm/s). Slower = user may follow it")
@@ -198,18 +128,8 @@ export class CaptureFlow extends BaseScriptComponent {
   photoCheck: string = "ask"
 
   @input
-  @widget(
-    new ComboBoxWidget([
-      new ComboBoxItem("Palette: one 3D bird per photo, photos on the left hand", "palette"),
-      new ComboBoxItem("Classic: one photo at a time, flock returns", "classic")
-    ])
-  )
-  @hint("Which flow runs after the dove takes the photo")
-  flowMode: string = "palette"
-
-  @input
   @allowUndefined
-  @hint("Palette flow: birds, left-hand palette and memories (MemoryCourier)")
+  @hint("Birds, left-hand palette and memories (MemoryCourier): takes each photo after the dove")
   courier: MemoryCourier
 
   @input
@@ -222,40 +142,30 @@ export class CaptureFlow extends BaseScriptComponent {
   countdownSeconds: number = 3
 
   @input
-  @hint("Where the dropped photo lands: in front of you, or on your tracked left/right hand (follows it)")
+  @hint("Where the card waits for the dove: in front of you, or above your tracked left/right hand")
   @widget(new ComboBoxWidget([new ComboBoxItem("In front", "front"), new ComboBoxItem("Left hand", "left"), new ComboBoxItem("Right hand", "right")]))
   catchAt: string = "front"
 
   @input
-  @hint("Returning birds carry the photo card, or the card only appears when you poke a bird")
-  @widget(new ComboBoxWidget([new ComboBoxItem("Birds carry the card", "carry"), new ComboBoxItem("Card appears on poke", "hidden")]))
-  cardOnBirds: string = "carry"
-
-  @input
-  @hint("Circle the returning bird flies: distance in front, radius (cm). Within arm's reach so it can be poked.")
-  circleDistance: number = 65
-
-  @input
-  circleRadius: number = 25
-
-  @input
-  @hint("Circling speed (radians per second)")
-  circleSpeed: number = 0.4
-
-  @input
   @hint("Extra yaw (deg) if the bird model faces the wrong way")
   modelYawOffset: number = 0
+
+  @input
+  @hint("Length (cm) of the courier pigeon at full size")
+  doveLengthCm: number = 26
+
+  @input
+  @hint("The courier is a sky dove: its body shows blue sky with clouds (storyboard step 13)")
+  skyDove: boolean = true
   @ui.group_end
 
   private phase: Phase = Phase.Idle
   private moves: Move[] = []
   private photoId = ""
-  private waitLeft = 0
-  private circleAngle = 0
   private carrier: SceneObject | null = null
   private cardBaseScale: vec3 = vec3.one()
+  private pigeon: Pigeon | null = null
   private doveBaseScale: vec3 = vec3.one()
-  private birdBaseScale: vec3 = vec3.one()
   private photoMaterial: Material | null = null
   private headPos: vec3 = vec3.zero()
   private headFwd: vec3 = new vec3(0, 0, -1)
@@ -265,31 +175,13 @@ export class CaptureFlow extends BaseScriptComponent {
   private returnNow = false
   private photoCounter = 0
   private busUnsubs: (() => void)[] = []
-  private hintTimer = 0
   private photoTex: Texture | null = null
-  private returnTimer = 0
-  private revealed = false
   private doveMat: Material | null = null
   private photoFov: number | null = null
   private pendingShot: GestureShot | null = null
   private countLeft = 0
   private countShown = -1
   private reviewRoot: SceneObject | null = null
-  private pullHand: any = null
-  private pulling = false
-  private notPinchingFor = 0
-  private cardInteractor: any = null
-  private cardReleased = false
-  private pullTime = 0
-  private memoryAnchor: SceneObject | null = null
-  private anchorFollowsHand = false
-  private particlesLanded = false
-  private memoryAsset: GaussianSplattingAsset | null = null
-  private reviewPending: GestureShot | null = null
-  private memoryClient: MemoryClient | null = null
-  private memoryState: "none" | "working" | "ready" | "failed" = "none"
-  private memoryNote = ""
-  private waitElapsed = 0
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -298,10 +190,10 @@ export class CaptureFlow extends BaseScriptComponent {
   }
 
   private cleanup(): void {
-    // CaptureBus is shared: drop our listeners so a re-spawned copy starts clean.
-    // If we die while the photo is away, tell D and E the loop ended.
-    if (this.phase >= Phase.FlyOff && this.phase <= Phase.Drop && this.photoId !== "") {
-      CaptureBus.onCourierCancelled.invoke({ photoId: this.photoId })
+    // GameBus is shared: drop our listeners so a re-spawned copy starts clean.
+    // If we die while the dove is carrying the photo away, tell D and E the loop ended.
+    if (this.phase === Phase.FlyOff && this.photoId !== "") {
+      GameBus.onCourierCancelled.invoke({ photoId: this.photoId })
     }
     this.ready = false
     const n = this.busUnsubs.length
@@ -321,34 +213,26 @@ export class CaptureFlow extends BaseScriptComponent {
     this.busUnsubs.push(() => ev.remove(fn))
   }
 
-  private resolveCamera(): SceneObject | null {
-    if (this.cameraObject && !isNull(this.cameraObject)) return this.cameraObject
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const obj = global.scene.getRootObject(i)
-      if (obj.getComponent("Component.Camera")) return obj
-    }
-    return null
-  }
-
   // ---------- setup ----------
 
   private onStart(): void {
-    const cam = this.resolveCamera()
+    const cam = Head.object()
     if (cam) this.cameraObject = cam
-    if (!this.cameraObject || !this.card || !this.dove || !this.returnBird || !this.captureButton) {
+    if (!this.cameraObject || !this.card || !this.dove || !this.captureButton || !this.courier) {
       print("[CaptureFlow] ERROR: missing scene inputs")
       return
     }
     this.cardBaseScale = this.card.getTransform().getLocalScale()
     this.doveBaseScale = this.dove.getTransform().getLocalScale()
-    this.birdBaseScale = this.returnBird.getTransform().getLocalScale()
+    // The courier is the shared animated pigeon (adult, flapping); it faces the dove's +Z itself.
+    this.pigeon = Pigeons.dress(this.dove, { lengthCm: this.doveLengthCm || 26, growth: 1, clip: "Flap", name: "CourierPigeon", sky: this.skyDove })
+    if (this.pigeon) this.modelYawOffset = 0
     if (this.cardPhoto) {
       this.photoMaterial = this.cardPhoto.mainMaterial.clone()
       this.cardPhoto.mainMaterial = this.photoMaterial
     }
     this.card.enabled = false
     this.dove.enabled = false
-    this.returnBird.enabled = false
 
     this.buildReviewButtons() // before the capture button gets its collider, so the copies stay plain
     this.makeInteractable(this.captureButton, 6, () => this.requestShot(null))
@@ -364,59 +248,30 @@ export class CaptureFlow extends BaseScriptComponent {
         det.removeProgressListener(onProgress)
       })
     }
-    this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
-    const cardInter = this.makeInteractable(this.card, 9, () => this.onCardTouched())
-    cardInter.onTriggerEnd.add(() => this.onCardReleased())
-    cardInter.onTriggerCanceled.add(() => this.onCardReleased())
-    this.listen<{ photoId: string; memory?: any }>(CaptureBus.memoryReady, (a) => {
-      if (a && a.photoId === this.photoId && this.memoryState !== "ready") {
-        this.memoryState = "ready"
-        if (a.memory && a.memory.asset) this.memoryAsset = a.memory.asset as GaussianSplattingAsset
-        // The splat is on its way: let the landed particles hand over to it.
-        if (this.particlesLanded && this.particles) this.particles.fadeOut(1.5, 2.5)
-      }
-    })
-    this.listen<{ photoId: string; reason: string }>(CaptureBus.memoryFailed, (a) => {
-      if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "failed"
-    })
     this.prepareDoveTint()
-    if (CaptureBus.currentDoveTint) this.applyDoveTint(CaptureBus.currentDoveTint)
-    this.listen<vec4>(CaptureBus.doveTint, (c) => this.applyDoveTint(c))
-    if (this.flock) {
-      const fl = this.flock
-      const onTouch = (i: number) => this.onBirdTouched(i)
-      fl.addTouchListener(onTouch)
-      this.busUnsubs.push(() => {
-        if (!fl || isNull(fl)) return
-        fl.removeTouchListener(onTouch)
-      })
-    }
+    if (GameBus.currentDoveTint) this.applyDoveTint(GameBus.currentDoveTint)
+    this.listen<vec4>(GameBus.doveTint, (c) => this.applyDoveTint(c))
 
-    this.listen<void>(CaptureBus.requestCapture, () => this.requestShot(null))
-    this.listen<void>(CaptureBus.forceReturn, () => {
-      // In Waiting: return now. Earlier: takes effect as soon as the courier is out of sight.
-      if (this.phase === Phase.Waiting) this.waitLeft = 0
+    this.listen<void>(GameBus.requestCapture, () => this.requestShot(null))
+    this.listen<void>(GameBus.forceReturn, () => {
+      // Birds already out return now; a photo still on its way is sent back as soon as the dove is out of sight.
       this.returnNow = true
-      if (this.paletteFlow()) this.courier.returnAllNow()
+      this.courier.returnAllNow()
     })
-    this.listen<void>(CaptureBus.demoStart, () => {
+    this.listen<void>(GameBus.demoStart, () => {
       this.demoMode = true
       if (this.photoCapture) this.photoCapture.demoMode = true
       this.startCapture(null)
     })
 
     this.registerUiForPhotos()
-    if (this.paletteFlow()) {
-      this.courier.hint = (text: string, seconds: number) => {
-        if (this.phase === Phase.Countdown || this.phase === Phase.Review) return
-        this.setHint(text)
-        this.hintTimer = seconds
-      }
+    this.courier.hint = (text: string, seconds: number) => {
+      if (this.phase === Phase.Countdown || this.phase === Phase.Review) return
+      this.setHint(text, seconds)
     }
 
-    if (this.hintText) this.hintText.getSceneObject().enabled = this.showHints
+    if (this.hintText) this.hintText.getSceneObject().enabled = false
     this.placeButton()
-    this.setHint(this.idleHint(false))
     this.ready = true
     print("[CaptureFlow] ready - poke the capture button")
   }
@@ -434,7 +289,6 @@ export class CaptureFlow extends BaseScriptComponent {
     inter.onTriggerStart.add((e) => {
       const it = e && e.interactor ? e.interactor : null
       print("[CaptureFlow] " + obj.name + " triggered by " + (it ? it.inputType + " / " + it.activeTargetingMode : "unknown"))
-      if (obj === this.card) this.cardInteractor = it
       onTrigger()
     })
     return inter
@@ -527,8 +381,7 @@ export class CaptureFlow extends BaseScriptComponent {
       return
     }
     this.phase = Phase.Review
-    this.hintTimer = 0
-    this.setHint("Keep this photo?")
+    this.setHint("Keep this photo?", 60)
     const t = this.reviewRoot.getTransform()
     t.setWorldPosition(this.inFront(this.cardDistance - 3, -14, 0))
     this.reviewRoot.enabled = true
@@ -548,7 +401,7 @@ export class CaptureFlow extends BaseScriptComponent {
     this.card.enabled = false
     this.phase = Phase.Idle
     if (choice === "cancel") {
-      CaptureBus.onCourierCancelled.invoke({ photoId: this.photoId })
+      GameBus.onCourierCancelled.invoke({ photoId: this.photoId })
       this.photoId = ""
       this.placeButton()
       this.setHint(this.idleHint(false))
@@ -557,22 +410,11 @@ export class CaptureFlow extends BaseScriptComponent {
     this.requestShot(null)
   }
 
-  private handPalmOf(hand: any): vec3 | null {
-    try {
-      if (!hand || !hand.isTracked()) return null
-      const palm = hand.getPalmCenter()
-      return palm ? palm.add(new vec3(0, 6, 0)) : null
-    } catch (e) {
-      return null
-    }
-  }
-
   /** Button, gesture or bus: start the countdown (if any), then the photo. */
   private requestShot(shot: GestureShot | null): void {
-    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
-    if (this.paletteFlow() && !this.courier.canTakePhoto()) {
-      this.setHint("Your doves are busy.\nWait for a bird to come back")
-      this.hintTimer = 3
+    if (this.phase !== Phase.Idle) return
+    if (!this.courier.canTakePhoto()) {
+      this.setHint("Your doves are busy.\nWait for a bird to come back", 3)
       return
     }
     const n = this.demoMode ? 0 : Math.round(this.countdownSeconds)
@@ -584,7 +426,6 @@ export class CaptureFlow extends BaseScriptComponent {
     this.phase = Phase.Countdown
     this.countLeft = n
     this.countShown = -1
-    this.hintTimer = 0
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
     this.captureButton.enabled = false
     this.showViewfinder(shot)
@@ -653,13 +494,13 @@ export class CaptureFlow extends BaseScriptComponent {
     else if (mode === "any") g = "Frame it with both hands"
     if (g !== "" && this.showButton) return g + "\nor poke the blue button for " + what
     if (g !== "") return g + "\nto take " + what
-    return "Poke the blue button\nto take " + what
+    if (this.showButton) return "Poke the blue button\nto take " + what
+    return "Show your left palm and poke\nthe Photo button for " + what
   }
 
   private onGestureProgress(gesture: string, p: number): void {
-    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
-    if (p > 0) this.setHint("Hold still...")
-    else this.setHint(this.idleHint(this.phase === Phase.Caught))
+    if (this.phase !== Phase.Idle) return
+    if (p > 0) this.setHint("Hold still...", 1)
   }
 
   private placeButton(): void {
@@ -682,13 +523,13 @@ export class CaptureFlow extends BaseScriptComponent {
   }
 
   private sfx(name: string, at: SceneObject): void {
-    CaptureBus.onSfx.invoke({ name, position: at.getTransform().getWorldPosition() })
+    GameBus.onSfx.invoke({ name, position: at.getTransform().getWorldPosition() })
   }
 
   // ---------- the loop ----------
 
   private startCapture(shot: GestureShot | null, fromCountdown: boolean = false): void {
-    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught && this.phase !== Phase.Countdown) return
+    if (this.phase !== Phase.Idle && this.phase !== Phase.Countdown) return
     this.moves = []
     this.captureHead()
     this.pendingShot = null
@@ -698,21 +539,8 @@ export class CaptureFlow extends BaseScriptComponent {
     const id = this.photoId
     this.returnNow = false
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
-    const palette = this.paletteFlow()
-    if (this.flock && !palette) this.flock.hideAll()
     this.photoTex = null
     this.photoFov = null
-    this.pulling = false
-    this.particlesLanded = false
-    this.memoryAsset = null
-    if (this.splatDrop && !palette) this.splatDrop.clear() // classic: a new photo replaces the old memory
-    this.cardReleased = false
-    this.anchorFollowsHand = false
-    this.setCardVisible(true)
-    if (this.particles && !palette) this.particles.hide()
-    this.memoryState = "none"
-    this.memoryNote = ""
-    this.revealed = false
     print("[CaptureFlow] capture by " + (shot ? shot.gesture : "button"))
 
     // The card shows the photo as soon as it exists (camera copy can take a frame or a still ~1-3 s).
@@ -724,13 +552,13 @@ export class CaptureFlow extends BaseScriptComponent {
         this.photoFov = r.fovDeg
         print("[CaptureFlow] photo from " + r.source + " " + r.width + "x" + r.height)
         if (r.texture) {
-          CaptureBus.onPhotoTaken.invoke({ photoId: id, texture: r.texture, width: r.width, height: r.height })
+          GameBus.onPhotoTaken.invoke({ photoId: id, texture: r.texture, width: r.width, height: r.height })
         }
       })
     } else {
       this.setCardPhoto(this.demoPhoto)
       if (this.demoPhoto) {
-        CaptureBus.onPhotoTaken.invoke({
+        GameBus.onPhotoTaken.invoke({
           photoId: id,
           texture: this.demoPhoto,
           width: this.demoPhoto.getWidth(),
@@ -739,7 +567,6 @@ export class CaptureFlow extends BaseScriptComponent {
       }
     }
     this.captureButton.enabled = false
-    this.returnBird.enabled = false
 
     // Card pops up in front of the user.
     const p = this.inFront(this.cardDistance, -3, 0)
@@ -792,17 +619,12 @@ export class CaptureFlow extends BaseScriptComponent {
     const add = (o: SceneObject | null) => {
       if (o) snap.addUiRoot(o)
     }
-    add(this.hintText ? this.hintText.getSceneObject() : null)
+    add(Prompts.panelObject())
     add(this.captureButton)
     add(this.reviewRoot)
     add(this.card)
     add(this.viewfinder ? this.viewfinder.meshObject() : null)
     if (this.courier && this.courier.palette) add(this.courier.palette.container())
-  }
-
-  /** The palette flow is on (and its courier is wired). */
-  private paletteFlow(): boolean {
-    return this.flowMode !== "classic" && !!this.courier
   }
 
   private cardToHand(): void {
@@ -828,7 +650,26 @@ export class CaptureFlow extends BaseScriptComponent {
     this.addMove(this.dove, start, ctrl, target.add(new vec3(0, 6, 0)), 2.6, 0.6, 1, true, () => {
       this.carrier = this.dove
       this.sfx("dove_steal", this.dove)
-      this.flyOff()
+      if (this.courier && this.courier.photoBirdsOnly) this.eatPhoto()
+      else this.flyOff()
+    })
+  }
+
+  /** The sky bird eats the photo: the card shrinks into it, and it becomes a bird made of the photo. */
+  private eatPhoto(): void {
+    this.phase = Phase.FlyOff
+    const at = this.dove.getTransform().getWorldPosition()
+    const cardAt = this.card.getTransform().getWorldPosition()
+    this.addMove(this.card, cardAt, vec3.lerp(cardAt, at, 0.5), at, 0.6, 1, 0.05, false, () => {
+      this.dove.enabled = false
+      this.card.enabled = false
+      this.carrier = null
+      if (this.trail) this.trail.stopTrail()
+      GameBus.onCourierDeparted.invoke({ photoId: this.photoId })
+      this.courier.addPhoto(this.photoId, this.photoTex ? this.photoTex : this.demoPhoto, this.photoFov, at)
+      this.phase = Phase.Idle
+      this.placeButton()
+      print("[CaptureFlow] the dove ate photo " + this.photoId)
     })
   }
 
@@ -842,165 +683,24 @@ export class CaptureFlow extends BaseScriptComponent {
     const speed = Math.max(5, this.flyOffSpeed) * (this.demoMode ? 2 : 1)
     const dur = Math.max(3, from.distance(to) / speed)
     this.sfx("dove_depart", this.dove)
-    CaptureBus.onCourierDeparted.invoke({ photoId: this.photoId })
-    const palette = this.paletteFlow()
-    if (this.returnMode === "memory" && !palette) this.startMemory()
+    GameBus.onCourierDeparted.invoke({ photoId: this.photoId })
     this.addMove(this.dove, from, ctrl, to, dur, 1, 0.15, true, () => {
       this.dove.enabled = false
       this.card.enabled = false
       this.carrier = null
       if (this.trail) this.trail.stopTrail()
-      if (palette) {
-        // The courier takes it from here; the user can take the next photo right away.
-        this.courier.addPhoto(this.photoId, this.photoTex ? this.photoTex : this.demoPhoto, this.photoFov)
-        if (this.returnNow || this.demoMode) this.courier.returnAllNow()
-        this.phase = Phase.Idle
-        this.placeButton()
-        this.setHint("The dove is turning your photo into a memory.\nA bird will bring it back")
-        this.hintTimer = 4
-        return
-      }
-      this.phase = Phase.Waiting
-      this.setHint("Wait... the dove is carrying your memory away")
-      const delay = this.demoMode ? Math.min(this.returnDelay, 2) : this.returnDelay
-      this.waitLeft = this.returnNow ? 0 : Math.max(0, delay)
-      this.waitElapsed = 0
-    })
-  }
-
-  /** Memory mode: turn the photo into a 3D memory on Justin's server while the dove is away. */
-  private startMemory(): void {
-    const id = this.photoId
-    const tex = this.photoTex ? this.photoTex : this.demoPhoto
-    this.memoryState = "working"
-    CaptureBus.memoryStarted.invoke({ photoId: id })
-    const fail = (reason: string) => {
-      print("[CaptureFlow] memory failed: " + reason)
-      if (this.photoId === id) CaptureBus.memoryFailed.invoke({ photoId: id, reason })
-    }
-    try {
-      if (!this.memoryClient) this.memoryClient = new MemoryClient(this)
-      if (!this.memoryClient.isConfigured) {
-        fail("memory server not configured (Assets/Local/memory-server.json)")
-        return
-      }
-      if (!tex) {
-        fail("no photo")
-        return
-      }
-      print("[CaptureFlow] making memory, fov " + (this.photoFov ? this.photoFov.toFixed(1) : "unknown"))
-      this.memoryClient
-        .makeMemory(tex, this.photoFov, (u: MemoryUpdate) => {
-          if (!this.ready || this.photoId !== id) return
-          this.memoryNote = u.status + (u.etaSeconds ? " ~" + Math.round(u.etaSeconds) + " s" : "")
-        })
-        .then((result) => {
-          if (!this.ready || this.photoId !== id) return
-          print("[CaptureFlow] memory ready: " + result.splats + " splats in " + result.seconds.toFixed(1) + " s")
-          CaptureBus.memoryReady.invoke({ photoId: id, memory: result })
-        })
-        .catch((e) => {
-          if (!this.ready || this.photoId !== id) return
-          fail("" + e)
-        })
-    } catch (e) {
-      fail("" + e)
-    }
-  }
-
-  private birdReturn(): void {
-    this.phase = Phase.ReturnIn
-    this.setHint("A bird is bringing your photo back")
-    this.captureHead()
-    const start = this.inFront(350, 120, 60)
-    this.circleAngle = 0
-    const circleStart = this.circlePoint(this.circleAngle)
-    const hideCard = this.cardOnBirds === "hidden"
-    this.card.enabled = !hideCard
-    this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.6))
-    if (this.flock) {
-      // Photo birds: they fly in on their own; the carrier follows the circle point.
-      this.flock.setPhoto(this.photoTex ? this.photoTex : this.demoPhoto)
-      this.flock.setCenter(circleStart)
-      this.flock.launch(start)
-      this.carrier = hideCard ? null : this.flock.carrierObject()
-      this.returnTimer = 3
-      this.sfx("flock_return", this.card)
-      CaptureBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: this.flock.activeCount() })
-      return
-    }
-    this.returnBird.enabled = true
-    this.returnBird.getTransform().setWorldPosition(start)
-    this.carrier = this.returnBird
-    this.sfx("flock_return", this.returnBird)
-    CaptureBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: 1 })
-    const ctrl = this.inFront(200, 60, -60)
-    this.addMove(this.returnBird, start, ctrl, circleStart, 3.5, 0.3, 1, true, () => {
-      this.phase = Phase.Circling
-      this.setHint("Poke the bird to get your photo back")
-    })
-  }
-
-  private circlePoint(angle: number): vec3 {
-    const c = this.inFront(this.circleDistance, -1, 0)
-    return c
-      .add(this.headRight.uniformScale(Math.cos(angle) * this.circleRadius))
-      .add(vec3.up().uniformScale(Math.sin(angle * 2) * 5))
-      .add(this.headFwd.uniformScale(Math.sin(angle) * this.circleRadius * 0.5))
-  }
-
-  private onBirdTouched(index: number = -1): void {
-    if (this.phase !== Phase.Circling && this.phase !== Phase.ReturnIn) return
-    this.moves = this.moves.filter((m) => m.obj !== this.returnBird)
-    if (!this.card.enabled) {
-      // "Card appears on poke": the photo pops out of the bird that was touched.
-      let bird: SceneObject | null = this.flock ? this.flock.birdObject(index) : null
-      if (!bird && this.flock) bird = this.flock.carrierObject()
-      if (!bird) bird = this.returnBird
-      this.card.enabled = true
-      this.card.getTransform().setWorldPosition(bird.getTransform().getWorldPosition().add(new vec3(0, -6, 0)))
-      this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.6))
-      this.faceCamera(this.card)
-    }
-    this.phase = Phase.Drop
-    this.setHint(this.catchAt === "left" ? "Catch it!\nHold out your left hand" : this.catchAt === "right" ? "Catch it!\nHold out your right hand" : "Catch it!")
-    this.carrier = null
-    this.sfx("card_drop", this.card)
-    this.captureHead()
-    const from = this.card.getTransform().getWorldPosition()
-    const to = this.catchPoint()
-    const ctrl = new vec3((from.x + to.x) / 2, Math.max(from.y, to.y) + 5, (from.z + to.z) / 2)
-    this.addMove(this.card, from, ctrl, to, 0.9, 0.6, 1, false, () => {
-      this.phase = Phase.Caught
-      this.setHint(
-        this.revealMode === "pull"
-          ? "You caught your memory!\nPinch it to see it big"
-          : this.revealMode === "particles" && this.availableMemory()
-            ? "You caught your memory!\nPinch it and pull the magic out"
-            : this.revealMode === "particles"
-            ? "You caught your memory!\nPinch it to see it big"
-            : "You caught your memory!"
-      )
-      this.hintTimer = 4
-      this.faceCamera(this.card)
-      this.sfx("card_catch", this.card)
-      CaptureBus.onPhotoCaught.invoke({ photoId: this.photoId, handPosition: to })
+      // The courier takes it from here; the user can take the next photo right away.
+      this.courier.addPhoto(this.photoId, this.photoTex ? this.photoTex : this.demoPhoto, this.photoFov)
+      if (this.returnNow || this.demoMode) this.courier.returnAllNow()
+      this.phase = Phase.Idle
       this.placeButton()
-    })
-    // The birds leave.
-    if (this.flock) {
-      this.flock.scatter(this.inFront(380, 140, -120))
-      return
-    }
-    const bFrom = this.returnBird.getTransform().getWorldPosition()
-    const bTo = this.inFront(380, 140, -120)
-    this.addMove(this.returnBird, bFrom, bFrom.add(new vec3(0, 40, 0)), bTo, 4, 1, 0.2, true, () => {
-      this.returnBird.enabled = false
+      this.setHint("The dove is turning your photo into a memory.\nA bird will bring it back", 4)
     })
   }
 
-  /** One cloned material for both of our doves, so A's hatch colour can be applied. */
+  /** One cloned material for the dove, so A's hatch colour can be applied. */
   private prepareDoveTint(): void {
+    if (this.pigeon !== null) return // the pigeon keeps its own material (its colour is its age)
     const visuals: RenderMeshVisual[] = []
     const collect = (o: SceneObject) => {
       const comps = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
@@ -1008,7 +708,6 @@ export class CaptureFlow extends BaseScriptComponent {
       for (let i = 0; i < o.getChildrenCount(); i++) collect(o.getChild(i))
     }
     collect(this.dove)
-    collect(this.returnBird)
     for (let i = 0; i < visuals.length; i++) {
       const v = visuals[i]
       if (!v || isNull(v.mainMaterial)) continue
@@ -1030,226 +729,12 @@ export class CaptureFlow extends BaseScriptComponent {
     }
   }
 
-  /** The card itself: while carried it counts as touching the bird; once caught it opens big. */
-  private onCardTouched(): void {
-    if (this.phase === Phase.Circling || this.phase === Phase.ReturnIn) {
-      this.onBirdTouched()
-      return
-    }
-    if (this.phase === Phase.Caught && this.revealMode === "particles" && this.availableMemory()) {
-      this.startPull()
-      return
-    }
-    // Particles need a memory to become; without one the photo opens big instead.
-    const pullBig = this.revealMode === "pull" || (this.revealMode === "particles" && !this.availableMemory())
-    if (this.phase !== Phase.Caught || !pullBig) return
-    for (let i = 0; i < this.moves.length; i++) if (this.moves[i].obj === this.card) return
-    this.captureHead()
-    const from = this.card.getTransform().getWorldPosition()
-    const k = Math.max(1, this.revealScale)
-    if (!this.revealed) {
-      this.revealed = true
-      this.captureButton.enabled = false
-      if (this.gestureDetector) this.gestureDetector.setEnabled(false)
-      const to = this.inFront(75, -3, 0)
-      const ctrl = new vec3((from.x + to.x) / 2, Math.max(from.y, to.y) + 8, (from.z + to.z) / 2)
-      this.sfx("memory_open", this.card)
-      this.addMove(this.card, from, ctrl, to, 1.0, 1, k, false, () => {
-        this.faceCamera(this.card)
-        this.setHint("Your memory\nPinch it again to put it back")
-        this.hintTimer = 3
-        CaptureBus.onMemoryOpened.invoke({
-          photoId: this.photoId,
-          worldPosition: to,
-          worldRotation: this.card.getTransform().getWorldRotation()
-        })
-      })
-    } else {
-      this.revealed = false
-      const to = this.catchPoint()
-      const ctrl = new vec3((from.x + to.x) / 2, Math.max(from.y, to.y) + 4, (from.z + to.z) / 2)
-      this.addMove(this.card, from, ctrl, to, 0.8, k, 1, false, () => {
-        this.faceCamera(this.card)
-        this.setHint(this.idleHint(true))
-        this.placeButton()
-      })
-    }
-  }
-
-  // ---------- magic particles ----------
-
-  /** The memory the particles become: the real one, else the test stand-in, else null. */
-  private availableMemory(): GaussianSplattingAsset | null {
-    if (this.memoryAsset) return this.memoryAsset
-    if (this.testMemory) return this.testMemory
-    return null
-  }
-
-  /** Midpoint of thumb and index tip, or null. */
-  private pinchPoint(hand: any): vec3 | null {
-    try {
-      if (!hand || !hand.isTracked()) return null
-      return hand.thumbTip.position.add(hand.indexTip.position).uniformScale(0.5)
-    } catch (e) {
-      return null
-    }
-  }
-
-  /** The pinching hand closest to the card. */
-  private findPullHand(): any {
-    const cardPos = this.card.getTransform().getWorldPosition()
-    let best: any = null
-    let bestD = 1e9
-    const names = ["left", "right"]
-    for (let i = 0; i < names.length; i++) {
-      try {
-        const h = IK.HandInputData.getHand(names[i] as any)
-        if (!h || !h.isTracked() || !h.isPinching()) continue
-        const p = this.pinchPoint(h)
-        if (!p) continue
-        const d = p.distance(cardPos)
-        if (d < bestD) {
-          bestD = d
-          best = h
-        }
-      } catch (e) {}
-    }
-    return best
-  }
-
-  private startPull(): void {
-    if (!this.particles || this.pulling) return
-    if (!this.cardPhoto) return
-    this.captureHead()
-    this.pulling = true
-    this.revealed = true
-    this.notPinchingFor = 0
-    this.pullHand = this.findPullHand()
-    this.captureButton.enabled = false
-    if (this.gestureDetector) this.gestureDetector.setEnabled(false)
-    this.cardReleased = false
-    this.pullTime = 0
-    this.particles.pullFrom(this.card, this.cardPhoto, this.photoTex ? this.photoTex : this.demoPhoto, this.cameraObject)
-    // Keep the card (its collider holds the pinch) but hide its picture: the photo is now particles.
-    this.setCardVisible(false)
-    this.sfx("memory_pull", this.card)
-    this.hintTimer = 0
-    this.setHint(this.landing === "hand" ? "Hold your memory\nand let go" : "Carry your memory\nand let go where it should live")
-    print("[CaptureFlow] pulling particles with " + (this.pullHand ? "a tracked hand" : "no tracked hand"))
-  }
-
-  private onCardReleased(): void {
-    if (this.pulling) this.cardReleased = true
-  }
-
-  /** Where the pinch is: the tracked pinching hand, else the interactor's end point. */
-  private currentPullPoint(): vec3 | null {
-    const p = this.pinchPoint(this.pullHand)
-    if (p) return p
-    try {
-      const it = this.cardInteractor
-      if (it && it.endPoint) return it.endPoint as vec3
-    } catch (e) {}
-    return null
-  }
-
-  private setCardVisible(on: boolean): void {
-    const walk = (o: SceneObject) => {
-      const comps = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
-      for (let i = 0; i < comps.length; i++) comps[i].enabled = on
-      for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
-    }
-    walk(this.card)
-  }
-
-  private updatePull(dt: number): void {
-    if (!this.pullHand) this.pullHand = this.findPullHand()
-    const p = this.currentPullPoint()
-    if (p) {
-      this.particles.setTarget(p)
-      this.card.getTransform().setWorldPosition(p)
-    }
-    // Released: the card's pinch ended, or the tracked hand stopped pinching (short grace).
-    let pinching = true
-    try {
-      if (this.pullHand) pinching = this.pullHand.isPinching()
-    } catch (e) {}
-    this.notPinchingFor = pinching ? 0 : this.notPinchingFor + dt
-    // Safety: never stay stuck carrying if the release signal is missed.
-    this.pullTime += dt
-    if (!this.cardReleased && this.notPinchingFor < 0.15 && this.pullTime < 20) return
-    this.pulling = false
-    this.card.enabled = false
-    this.setCardVisible(true)
-    const at = p ? p : this.card.getTransform().getWorldPosition()
-    const floorY = this.headPos.y - Math.max(20, this.floorBelowHead)
-    const mode = this.landing === "hand" ? "hand" : "floor"
-    this.setHint(mode === "hand" ? "Your memory is in your hand" : "Your memory lands here")
-    this.hintTimer = 3
-    this.anchorFollowsHand = mode === "hand"
-    this.particles.release(mode, at, floorY, (spot: vec3) => this.onParticlesLanded(spot, mode))
-  }
-
-  private onParticlesLanded(spot: vec3, mode: string): void {
-    if (!this.memoryAnchor) {
-      this.memoryAnchor = global.scene.createSceneObject("MemoryAnchor")
-      this.memoryAnchor.setParent(this.getSceneObject())
-    }
-    const t = this.memoryAnchor.getTransform()
-    t.setWorldPosition(spot)
-    // Face the user, upright.
-    const toUser = this.headPos.sub(spot)
-    let flat = new vec3(toUser.x, 0, toUser.z)
-    if (flat.length < 0.01) flat = new vec3(0, 0, 1)
-    t.setWorldRotation(quat.lookAt(flat.normalize(), vec3.up()))
-    this.sfx("memory_land", this.memoryAnchor)
-    this.particlesLanded = true
-    // The splat grows out of the particles, which fade into it.
-    const mem = this.availableMemory()
-    if (mem && this.splatDrop && this.memoryAnchor) {
-      this.splatDrop.show(mem, this.memoryAnchor, mode)
-      if (this.particles) this.particles.fadeOut(0.4, 1.4)
-    } else if (this.memoryState === "ready" && this.particles) {
-      this.particles.fadeOut(1.5, 2.5)
-    }
-    print("[CaptureFlow] memory landed (" + mode + ") at " + spot.x.toFixed(0) + " " + spot.y.toFixed(0) + " " + spot.z.toFixed(0))
-    CaptureBus.onMemoryOpened.invoke({
-      photoId: this.photoId,
-      worldPosition: spot,
-      worldRotation: t.getWorldRotation(),
-      anchor: this.memoryAnchor,
-      landing: mode
-    })
-    this.placeButton()
-  }
-
   // ---------- per frame ----------
 
   private onUpdate(): void {
     if (!this.ready) return
     const dt = getDeltaTime()
     if (this.phase === Phase.Countdown) this.updateCountdown(dt)
-    if (this.pulling && this.particles) this.updatePull(dt)
-    if (this.anchorFollowsHand && this.particles) {
-      const palm = this.handPalmOf(this.pullHand)
-      if (palm) {
-        this.particles.setAnchor(palm)
-        if (this.memoryAnchor) this.memoryAnchor.getTransform().setWorldPosition(palm)
-      }
-    }
-
-    // Caught on a hand: the photo rests on the palm and follows it (not while opened big).
-    if (this.phase === Phase.Caught && !this.revealed && (this.catchAt === "left" || this.catchAt === "right")) {
-      let moving = false
-      for (let i = 0; i < this.moves.length; i++) if (this.moves[i].obj === this.card) moving = true
-      const p = moving ? null : this.handCatchPoint()
-      if (p) {
-        const t = this.card.getTransform()
-        t.setWorldPosition(vec3.lerp(t.getWorldPosition(), p, Math.min(1, dt * 12)))
-        this.faceCamera(this.card)
-      }
-    }
-
     // Run moves (copy: callbacks may add new moves).
     const active = this.moves.slice()
     for (let i = 0; i < active.length; i++) {
@@ -1264,7 +749,7 @@ export class CaptureFlow extends BaseScriptComponent {
         this.faceAlong(m.obj, ahead.sub(pos))
       }
       tr.setWorldPosition(pos)
-      const base = m.obj === this.card ? this.cardBaseScale : m.obj === this.dove ? this.doveBaseScale : this.birdBaseScale
+      const base = m.obj === this.card ? this.cardBaseScale : this.doveBaseScale
       const s = m.scaleFrom + (m.scaleTo - m.scaleFrom) * e
       tr.setLocalScale(base.uniformScale(s))
       if (m.t >= 1) {
@@ -1273,101 +758,26 @@ export class CaptureFlow extends BaseScriptComponent {
       }
     }
 
-    // Waiting for the memory (M1: fixed delay).
-    if (this.phase === Phase.Waiting && this.returnMode === "memory") {
-      // Birds return once the memory is ready (or failed), never before the normal story delay,
-      // and at the latest after maxMemoryWait.
-      this.waitElapsed += dt
-      this.waitLeft -= dt
-      const settled = this.memoryState === "ready" || this.memoryState === "failed"
-      if (this.returnNow || (settled && this.waitLeft <= 0) || this.waitElapsed >= Math.max(5, this.maxMemoryWait)) {
-        this.birdReturn()
-      } else if (this.memoryState === "working" && this.waitLeft <= 0) {
-        const t = "The dove is making your memory..." + (this.memoryNote ? "\n(" + this.memoryNote + ")" : "")
-        if (this.hintText && this.hintText.text !== t) this.setHint(t)
-      }
-    } else if (this.phase === Phase.Waiting) {
-      this.waitLeft -= dt
-      if (this.waitLeft <= 0) this.birdReturn()
-    }
-
-    // Photo birds arriving.
-    if (this.phase === Phase.ReturnIn && this.flock) {
-      this.returnTimer -= dt
-      if (this.returnTimer <= 0) {
-        this.phase = Phase.Circling
-        this.setHint("Poke a bird to get your photo back")
-      }
-    }
-
-    // Returning bird(s) circle in front of the user.
-    if (this.phase === Phase.Circling && this.flock) {
-      this.circleAngle += dt * this.circleSpeed
-      this.flock.setCenter(this.circlePoint(this.circleAngle))
-    } else if (this.phase === Phase.Circling) {
-      this.circleAngle += dt * this.circleSpeed
-      const p = this.circlePoint(this.circleAngle)
-      const prev = this.returnBird.getTransform().getWorldPosition()
-      this.faceAlong(this.returnBird, p.sub(prev))
-      this.returnBird.getTransform().setWorldPosition(p)
-    }
-
-    // The carried card hangs under its carrier and shines.
+    // The carried card hangs under the dove and shrinks with it as it flies away.
     if (this.carrier && this.card.enabled) {
       const c = this.carrier.getTransform().getWorldPosition()
       this.card.getTransform().setWorldPosition(c.add(new vec3(0, -9, 0)))
       this.faceCamera(this.card)
-      if (this.carrier !== this.dove) {
-        const pulse = 0.6 + 0.06 * Math.sin(getTime() * 6)
-        this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(pulse))
-      } else {
-        // Shrink with the courier as it flies away.
-        const k = this.dove.getTransform().getLocalScale().x / Math.max(0.0001, this.doveBaseScale.x)
-        this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.85 * k))
-      }
+      const k = this.dove.getTransform().getLocalScale().x / Math.max(0.0001, this.doveBaseScale.x)
+      this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.85 * k))
     }
 
-    this.updateHint(dt)
-
-    // Wing flap stand-in: a small bob on flying birds.
-    this.flap(this.dove)
-    this.flap(this.returnBird)
+    // Wing flap stand-in: a small bob on the flying dove.
+    if (this.pigeon === null) this.flap(this.dove)
   }
 
-  private setHint(text: string): void {
-    this.hintTimer = 0
-    if (!this.hintText) return
-    this.hintText.text = text
-    this.hintText.getSceneObject().enabled = this.showHints
-  }
-
-  private updateHint(dt: number): void {
-    if (!this.hintText || !this.showHints) return
-    if (this.hintTimer > 0) {
-      this.hintTimer -= dt
-      if (this.hintTimer <= 0 && this.phase === Phase.Idle && this.paletteFlow()) {
-        this.setHint(this.idleHint(true))
-      } else if (this.hintTimer <= 0 && this.phase === Phase.Caught) {
-        if (this.revealed) this.hintText.getSceneObject().enabled = false // keep the open photo clear
-        else this.setHint(this.idleHint(true))
-      }
-    }
-    // Lazy follow: glide toward a spot in front of the eyes, facing the user.
-    const camT = this.cameraObject.getTransform()
-    const look = camT.getWorldRotation().multiplyVec3(new vec3(0, 0, -1))
-    let flat = new vec3(look.x, 0, look.z)
-    if (flat.length < 0.01) flat = new vec3(0, 0, -1)
-    flat = flat.normalize()
-    const right = flat.cross(vec3.up()).normalize()
-    const target = camT
-      .getWorldPosition()
-      .add(flat.uniformScale(this.hintOffset.x))
-      .add(vec3.up().uniformScale(this.hintOffset.y))
-      .add(right.uniformScale(this.hintOffset.z))
-    const t = this.hintText.getSceneObject().getTransform()
-    const k = 1 - Math.exp(-dt * 3)
-    t.setWorldPosition(vec3.lerp(t.getWorldPosition(), target, k))
-    this.faceCamera(this.hintText.getSceneObject())
+  /** A short message on the shared prompt (first line = title, rest = hint). */
+  private setHint(text: string, seconds: number = 4): void {
+    if (!this.showHints) return
+    const nl = text.indexOf("\n")
+    const title = nl >= 0 ? text.substring(0, nl) : text
+    const hint = nl >= 0 ? text.substring(nl + 1) : ""
+    Prompts.flash(title, hint, seconds)
   }
 
   private flap(bird: SceneObject): void {

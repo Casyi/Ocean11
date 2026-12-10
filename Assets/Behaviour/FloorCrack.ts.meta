@@ -38,9 +38,7 @@
     lightHeight: false
     lineColor: false
     openDistance: false
-    openWithEggHatch: false
     radius: false
-    replaceDoveHole: false
     replaceRing: false
     restSeconds: false
     seed: false
@@ -72,9 +70,7 @@
       chunkColor: !<Vec4> {x: 0.950000, y: 0.920000, z: 0.860000, w: 1.000000}
       lineColor: !<Vec4> {x: 0.700000, y: 0.920000, z: 1.000000, w: 1.000000}
       openDistance: !<float> 130.000000
-      openWithEggHatch: false
       replaceRing: true
-      replaceDoveHole: true
       testOpenAfter: !<float> 0.000000
       seed: !<float> 7.000000
       debug: true
@@ -96,9 +92,7 @@
     - '// @input vec4 chunkColor = {0.95,0.92,0.86,1} {"widget":"color"}'
     - '// @input vec4 lineColor = {1,0.96,0.9,1} {"widget":"color"}'
     - "// @input float openDistance = 130 {\"hint\":\"With flow set: open when the wearer's head comes within this many cm of the crack, so it breaks in front of them and not under their feet. 0 never opens it this way.\"}"
-    - '// @input bool openWithEggHatch {"hint":"With flow set and the dove area running: open when the chosen egg starts to hatch, not on arrival"}'
     - '// @input bool replaceRing = true {"hint":"With flow set: hide the placeholder ring once the crack is showing"}'
-    - "// @input bool replaceDoveHole = true {\"hint\":\"When the dove area runs its own crack and sky hole: on = this crack, hole and sky are drawn in place of the dove area's. Off = the dove area draws them and this only adds the chunks.\"}"
     - '// @input float testOpenAfter {"hint":"For testing: open by itself this many seconds after the lines appear. 0 waits for the wearer."}'
     - '// @input float seed = 7 {"hint":"The same number always gives the same crack"}'
     - // @input bool debug = true

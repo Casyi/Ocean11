@@ -1,0 +1,57 @@
+- !<ObjectPrefab/391639f8-a58d-4a52-9110-89c861955e79>
+  PackagePath: ""
+  objects:
+    - !<own> 9778b67c-1057-4c46-b7b8-e2cc31da5b76
+  LazyLoading: false
+  RetainAssets: true
+  PreviewEnvironment: !<reference> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/63e2567a-829b-4c91-bc7e-663ca0efc806>
+  PrefabRemaps:
+    []
+  Name: Egg 3
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000009}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 10.000000, y: 10.000000, z: 13.000404}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> eefce949-4b23-485c-adc2-ef0f6ca6b727
+- !<SceneObject/9778b67c-1057-4c46-b7b8-e2cc31da5b76>
+  PrefabRemaps:
+    []
+  Name: Egg
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 63e2567a-829b-4c91-bc7e-663ca0efc806
+  Components:
+    []
+- !<RenderMeshVisual/eefce949-4b23-485c-adc2-ef0f6ca6b727>
+  PrefabRemaps:
+    []
+  Name: component_0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 520d5dbf-5911-43a8-98eb-5eee291ccbc9
+  Mesh: !<reference> c7fae960-f5b6-4834-ab31-49cd3de5c0aa
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    Key 1: 0.000000

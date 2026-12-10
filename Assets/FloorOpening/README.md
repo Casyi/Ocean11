@@ -93,7 +93,19 @@ From Max van Leeuwen's talk "Make Stuff Move" (UnitedXR Europe 2026, 19:40–21:
 | Thick rigid slabs with the floor's picture on top and plain sides | How the picture is put on (he does not say how he does it): a frozen frame and the camera's own calibration |
 | | Cutting the pieces at load time to fit any outline |
 
-Inputs: **Open Distance**, **Test Open After** (Preview: break by itself after so many seconds), **Test Hold At**
+### In the integrated scene
+
+The scene has its own `FloorOpening` object, switched off, and bozxm's `Core/Scripts/FloorOpeningOption` on the hatch
+spot. When area B's crack opens (`GameBus.floorOpened`), the option:
+
+1. puts the opening there, turned to the wearer, and switches it on;
+2. hides the old crack's meshes in the same frame.
+
+The object's `FloorBreakReveal` has **Break When Shown** on, so the floor breaks there at once, with no hint crack.
+Area B's crack lines are the hint before it. Its pieces fall into the sky, and the egg and dove come up through the
+open hole.
+
+Inputs: **Break When Shown**, **Open Distance**, **Test Open After** (Preview: break by itself after so many seconds), **Test Hold At**
 (Preview: freeze the fall for screenshots), **Picture Gain** (brightness of the floor picture), **Piece Count**,
 **Seed**, and optional **Crack Sound** and **Break Sound**. Other scripts can call `breakNow()`, `isOpen()` and
 `onOpened(cb)`.

@@ -19,6 +19,7 @@
 // Lifecycle: onAwake touches only own inputs (validate, capture dove base scale, build the face,
 // disable dove, bind events). Everything else runs when playHatch() is called by a sibling.
 
+import { Head } from "../../Core/Scripts/Head"
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { EggElement } from "./DovePetSceneContracts"
 import { DovePetHatchEffects, easeOutBack } from "./DovePetHatchEffects"
@@ -46,6 +47,7 @@ const SQUASH_SEC = 0.14
 const CRACK_STRETCH_SEC = 0.5 // shake and stretch up
 const CRACK_SQUASH_SEC = 0.14 // gather down, then burst
 const POP_SEC = 0.6
+const POP_AIR_SEC = 1.6 // hatched in the air: grow in, then the jump down to the floor
 const POP_JUMP_CM = 4
 const WOBBLE_ACTIVE_FRACTION = 0.7 // rest of each pulse slot is a pause
 const WOBBLE_MIN_DEG = 10
@@ -78,6 +80,13 @@ const GROW_SEC = 1.1 // the grow-up bounce
 const FEED_FLY_UP_SEC = 0.9 // flutter up to the seeds in the hand
 const FEED_PECK_SEC = 1.8 // three pecks at the seeds
 const FEED_FLY_DOWN_SEC = 0.8 // flutter back down to the floor
+// Leading the wearer to a place: the dove flies a little below eye level toward it, and hovers
+// where it is (facing the wearer) when they fall too far behind.
+const LEAD_SPEED_CM = 55 // per second
+const LEAD_BELOW_EYES_CM = 40
+const LEAD_WAIT_CM = 170 // further than this from the wearer: it waits
+const LEAD_GO_CM = 130 // back within this: it flies on
+const LEAD_LAND_SEC = 1.0
 
 const enum Perch {
   None = 0,
@@ -242,9 +251,13 @@ export class DovePetHatchController extends BaseScriptComponent {
   private onHandFedEvent = new Event<void>()
   /** The dove has pecked up the seeds held in the wearer's hand (it then flies back down). */
   readonly onHandFed: PublicApi<void> = this.onHandFedEvent.publicApi()
+  private onLeadWaitingEvent = new Event<boolean>()
+  /** Leading: true when the dove stops to wait for the wearer, false when it flies on. */
+  readonly onLeadWaiting: PublicApi<boolean> = this.onLeadWaitingEvent.publicApi()
 
   private wired = false
   private stage: Stage = Stage.Idle
+  private landPos: vec3 | null = null // hatching in the air: where the chick lands on the floor
   private stageStart = 0
 
   private doveTransform: Transform = null
@@ -305,6 +318,11 @@ export class DovePetHatchController extends BaseScriptComponent {
   private growStart = -10
   // Feeding from the hand: 0 none, 1 flying up, 2 pecking, 3 flying down.
   private feedPhase = 0
+  private leadPhase = 0 // 0 off, 1 leading, 2 landing
+  private leadGoal: vec3 = vec3.zero()
+  private leadWaiting = false
+  private leadFrom: vec3 = vec3.zero()
+  private leadStart = 0
   private feedStart = 0
   private feedFrom: vec3 = vec3.zero()
   private feedTarget: (() => vec3 | null) | null = null
@@ -350,7 +368,11 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   /** Runs hop -> wobble -> crack -> burst -> pop (-> idle). Cancels any running sequence first. */
-  playHatch(egg: SceneObject, element: EggElement, position: vec3, viewerPosition: vec3): void {
+  /**
+   * Hatch the egg at position. With landAt, the egg hatches where it floats (position, in the
+   * air) and the chick jumps down from there to landAt on the floor.
+   */
+  playHatch(egg: SceneObject, element: EggElement, position: vec3, viewerPosition: vec3, landAt: vec3 | null = null): void {
     if (!this.wired) {
       print("[DovePetHatchController] playHatch ignored - babyDove not wired.")
       return
@@ -367,6 +389,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.eggBaseScale = this.eggTransform.getLocalScale()
     this.element = element
     this.targetPos = new vec3(position.x, position.y, position.z)
+    this.landPos = landAt
 
     // Egg: treat its front as +Z. Rotating +Z by θ about +Y gives (sinθ, 0, cosθ) => θ = atan2(dx, dz).
     this.eggYaw = quat.angleAxis(this.yawToward(position, viewerPosition, true), vec3.up())
@@ -468,6 +491,91 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.feedPhase = 1
     this.feedStart = getTime()
     this.onChirpEvent.invoke()
+  }
+
+  /** The dove flies ahead of the wearer to `goal` (a floor spot) and waits there. */
+  startLead(goal: vec3): void {
+    if (!this.wired || this.stage !== Stage.DoveIdle) return
+    if (this.perch !== Perch.None) {
+      this.perch = Perch.None
+      this.onPerchChangedEvent.invoke(false)
+    }
+    this.foodTarget = null
+    this.leadGoal = goal
+    this.leadPhase = 1
+    this.leadWaiting = false
+    this.onChirpEvent.invoke()
+  }
+
+  /** Stops leading: the dove flutters down to the floor where it is. */
+  stopLead(): void {
+    if (this.leadPhase !== 1) return
+    this.leadPhase = 2
+    this.leadFrom = this.dovePos
+    this.leadStart = getTime()
+    if (this.leadWaiting) {
+      this.leadWaiting = false
+      this.onLeadWaitingEvent.invoke(false)
+    }
+  }
+
+  isLeading(): boolean {
+    return this.leadPhase !== 0
+  }
+
+  private updateLead(now: number, dt: number, growLift: number): void {
+    const b = this.doveBaseScale
+    const viewer = this.viewerPos()
+    let pos = this.dovePos
+    let faceYaw = this.doveYawAngle
+    let roll = 8 * Math.sin(now * 26)
+    const sx = 1 + 0.07 * Math.sin(now * 38)
+    if (this.leadPhase === 1) {
+      const eyeY = viewer !== null ? viewer.y : this.leadGoal.y + 160
+      const above = new vec3(this.leadGoal.x, eyeY - LEAD_BELOW_EYES_CM, this.leadGoal.z)
+      let far = 0
+      if (viewer !== null) far = Math.sqrt((pos.x - viewer.x) * (pos.x - viewer.x) + (pos.z - viewer.z) * (pos.z - viewer.z))
+      const wasWaiting = this.leadWaiting
+      // It only flies on while the wearer can see it; out of view it waits too.
+      const seen = Head.sees(pos, 40)
+      if (!this.leadWaiting && (far > LEAD_WAIT_CM || !seen)) this.leadWaiting = true
+      else if (this.leadWaiting && far < LEAD_GO_CM && seen) this.leadWaiting = false
+      if (wasWaiting !== this.leadWaiting) this.onLeadWaitingEvent.invoke(this.leadWaiting)
+      const to = above.sub(pos)
+      if (!this.leadWaiting && to.length > 2) {
+        const step = Math.min(to.length, LEAD_SPEED_CM * dt)
+        pos = pos.add(to.normalize().uniformScale(step))
+        faceYaw = this.yawToward(pos, above, this.doveFrontIsPlusZ)
+      } else if (viewer !== null) {
+        // Waiting (or there): flaps in place, turned to the wearer.
+        faceYaw = this.yawToward(pos, viewer, this.doveFrontIsPlusZ)
+        roll = 5 * Math.sin(now * 20)
+      }
+      pos = new vec3(pos.x, pos.y, pos.z)
+      this.dovePos = pos
+      pos = pos.add(new vec3(0, 2 * Math.sin(now * 6), 0))
+    } else {
+      const u = Math.min(1, (now - this.leadStart) / LEAD_LAND_SEC)
+      const e = u * u * (3 - 2 * u)
+      const floor = new vec3(this.leadFrom.x, this.leadGoal.y, this.leadFrom.z)
+      pos = vec3.lerp(this.leadFrom, floor, e)
+      if (viewer !== null) faceYaw = this.yawToward(pos, viewer, this.doveFrontIsPlusZ)
+      this.dovePos = pos
+      if (u >= 1) {
+        this.dovePos = floor
+        this.doveHome = floor
+        this.leadPhase = 0
+        this.perchBlocked = true
+        this.startMove(Move.Hop, now)
+      }
+    }
+    this.doveYawAngle += wrapAngle(faceYaw - this.doveYawAngle) * Math.min(1, dt * TURN_SPEED * 2)
+    const rot = quat
+      .angleAxis(this.doveYawAngle, vec3.up())
+      .multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward()))
+    this.doveTransform.setWorldRotation(rot)
+    this.doveTransform.setWorldPosition(pos.add(new vec3(0, growLift, 0)))
+    this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y, b.z * sx))
   }
 
   isHandFeeding(): boolean {
@@ -725,7 +833,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     const u = Math.min(1, t / DROP_SEC)
     // Arc from where the egg was to the spot, with a spin of joy on the way.
     const e = u * u * (3 - 2 * u)
-    const peak = Math.max(this.dropHeightCm * 0.5, this.hopStart.y - this.targetPos.y + 4)
+    const peak = this.landPos ? 3 : Math.max(this.dropHeightCm * 0.5, this.hopStart.y - this.targetPos.y + 4)
     const arc = 4 * u * (1 - u) * peak
     const p = vec3.lerp(this.hopStart, this.targetPos, e)
     const y = this.hopStart.y + (this.targetPos.y - this.hopStart.y) * (u * u) + arc
@@ -838,9 +946,10 @@ export class DovePetHatchController extends BaseScriptComponent {
     const eggVisual = this.findVisual(this.egg)
     this.effects.setFallbackMaterial(eggVisual ? eggVisual.mainMaterial : null)
     const center = this.targetPos.add(new vec3(0, 3, 0))
-    this.effects.burstShell(eggVisual, center, this.targetPos.y, SHELL_PIECES)
-    this.effects.burstSparkles(center, this.tintFor(this.element), SPARKLES)
-    this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 1)
+    const floorY = this.landPos ? this.landPos.y : this.targetPos.y
+    this.effects.burstShell(eggVisual, center, floorY, SHELL_PIECES)
+    this.effects.burstSparkles(center, this.tintFor(this.element), this.landPos ? SPARKLES * 2 : SPARKLES)
+    if (!this.landPos) this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 1)
 
     this.eggTransform.setWorldPosition(this.targetPos)
     this.eggTransform.setWorldRotation(this.eggYaw)
@@ -856,8 +965,9 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.egg = null
     this.eggTransform = null
     this.applyTint(this.element)
-    this.doveHome = this.targetPos
-    this.dovePos = this.targetPos
+    const home = this.landPos ? this.landPos : this.targetPos
+    this.doveHome = home
+    this.dovePos = home
     this.doveTransform.setLocalScale(this.doveBaseScale.uniformScale(0.001))
     this.doveTransform.setWorldPosition(this.targetPos)
     this.doveTransform.setWorldRotation(quat.angleAxis(this.doveYawAngle, vec3.up()))
@@ -867,20 +977,33 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   private updatePop(t: number): void {
-    const u = Math.min(1, t / POP_SEC)
-    const s = Math.max(0.001, easeOutBack(u))
+    const u = Math.min(1, t / (this.landPos ? POP_AIR_SEC : POP_SEC))
+    const s = Math.max(0.001, easeOutBack(this.landPos ? Math.min(1, u / 0.35) : u))
     // Squash-stretch while it pops: tall in the air, wide on landing.
     const stretch = 1 + 0.15 * Math.sin(u * Math.PI)
     const b = this.doveBaseScale
     this.doveTransform.setLocalScale(new vec3(b.x * s / Math.sqrt(stretch), b.y * s * stretch, b.z * s / Math.sqrt(stretch)))
     // A jump and a full happy spin that ends facing the user.
     const jump = 4 * u * (1 - u) * POP_JUMP_CM
-    this.doveTransform.setWorldPosition(this.targetPos.add(new vec3(0, jump, 0)))
+    if (this.landPos) {
+      // Born in the air: it grows in where the egg was, then jumps down in an arc to the floor.
+      const air = Math.min(1, u / 0.35)
+      const d = Math.max(0, (u - 0.35) / 0.65)
+      const arc = 4 * d * (1 - d) * 18
+      const p = vec3.lerp(this.targetPos, this.landPos, d * d)
+      this.doveTransform.setWorldPosition(new vec3(p.x, p.y + arc * (air >= 1 ? 1 : 0), p.z))
+    } else {
+      this.doveTransform.setWorldPosition(this.targetPos.add(new vec3(0, jump, 0)))
+    }
     const spin = (1 - easeOutCubic(u)) * Math.PI * 2
     this.doveTransform.setWorldRotation(quat.angleAxis(this.doveYawAngle + spin, vec3.up()))
     // The smile grows in during the second half.
     this.setSmile(u < 0.5 ? 0 : easeOutBack((u - 0.5) / 0.5))
     if (u >= 1) {
+      if (this.landPos) {
+        this.targetPos = this.landPos
+        this.landPos = null
+      }
       this.doveTransform.setLocalScale(this.doveBaseScale)
       this.doveTransform.setWorldPosition(this.targetPos)
       this.setSmile(1)
@@ -941,6 +1064,10 @@ export class DovePetHatchController extends BaseScriptComponent {
     const growLift = this.updateGrowth(now)
     if (this.feedPhase !== 0) {
       this.updateHandFeed(now, dt, growLift)
+      return
+    }
+    if (this.leadPhase !== 0) {
+      this.updateLead(now, dt, growLift)
       return
     }
     if (this.updatePerch(now, dt)) {
@@ -1413,7 +1540,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     const flat = Math.sqrt(d.x * d.x + d.z * d.z) / dt
     const up = Math.abs(d.y) / dt
     let clip = "Idle"
-    if (this.feedPhase === 1 || this.feedPhase === 3 || this.perch === Perch.HopOn || this.perch === Perch.HopOff ||
+    if (this.feedPhase === 1 || this.feedPhase === 3 || this.leadPhase !== 0 || this.perch === Perch.HopOn || this.perch === Perch.HopOff ||
         this.stage === Stage.Pop) {
       clip = "Flap"
     } else if (up > 40 && flat < 20) {

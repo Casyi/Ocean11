@@ -1,0 +1,28 @@
+- !<AssetImportMetadata/858ad36c-a7d8-4b77-9918-ea05bf5b229d>
+  ImportedAssetIds:
+    place_pigeon_soldier_50k: !<reference> be6e8d33-cba5-4524-862d-16a8add115a4
+  ImporterName: GaussianSplattingAssetImporter
+  PrimaryAsset: !<reference> be6e8d33-cba5-4524-862d-16a8add115a4
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    place_pigeon_soldier_50k: !<own> 6e2010d7-d938-42d4-9353-69ac52d7ee89
+  DependentFiles:
+    []
+  ImporterSettings: !<GaussianSplattingImporterSettings>
+    CompressionProfile: Balanced
+    BitsCenter: 10
+    BitsScale: 10
+    BitsRotation: 8
+    QuatPackingMethod: Automatic
+    BitsColor: 7
+    PreserveOrder: false
+    MinimumOpacity: 0.000000
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<GaussianSplattingAssetData/6e2010d7-d938-42d4-9353-69ac52d7ee89>
+  Recenter: false
+  Pivot: {x: 0.000000, y: 0.000000, z: 0.000000}
+  FlipXY: false
+  Scale: 1.000000

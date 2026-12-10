@@ -10,12 +10,14 @@
 // photo gives no particles.
 
 import { IK } from "InteractionKit.lspkg/IK"
-import { CaptureBus } from "./CaptureBus"
+import { GameBus } from "../../Core/Scripts/GameBus"
 import { MemoryParticles } from "./MemoryParticles"
 import { MemorySplatDrop } from "./MemorySplatDrop"
 import { PhotoBirds3D } from "./PhotoBirds3D"
 import { PhotoPalette } from "./PhotoPalette"
 import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
+import { Head } from "../../Core/Scripts/Head"
+import { Floor } from "../../Core/Scripts/Floor"
 
 interface CourierPhoto {
   id: string
@@ -67,8 +69,8 @@ export class MemoryCourier extends BaseScriptComponent {
   landing: string = "floor"
 
   @input
-  @hint("Floor height below the eyes, cm")
-  floorBelowHead: number = 150
+  @hint("On: the bird that ate the photo circles the wearer (touch: photo, again: bird); its splat is made in the background and shown only in the memory museum.")
+  photoBirdsOnly: boolean = true
 
   @input
   @hint("Distance of the birds' circle in front of the user, cm")
@@ -112,11 +114,33 @@ export class MemoryCourier extends BaseScriptComponent {
   }
 
   /** The dove has taken this photo: start its memory. */
-  addPhoto(id: string, photo: Texture | null, fov: number | null): void {
+  addPhoto(id: string, photo: Texture | null, fov: number | null, eatenAt: vec3 | null = null): void {
     const p: CourierPhoto = { id, photo, fov, state: "working", memory: null, stage: "away", elapsed: 0, note: "" }
     this.photos.push(p)
+    if (this.photoBirdsOnly) {
+      // The bird that ate the photo is now made of it, and joins the circle from where it ate.
+      // Its splat memory is made in the background, for the museum.
+      p.stage = "bird"
+      const from = eatenAt ? eatenAt : this.headFrame().pos.add(this.headFrame().fwd.uniformScale(60))
+      this.birds.addBird(id, photo, from)
+      GameBus.onCourierReturned.invoke({ photoId: id, birdCount: this.birds.count() })
+      this.hint("Your photo became a bird.\nTouch it to see your photo", 5)
+      print("[MemoryCourier] photo " + id + " is a bird now; its memory is being made for the museum")
+      this.startMemory(p)
+      return
+    }
     this.startMemory(p)
     print("[MemoryCourier] photo " + id + " away (" + this.awayCount() + " away)")
+  }
+
+  /** Every photo so far, oldest first, for the memory museum. memory: the splat (or the test one), null while not ready. */
+  museumPhotos(): { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null }[] {
+    const out: { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null }[] = []
+    for (const p of this.photos) {
+      const mem = p.memory ? p.memory : this.testMemory && p.state !== "working" ? this.testMemory : null
+      out.push({ id: p.id, photo: p.photo, state: p.state, note: p.note, memory: mem })
+    }
+    return out
   }
 
   /** Every photo still away comes back now (demo / forceReturn). */
@@ -125,13 +149,7 @@ export class MemoryCourier extends BaseScriptComponent {
   }
 
   private onStart(): void {
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const o = global.scene.getRootObject(i)
-      if (o.getComponent("Component.Camera")) {
-        this.camera = o
-        break
-      }
-    }
+    this.camera = Head.object()
     if (!this.birds || !this.palette || !this.camera) {
       print("[MemoryCourier] ERROR: birds, palette or camera missing")
       return
@@ -150,7 +168,7 @@ export class MemoryCourier extends BaseScriptComponent {
   }
 
   private sfx(name: string, at: vec3): void {
-    CaptureBus.onSfx.invoke({ name, position: at })
+    GameBus.onSfx.invoke({ name, position: at })
   }
 
   private headFrame(): { pos: vec3; fwd: vec3; right: vec3 } {
@@ -166,11 +184,11 @@ export class MemoryCourier extends BaseScriptComponent {
   // ---------------------------------------------------------------- memory
 
   private startMemory(p: CourierPhoto): void {
-    CaptureBus.memoryStarted.invoke({ photoId: p.id })
+    GameBus.memoryStarted.invoke({ photoId: p.id })
     const fail = (reason: string) => {
       print("[MemoryCourier] memory " + p.id + " failed: " + reason)
       p.state = "failed"
-      CaptureBus.memoryFailed.invoke({ photoId: p.id, reason })
+      GameBus.memoryFailed.invoke({ photoId: p.id, reason })
     }
     try {
       if (!this.client) this.client = new MemoryClient(this)
@@ -191,7 +209,8 @@ export class MemoryCourier extends BaseScriptComponent {
           p.state = "ready"
           p.memory = result.asset
           print("[MemoryCourier] memory " + p.id + " ready: " + result.splats + " splats in " + result.seconds.toFixed(1) + " s")
-          CaptureBus.memoryReady.invoke({ photoId: p.id, memory: result })
+          GameBus.memoryReady.invoke({ photoId: p.id, memory: result })
+          if (this.photoBirdsOnly) this.hint("A memory is ready.\nPoke Museum on your left hand", 4)
         })
         .catch((e) => {
           if (this.ready) fail("" + e)
@@ -215,13 +234,19 @@ export class MemoryCourier extends BaseScriptComponent {
     const from = h.pos.add(h.fwd.uniformScale(350)).add(vec3.up().uniformScale(120)).add(h.right.uniformScale(80))
     this.birds.addBird(p.id, p.photo, from)
     this.sfx("flock_return", from)
-    CaptureBus.onCourierReturned.invoke({ photoId: p.id, birdCount: this.birds.count() })
+    GameBus.onCourierReturned.invoke({ photoId: p.id, birdCount: this.birds.count() })
     this.hint(this.memoryOf(p) ? "A bird brought a memory back!\nPoke it" : "A bird brought your photo back\nPoke it", 4)
   }
 
   private onBirdTouched(id: string): void {
     const p = this.find(id)
     if (!p || p.stage !== "bird") return
+    if (this.photoBirdsOnly) {
+      const showing = this.birds.togglePreview(id)
+      this.sfx(showing ? "memory_open" : "card_catch", this.birds.birdPosition(id) || this.headFrame().pos)
+      this.hint(showing ? "Touch it again to make it a bird" : "", showing ? 3 : 0.1)
+      return
+    }
     const at = this.birds.birdPosition(id) || this.headFrame().pos
     const h = this.headFrame()
     this.birds.removeBird(id, at.add(vec3.up().uniformScale(150)).add(h.fwd.uniformScale(250)))
@@ -229,7 +254,7 @@ export class MemoryCourier extends BaseScriptComponent {
     p.stage = "palette"
     this.sfx("card_drop", at)
     this.sfx("card_catch", at)
-    CaptureBus.onPhotoCaught.invoke({ photoId: id, handPosition: at })
+    GameBus.onPhotoCaught.invoke({ photoId: id, handPosition: at })
     this.hint(
       this.memoryOf(p)
         ? "It's in your left hand.\nOpen your palm, pinch the photo,\npull the memory out"
@@ -321,7 +346,7 @@ export class MemoryCourier extends BaseScriptComponent {
     this.palette.setHidden(id, false) // the photo returns to the palette
     const h = this.headFrame()
     const drop = at ? at : h.pos.add(h.fwd.uniformScale(50))
-    const floorY = h.pos.y - Math.max(20, this.floorBelowHead)
+    const floorY = Floor.y()
     const mode = this.landing === "hand" ? "hand" : "floor"
     this.particles.release(mode, drop, floorY, (spot: vec3) => this.onLanded(id, spot, mode))
   }
@@ -348,7 +373,7 @@ export class MemoryCourier extends BaseScriptComponent {
       if (this.particles) this.particles.fadeOut(0.4, 1.4)
     }
     print("[MemoryCourier] memory " + id + " landed (" + mode + ") at " + spot.x.toFixed(0) + " " + spot.y.toFixed(0) + " " + spot.z.toFixed(0))
-    CaptureBus.onMemoryOpened.invoke({ photoId: id, worldPosition: spot, worldRotation: t.getWorldRotation(), anchor, landing: mode })
+    GameBus.onMemoryOpened.invoke({ photoId: id, worldPosition: spot, worldRotation: t.getWorldRotation(), anchor, landing: mode })
   }
 
   // ---------------------------------------------------------------- per frame

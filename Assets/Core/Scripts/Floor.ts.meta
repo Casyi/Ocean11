@@ -1,0 +1,50 @@
+- !<AssetImportMetadata/e24c745a-d4e3-421f-8a5b-1fb69a90fe5f>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 74986d1a-e6ad-44da-8884-2fd56670f038
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 74986d1a-e6ad-44da-8884-2fd56670f038
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> a3633936-dce7-4281-9e19-ff14b861956b
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/a3633936-dce7-4281-9e19-ff14b861956b>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: c832dcd4-a713-4726-b1b2-224515089245
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    debug: false
+    eyeHeight: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - eyeHeight: !<float> 160.000000
+      debug: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input float eyeHeight = 160 {"hint":"Assumed eye height above the floor (cm), used until the floor is found"}'
+    - '// @input bool debug {"hint":"Print floor detection progress"}'

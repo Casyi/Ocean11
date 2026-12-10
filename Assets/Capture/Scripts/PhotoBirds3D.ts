@@ -2,21 +2,27 @@
 // Area C, M7: one 3D dove per photo, with the photo projected across its body and wings (like a
 // slide projector shining the photo onto the model), so it reads as a bird cut out of the memory.
 //
-// The dove's shape is read once from the courier dove model (modelVisual) and split into a left
-// and a right half that beat like wings. All birds share these two meshes; each bird only has its
-// own material (its photo). Birds circle a centre point given by setCenter(); poke or pinch one and
-// the touch listeners get its photo id.
+// Each bird is Casyi's rigged pigeon (Pigeons.dress, its own Flap animation) carrying a copy of the
+// photo card under it, turned to the wearer: the way the pigeon was made to be used.
+// Fallback (riggedPigeon off, or no pigeon prefab): the old dove mesh, split into a left and a right
+// half that beat like wings, with the photo projected across it.
+// Birds circle a centre point given by setCenter(); poke or pinch one and the touch listeners get
+// its photo id.
 //
 // Public API: addBird(id, photo, from), removeBird(id, away), setCenter(c), birdPosition(id),
 // hasBird(id), count(), addTouchListener(fn), removeTouchListener(fn).
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { Head } from "../../Core/Scripts/Head"
+import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
 
 interface PhotoBird {
   id: string
   root: SceneObject
-  left: SceneObject
-  right: SceneObject
+  left: SceneObject | null
+  right: SceneObject | null
+  pigeon: Pigeon | null
+  card: SceneObject | null
   material: Material
   pos: vec3
   angle: number
@@ -26,27 +32,47 @@ interface PhotoBird {
   leaving: boolean
   away: vec3
   leaveLeft: number
+  preview: boolean
 }
 
 @component
 export class PhotoBirds3D extends BaseScriptComponent {
   @input
+  @hint("On: each bird is the rigged, animated pigeon carrying the photo card. Off: the old split dove mesh with the photo on it.")
+  riggedPigeon: boolean = true
+
+  @input
   @allowUndefined
-  @hint("Bird shape: a mesh asset (e.g. the adult dove). If empty, the Model Visual below is used")
+  @hint("CaptureFlow's photo card root: copied under each pigeon to carry the photo")
+  cardTemplate: SceneObject
+
+  @input
+  @hint("Name of the mesh inside the card that shows the photo")
+  photoFaceName: string = "CardPhotoFace"
+
+  @input
+  @hint("Pigeon length, beak to tail, cm")
+  pigeonLengthCm: number = 30
+
+  @input
+  @hint("On: each bird is a sky bird whose body shows the photo (no card under it); touching it turns it into the photo and back")
+  photoSkin: boolean = true
+
+  @input
+  @hint("Width of the photo when a bird turns into it, cm")
+  previewWidthCm: number = 32
+
+  @input
+  @hint("Width of the carried photo card, cm")
+  cardWidthCm: number = 14
+
+  @input
+  @hint("Bird shape: a mesh asset (the adult dove, Capture/Models)")
   modelMesh: RenderMesh
 
   @input
   @hint("Rotation applied to Model Mesh so its head points +Z and its back +Y (degrees)")
   modelRotation: vec3 = new vec3(0, 0, 0)
-
-  @input
-  @allowUndefined
-  @hint("Fallback shape: the dove model's mesh visual in the scene, e.g. the courier dove's mesh")
-  modelVisual: RenderMeshVisual
-
-  @input
-  @hint("The dove model's root object (its forward is +Z, up is +Y)")
-  modelRoot: SceneObject
 
   @input
   @hint("Unlit material to copy for each bird; its Base Texture becomes the photo (the card photo material)")
@@ -92,6 +118,8 @@ export class PhotoBirds3D extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => this.update())
   }
 
+  private lastTouchAt = -10
+
   addTouchListener(fn: (id: string) => void): void {
     this.listeners.push(fn)
   }
@@ -107,7 +135,7 @@ export class PhotoBirds3D extends BaseScriptComponent {
 
   count(): number {
     let n = 0
-    for (const b of this.birds) if (!b.leaving) n++
+    for (const b of this.birds) if (!b.leaving && !b.preview) n++
     return n
   }
 
@@ -122,14 +150,54 @@ export class PhotoBirds3D extends BaseScriptComponent {
 
   /** A new bird carrying `photo` flies in from `from` and joins the circle. */
   addBird(id: string, photo: Texture | null, from: vec3): void {
-    if (!this.built) this.build()
-    if (!this.leftMesh || !this.rightMesh) {
-      print("[PhotoBirds3D] no dove shape, bird not shown")
-      return
-    }
     this.removeBird(id, null)
     const root = global.scene.createSceneObject("PhotoBird_" + id)
     root.setParent(this.getSceneObject())
+    let pigeon: Pigeon | null = null
+    let card: SceneObject | null = null
+    if (this.riggedPigeon) {
+      const body = global.scene.createSceneObject("Pigeon")
+      body.setParent(root)
+      pigeon = Pigeons.dress(body, { lengthCm: this.pigeonLengthCm || 30, growth: 1, clip: "Flap", name: "PhotoPigeon", sky: this.photoSkin })
+      if (!pigeon) body.destroy()
+      else {
+        card = this.makeCard(root, photo)
+        if (this.photoSkin) {
+          // The bird is the photo: its body shows it; the card only comes out when touched.
+          if (photo) pigeon.setPicture(photo)
+          if (card) card.enabled = false
+        }
+      }
+    }
+    if (pigeon && this.photoSkin) {
+      this.addTouch(root, id, 0, this.touchRadius + 2)
+      root.getTransform().setWorldPosition(from)
+      this.birds.push({
+        id, root, left: null, right: null, pigeon, card, material: null as any, pos: from,
+        angle: Math.random() * Math.PI * 2, height: (Math.random() - 0.5) * 16, phase: Math.random() * Math.PI * 2,
+        scale: 1, leaving: false, away: from, leaveLeft: 0, preview: false
+      })
+      print("[PhotoBirds3D] photo bird " + id + " (the photo is its body), " + this.count() + " circling")
+      return
+    }
+    if (pigeon) {
+      this.addTouch(root, id, card ? -8 : 0, card ? this.touchRadius + 4 : this.touchRadius)
+      root.getTransform().setWorldPosition(from)
+      this.birds.push({
+        id, root, left: null, right: null, pigeon, card, material: null as any, pos: from,
+        angle: Math.random() * Math.PI * 2, height: (Math.random() - 0.5) * 16, phase: Math.random() * Math.PI * 2,
+        scale: 0.3, leaving: false, away: from, leaveLeft: 0, preview: false
+      })
+      print("[PhotoBirds3D] pigeon " + id + " arriving with the photo (" + this.count() + " circling)")
+      return
+    }
+    // Fallback: the split dove mesh.
+    if (!this.built) this.build()
+    if (!this.leftMesh || !this.rightMesh) {
+      print("[PhotoBirds3D] no pigeon and no dove shape, bird not shown")
+      root.destroy()
+      return
+    }
     let material: Material
     if (this.photoMaterial) {
       material = this.photoMaterial.clone()
@@ -150,24 +218,7 @@ export class PhotoBirds3D extends BaseScriptComponent {
     }
     const left = half("Left", this.leftMesh)
     const right = half("Right", this.rightMesh)
-
-    // Touch: a sphere around the whole bird.
-    const touch = global.scene.createSceneObject("PhotoBirdTouch")
-    touch.setParent(root)
-    const collider = touch.createComponent("Physics.ColliderComponent") as ColliderComponent
-    const shape = Shape.createSphereShape()
-    shape.radius = this.touchRadius
-    collider.shape = shape
-    const inter = touch.createComponent(Interactable.getTypeName()) as Interactable
-    inter.targetingMode = 7 // direct, indirect and poke
-    inter.colliders = [collider]
-    inter.onTriggerStart.add(() => {
-      const b = this.find(id)
-      if (!b || b.leaving) return
-      print("[PhotoBirds3D] bird " + id + " touched")
-      const list = this.listeners.slice()
-      for (let k = 0; k < list.length; k++) list[k](id)
-    })
+    this.addTouch(root, id, 0, this.touchRadius)
 
     root.getTransform().setWorldPosition(from)
     this.birds.push({
@@ -175,6 +226,8 @@ export class PhotoBirds3D extends BaseScriptComponent {
       root,
       left,
       right,
+      pigeon: null,
+      card: null,
       material,
       pos: from,
       angle: Math.random() * Math.PI * 2,
@@ -183,9 +236,22 @@ export class PhotoBirds3D extends BaseScriptComponent {
       scale: 0.3,
       leaving: false,
       away: from,
-      leaveLeft: 0
+      leaveLeft: 0,
+      preview: false
     })
     print("[PhotoBirds3D] bird " + id + " arriving (" + this.count() + " circling)")
+  }
+
+  /** Photo birds: the bird turns into its photo in front of the wearer, or back into the bird. */
+  togglePreview(id: string): boolean {
+    const b = this.find(id)
+    if (!b || b.leaving || !b.card) return false
+    b.preview = !b.preview
+    if (b.pigeon) b.pigeon.root.enabled = !b.preview
+    b.card.enabled = b.preview
+    b.card.getTransform().setLocalPosition(new vec3(0, b.preview ? 0 : -14, 0))
+    print("[PhotoBirds3D] bird " + id + (b.preview ? " shows its photo" : " is a bird again"))
+    return b.preview
   }
 
   /** The bird flies off toward `away` and disappears; with no `away` it vanishes at once. */
@@ -202,6 +268,82 @@ export class PhotoBirds3D extends BaseScriptComponent {
     b.leaveLeft = 3
   }
 
+  /** Touch: a sphere around the bird (and its card); a poke or pinch tells the listeners. */
+  private addTouch(root: SceneObject, id: string, y: number, radius: number): void {
+    const touch = global.scene.createSceneObject("PhotoBirdTouch")
+    touch.setParent(root)
+    touch.getTransform().setLocalPosition(new vec3(0, y, 0))
+    const collider = touch.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const shape = Shape.createSphereShape()
+    shape.radius = radius
+    collider.shape = shape
+    const inter = touch.createComponent(Interactable.getTypeName()) as Interactable
+    inter.targetingMode = 7 // direct, indirect and poke
+    inter.colliders = [collider]
+    inter.onTriggerStart.add(() => {
+      const b = this.find(id)
+      if (!b || b.leaving) return
+      const now = getTime()
+      if (now - this.lastTouchAt < 0.6) return // one poke can fire twice (poke + pinch)
+      this.lastTouchAt = now
+      print("[PhotoBirds3D] bird " + id + " touched")
+      const list = this.listeners.slice()
+      for (let k = 0; k < list.length; k++) list[k](id)
+    })
+  }
+
+  /** A copy of the photo card, showing `photo`, hanging under the pigeon. */
+  private makeCard(root: SceneObject, photo: Texture | null): SceneObject | null {
+    if (!this.cardTemplate) return null
+    const card = root.copyWholeHierarchy(this.cardTemplate)
+    card.name = "CarriedCard"
+    card.setParent(root)
+    card.enabled = true
+    card.getTransform().setLocalPosition(new vec3(0, -14, 0))
+    // Size it to cardWidthCm: measure its frame mesh in the world and scale to fit.
+    const ct = card.getTransform()
+    ct.setWorldScale(this.cardTemplate.getTransform().getWorldScale())
+    const width = this.worldWidth(card)
+    if (width > 0.001) ct.setWorldScale(ct.getWorldScale().uniformScale((this.cardWidthCm || 14) / width))
+    const face = this.findNamed(card, this.photoFaceName)
+    const visual = face ? (face.getComponent("Component.RenderMeshVisual") as RenderMeshVisual) : null
+    if (visual && photo) {
+      const mat = visual.mainMaterial.clone()
+      mat.mainPass.baseTex = photo
+      visual.mainMaterial = mat
+    }
+    // The copy must not react to touches itself: the bird's touch sphere does that.
+    this.removeInteraction(card)
+    return card
+  }
+
+  /** Widest world-space x size of the meshes in obj (cm). */
+  private worldWidth(obj: SceneObject): number {
+    let w = 0
+    const rmv = obj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (rmv && rmv.mesh) {
+      const size = rmv.mesh.aabbMax.sub(rmv.mesh.aabbMin)
+      w = Math.max(size.x, size.y) * obj.getTransform().getWorldScale().x
+    }
+    for (let i = 0; i < obj.getChildrenCount(); i++) w = Math.max(w, this.worldWidth(obj.getChild(i)))
+    return w
+  }
+
+  private removeInteraction(obj: SceneObject): void {
+    const its = obj.getComponents(Interactable.getTypeName()) as Interactable[]
+    for (const it of its) it.enabled = false
+    for (let i = 0; i < obj.getChildrenCount(); i++) this.removeInteraction(obj.getChild(i))
+  }
+
+  private findNamed(obj: SceneObject, name: string): SceneObject | null {
+    if (obj.name === name) return obj
+    for (let i = 0; i < obj.getChildrenCount(); i++) {
+      const f = this.findNamed(obj.getChild(i), name)
+      if (f) return f
+    }
+    return null
+  }
+
   private find(id: string): PhotoBird | null {
     for (const b of this.birds) if (b.id === id) return b
     return null
@@ -212,11 +354,11 @@ export class PhotoBirds3D extends BaseScriptComponent {
   /** Copies the dove's triangles, scales them to birdSize, projects the photo, splits L/R. */
   private build(): void {
     if (this.built) return
+    if (this.riggedPigeon) return // the split mesh is only built when a bird needs the fallback
     this.built = true
-    const useMesh = !!this.modelMesh
-    const mesh: RenderMesh | null = useMesh ? this.modelMesh : this.modelVisual ? this.modelVisual.mesh : null
+    const mesh: RenderMesh | null = this.modelMesh ? this.modelMesh : null
     if (!mesh) {
-      print("[PhotoBirds3D] WARNING: no model mesh or visual set")
+      print("[PhotoBirds3D] WARNING: no model mesh set")
       return
     }
     let pos: number[] = []
@@ -237,19 +379,10 @@ export class PhotoBirds3D extends BaseScriptComponent {
       print("[PhotoBirds3D] dove mesh is empty")
       return
     }
-    // Vertex positions in the model root's space (keeps the model's import rotation and scale).
-    let m: mat4
-    if (useMesh) {
-      const r = this.modelRotation || vec3.zero()
-      const q = quat.fromEulerAngles(r.x * MathUtils.DegToRad, r.y * MathUtils.DegToRad, r.z * MathUtils.DegToRad)
-      m = mat4.compose(vec3.zero(), q, vec3.one())
-    } else {
-      const visualWorld = this.modelVisual.getSceneObject().getTransform().getWorldTransform()
-      const rootInv = this.modelRoot
-        ? this.modelRoot.getTransform().getInvertedWorldTransform()
-        : this.modelVisual.getSceneObject().getTransform().getInvertedWorldTransform()
-      m = rootInv.mult(visualWorld)
-    }
+    // The model's rotation fix, so its head points +Z and its back +Y.
+    const r = this.modelRotation || vec3.zero()
+    const q = quat.fromEulerAngles(r.x * MathUtils.DegToRad, r.y * MathUtils.DegToRad, r.z * MathUtils.DegToRad)
+    const m = mat4.compose(vec3.zero(), q, vec3.one())
     const pts: vec3[] = []
     let mn = new vec3(1e9, 1e9, 1e9)
     let mx = new vec3(-1e9, -1e9, -1e9)
@@ -328,6 +461,9 @@ export class PhotoBirds3D extends BaseScriptComponent {
         target = b.away
         b.leaveLeft -= dt
         if (b.leaveLeft <= 0) gone.push(b)
+      } else if (b.preview) {
+        // Shown as its photo: in front of the wearer, large, facing them.
+        target = Head.inFront(55, -4)
       } else {
         // Evenly spread on the circle, drifting around it together.
         const a = this.time * 0.35 + (slot / active) * Math.PI * 2
@@ -340,7 +476,8 @@ export class PhotoBirds3D extends BaseScriptComponent {
       const prev = b.pos
       const follow = b.leaving ? 1.2 : 2.2
       b.pos = prev.add(target.sub(prev).uniformScale(Math.min(1, dt * follow)))
-      const want = b.leaving ? 0.2 : 1
+      const big = (this.previewWidthCm || 32) / Math.max(1, this.cardWidthCm || 14)
+      const want = b.leaving ? 0.2 : b.preview ? big : 1
       b.scale += (want - b.scale) * Math.min(1, dt * 1.5)
 
       const t = b.root.getTransform()
@@ -349,17 +486,27 @@ export class PhotoBirds3D extends BaseScriptComponent {
       // Face the way it flies (model forward is +Z), with a little bank.
       let dir = b.pos.sub(prev)
       if (dir.length < 0.001) dir = target.sub(b.pos)
-      if (dir.length > 0.001) {
+      if (b.preview) {
+        t.setWorldRotation(Head.faceUser(b.pos))
+      } else if (dir.length > 0.001) {
         const look = quat.lookAt(dir.normalize(), vec3.up())
         const bank = quat.angleAxis(0.25 * Math.sin(this.time * 0.8 + b.phase), vec3.forward())
         const cur = t.getWorldRotation()
         t.setWorldRotation(quat.slerp(cur, look.multiply(bank), Math.min(1, dt * 4)))
       }
-      // Wings: each half rolls around the body's long axis.
-      const beat = Math.sin(this.time * this.flapRate * Math.PI * 2 + b.phase)
-      const w = 0.55 * beat
-      b.left.getTransform().setLocalRotation(quat.angleAxis(w, vec3.forward()))
-      b.right.getTransform().setLocalRotation(quat.angleAxis(-w, vec3.forward()))
+      if (b.card && !isNull(b.card)) {
+        // The carried photo always turns to the wearer, so it can be seen.
+        const ct = b.card.getTransform()
+        const to = Head.position().sub(ct.getWorldPosition())
+        if (to.length > 1) ct.setWorldRotation(quat.angleAxis(Math.atan2(to.x, to.z), vec3.up()))
+      }
+      if (b.left && b.right) {
+        // Fallback mesh wings: each half rolls around the body's long axis.
+        const beat = Math.sin(this.time * this.flapRate * Math.PI * 2 + b.phase)
+        const w = 0.55 * beat
+        b.left.getTransform().setLocalRotation(quat.angleAxis(w, vec3.forward()))
+        b.right.getTransform().setLocalRotation(quat.angleAxis(-w, vec3.forward()))
+      }
     }
     for (const b of gone) {
       if (!isNull(b.root)) b.root.destroy()

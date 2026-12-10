@@ -102,8 +102,8 @@
     - '// @input Asset.ObjectPrefab pigeonPrefab {"hint":"Animated pigeon (Pigeon_v2 prefab with PigeonGrowth). Spawned inside babyDove at start and used instead of its mesh: starts as a baby and grows into the adult form. Leave empty to keep the old mesh."}'
     - '// @input float pigeonScale = 1 {"hint":"Size of the pigeon (its adult size; the baby is half of it)"}'
     - '// @input float pigeonYawDeg {"hint":"Turns the pigeon around the vertical axis (degrees) so its beak points where the dove faces"}'
-    - "// @input Asset.Material pigeonMaterial {\"hint\":\"Material the pigeon is drawn with on Spectacles: a skinning glTF material, e.g. the old dove's geometry_0_baked. Its own shader comes out black, which is see-through on the glasses.\"}"
-    - "// @input Asset.Texture pigeonTexture {\"hint\":\"The pigeon's colour texture (Pigeon_BaseColor)\"}"
+    - '// @input Asset.Material pigeonMaterial {"hint":"Optional: draw the pigeon with this material instead of its own (leave empty to keep its own shader)"}'
+    - '// @input Asset.Texture pigeonTexture {"hint":"Optional: texture for that material (only used with Pigeon Material)"}'
     - "// @input vec4 chickTint = {1,0.92,0.62,1} {\"hint\":\"Tint of the newly hatched chick; it fades to the texture's own colours as it grows up\", \"widget\":\"color\"}"
     - '// @input Asset.Material doveMaterial {"hint":"Optional dove material. If empty, the first RenderMeshVisual material under babyDove is used."}'
     - "// @input Asset.Material effectMaterial {\"hint\":\"Optional material for sparkles, hearts and the smile (an Unlit material gives the brightest colours). If empty, the egg's material is cloned.\"}"

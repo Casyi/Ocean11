@@ -1,0 +1,47 @@
+- !<AssetImportMetadata/39b41b82-38d1-41eb-a0c2-f4ba1e1183c7>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 6c8d4611-0555-47f4-bb1e-990497c3cf59
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 6c8d4611-0555-47f4-bb1e-990497c3cf59
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> c628ed64-c384-4485-af11-a10c5dd42e72
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/c628ed64-c384-4485-af11-a10c5dd42e72>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: e3afe884-da6b-489b-ac47-15a9387221a9
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    target: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - target: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject target {"hint":"The object that shows the place (MemoryGrab with its MemoryHandle)"}'

@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/07d302b8-7528-4795-8353-71a7e505415f>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 2f61763a-d88e-47d5-9de0-7021cbc4ca6e
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 2f61763a-d88e-47d5-9de0-7021cbc4ca6e
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> bc809524-8830-4aa3-9bb3-15dd9ce0a329
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/bc809524-8830-4aa3-9bb3-15dd9ce0a329>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 278be482-fc59-4a53-a3cb-f1d200cd4b65
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    defaultLengthCm: false
+    pigeonPrefab: false
+    yawDeg: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - pigeonPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      yawDeg: !<float> 0.000000
+      defaultLengthCm: !<float> 30.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - "// @input Asset.ObjectPrefab pigeonPrefab {\"hint\":\"Casyi's animated pigeon (Bird Export.lspkg/Pigeon_v2)\"}"
+    - "// @input float yawDeg {\"hint\":\"Turns every pigeon around the vertical axis (degrees) so its beak points along the bird's +Z\"}"
+    - '// @input float defaultLengthCm = 30 {"hint":"Adult length (cm) when a caller gives none"}'

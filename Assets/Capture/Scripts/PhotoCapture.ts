@@ -23,6 +23,7 @@ export interface ImageRect {
 }
 
 import { ARSnapshot, ARPixels } from "./ARSnapshot"
+import { Head } from "../../Core/Scripts/Head"
 
 interface CaptureJob {
   frame: ImageRect | null
@@ -558,14 +559,8 @@ export class PhotoCapture extends BaseScriptComponent {
   /** The tracked head: first root object with a Camera component (same rule as CaptureFlow). */
   private getHead(): SceneObject | null {
     if (this.headObject && !isNull(this.headObject)) return this.headObject
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const obj = global.scene.getRootObject(i)
-      if (obj.getComponent("Component.Camera")) {
-        this.headObject = obj
-        return obj
-      }
-    }
-    return null
+    this.headObject = Head.object()
+    return this.headObject
   }
 
   private cleanup(): void {

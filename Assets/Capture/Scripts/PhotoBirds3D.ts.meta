@@ -30,13 +30,18 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     birdSize: false
+    cardTemplate: false
+    cardWidthCm: false
     flapRate: false
     modelMesh: false
-    modelRoot: false
     modelRotation: false
-    modelVisual: false
+    photoFaceName: false
     photoMaterial: false
+    photoSkin: false
+    pigeonLengthCm: false
+    previewWidthCm: false
     projection: false
+    riggedPigeon: false
     spread: false
     touchRadius: false
   ScriptTypesHidden:
@@ -48,10 +53,15 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - modelMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+    - riggedPigeon: true
+      cardTemplate: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      photoFaceName: CardPhotoFace
+      pigeonLengthCm: !<float> 30.000000
+      photoSkin: true
+      previewWidthCm: !<float> 32.000000
+      cardWidthCm: !<float> 14.000000
+      modelMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
       modelRotation: !<Vec3> {x: 0.000000, y: 0.000000, z: 0.000000}
-      modelVisual: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
-      modelRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       photoMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       projection: top
       birdSize: !<float> 20.000000
@@ -62,10 +72,15 @@
     -
       {}
   InputLines:
-    - '// @input Asset.RenderMesh modelMesh {"hint":"Bird shape: a mesh asset (e.g. the adult dove). If empty, the Model Visual below is used"}'
+    - '// @input bool riggedPigeon = true {"hint":"On: each bird is the rigged, animated pigeon carrying the photo card. Off: the old split dove mesh with the photo on it."}'
+    - "// @input SceneObject cardTemplate {\"hint\":\"CaptureFlow's photo card root: copied under each pigeon to carry the photo\"}"
+    - '// @input string photoFaceName = "CardPhotoFace" {"hint":"Name of the mesh inside the card that shows the photo"}'
+    - '// @input float pigeonLengthCm = 30 {"hint":"Pigeon length, beak to tail, cm"}'
+    - '// @input bool photoSkin = true {"hint":"On: each bird is a sky bird whose body shows the photo (no card under it); touching it turns it into the photo and back"}'
+    - '// @input float previewWidthCm = 32 {"hint":"Width of the photo when a bird turns into it, cm"}'
+    - '// @input float cardWidthCm = 14 {"hint":"Width of the carried photo card, cm"}'
+    - '// @input Asset.RenderMesh modelMesh {"hint":"Bird shape: a mesh asset (the adult dove, Capture/Models)"}'
     - '// @input vec3 modelRotation = {0,0,0} {"hint":"Rotation applied to Model Mesh so its head points +Z and its back +Y (degrees)"}'
-    - "// @input Component.RenderMeshVisual modelVisual {\"hint\":\"Fallback shape: the dove model's mesh visual in the scene, e.g. the courier dove's mesh\"}"
-    - "// @input SceneObject modelRoot {\"hint\":\"The dove model's root object (its forward is +Z, up is +Y)\"}"
     - '// @input Asset.Material photoMaterial {"hint":"Unlit material to copy for each bird; its Base Texture becomes the photo (the card photo material)"}'
     - '// @input string projection = "top" {"hint":"Which way the photo is projected onto the dove", "widget":"combobox", "values":[{"label":"From above (wings show the photo)", "value":"top"}, {"label":"From the side (profile shows the photo)", "value":"side"}, {"label":"From the front", "value":"front"}]}'
     - '// @input float birdSize = 20 {"hint":"Bird length (longest side), cm"}'

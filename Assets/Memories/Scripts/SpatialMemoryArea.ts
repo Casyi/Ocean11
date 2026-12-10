@@ -7,6 +7,7 @@
 
 import {AvaliableApiTypes, RemoteServiceGatewayCredentials} from "RemoteServiceGateway.lspkg/RemoteServiceGatewayCredentials"
 import {SpatialImageAngleValidator} from "SpatialImage.lspkg/Scripts/SpatialImageAngleValidator"
+import { Head } from "../../Core/Scripts/Head"
 
 @component
 export class SpatialMemoryArea extends BaseScriptComponent {
@@ -15,7 +16,7 @@ export class SpatialMemoryArea extends BaseScriptComponent {
   spatialImage: SceneObject
 
   onAwake(): void {
-    const camera = this.findCamera()
+    const camera = Head.object()
     const validator = this.spatialImage
       ? (this.spatialImage.getComponent(SpatialImageAngleValidator.getTypeName()) as SpatialImageAngleValidator)
       : null
@@ -33,11 +34,4 @@ export class SpatialMemoryArea extends BaseScriptComponent {
     }
   }
 
-  private findCamera(): SceneObject | null {
-    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
-      const obj = global.scene.getRootObject(i)
-      if (obj.getComponent("Component.Camera")) return obj
-    }
-    return null
-  }
 }

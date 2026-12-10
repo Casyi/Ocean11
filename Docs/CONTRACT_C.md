@@ -9,7 +9,7 @@ Area C covers the photo gesture, the photo card, the dove that steals the photo 
 | Path | What |
 | --- | --- |
 | `Assets/Capture/C_Capture.prefab` | Everything of area C. The test menu (`Assets/TestMenu/`) spawns it in slot 2. It is not placed in the scene itself. |
-| `Assets/Capture/Scripts/CaptureBus.ts` | The shared events (below). Ask area C before changing a signature. |
+| `Assets/Capture/Scripts/CaptureBus.ts` | The shared events (below). Ask area C before changing a signature. On `integrated-scene` this became `Assets/Core/Scripts/GameBus.ts` (`GameBus`, same events). |
 | `Assets/Capture/...` | Everything else of area C. Only area C edits it. |
 
 ## `CaptureBus`: the shared events
@@ -34,6 +34,7 @@ CaptureBus.memoryReady.invoke({ photoId: "..." })
 | `onMemoryOpened` | `photoId`, `worldPosition: vec3`, `worldRotation: quat` | D: show the splat here |
 | `onCourierCancelled` | `photoId` | D and E: the loop ended early (area C was destroyed or restarted while the photo was away). Stop waiting for this photo. |
 | `onSfx` | `name: string`, `position: vec3` | E: may play its own sound. Until then area C plays placeholders (see below). |
+| `placeRequested` | `place: string` (matched by `PlaceStories.openPlaceByName`, e.g. "Greenwich"), `position?: vec3` (where the picture card opened) | D: `PlaceStories` opens that place and tells its story 5 s later. Sent when the wearer takes the picture from the sky dove's beak (storyboard 14). The order is `PlaceCourier → Place Order` in the Inspector (Greenwich, La Fleur, Magritte Museum, Pigeon Soldier). On `integrated-scene` it is on `GameBus`; C's `PlaceSpot` moves the Places object's MemoryGrab to `position`. |
 
 Sound names sent today: `shutter`, `card_appear`, `card_to_hand`, `dove_arrive`, `dove_steal`, `dove_depart`, `flock_return`, `card_drop`, `card_catch`, `memory_open`.
 

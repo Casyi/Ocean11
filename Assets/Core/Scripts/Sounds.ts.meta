@@ -1,0 +1,67 @@
+- !<AssetImportMetadata/37161b73-034c-4b9c-ac8b-7211bc618784>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 88075678-2fc5-4957-9577-5c2aef70d4fa
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 88075678-2fc5-4957-9577-5c2aef70d4fa
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 58591a04-db8e-493c-8752-10a745b42c9b
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/58591a04-db8e-493c-8752-10a745b42c9b>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: e9ec3f5a-bf50-4c8f-b3b3-c5bf2c7e6279
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    ambienceTrack: false
+    ambienceVolume: false
+    debug: false
+    names: false
+    spatial: false
+    tracks: false
+    volume: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - names: !<string[]>
+        []
+      tracks: !<reference.AudioTrackAsset[]>
+        []
+      ambienceTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      ambienceVolume: 0.350000
+      volume: 0.800000
+      spatial: true
+      debug: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input string[] names = {} {"hint":"Sound names, matched by position with Tracks (e.g. hatch_pop, dove_arrive, shutter)"}'
+    - '// @input Asset.AudioTrackAsset[] tracks = {} {"hint":"The track for each name"}'
+    - '// @input Asset.AudioTrackAsset ambienceTrack {"hint":"Background ambience that loops for the whole Lens"}'
+    - '// @input float ambienceVolume = 0.35 {"widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input float volume = 0.8 {"widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input bool spatial = true {"hint":"Hear each sound from where it happens (adds an Audio Listener to the camera if it has none)"}'
+    - // @input bool debug

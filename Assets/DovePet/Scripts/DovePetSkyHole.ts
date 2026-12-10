@@ -1,14 +1,13 @@
 // DovePetSkyHole.ts
-// Steps 2-4 of the walk-up: a crack and a spotlight on the floor at the hatch spot; when the
-// wearer walks up, the crack opens onto a bright Magritte sky beneath the floor; an adult dove
-// rises out of the hole carrying the egg, flies up over the wearer, drops the egg from above
-// their head onto the floor at the rim, and flies away over them.
+// Steps 2-4 of the walk-up: a spotlight on the floor at the hatch spot; when the floor opens
+// (B's FloorCrack draws the crack, the hole and the sky, and sends GameBus.floorOpened), an
+// adult dove rises out of the hole carrying the egg, flies up over the wearer, drops the egg
+// from above their head onto the floor at the rim, and flies away over them.
 //
-// Owns: every crack / spotlight / hole / sky / adult-bird visual, all created under this
-//   object at runtime (prefab-safe, cleared by reset() and destroyed with the area).
+// Owns: the spotlight and the adult-bird flight, created under this object at runtime.
+// The crack, hole and sky are NOT drawn here: there is one of each, in FloorCrack.
 // API (DovePetMain drives it):
-//   begin(spot, rotation, viewer)  crack + spotlight; opens by itself when the viewer is within
-//                                   openRadiusCm (horizontally) of the spot
+//   begin(spot, rotation, viewer)  spotlight; opens when GameBus.floorOpened arrives
 //   deliver(egg, restPos)           the adult bird carries the egg up out of the hole and drops it
 //                                   from above the wearer onto restPos (world, cm)
 //   reset(), isOpen(), isBusy()
@@ -16,17 +15,24 @@
 // Must NOT: pick eggs, hatch, touch UI or audio.
 
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
-import { sphere } from "./DovePetHatchEffects"
+import { GameBus } from "../../Core/Scripts/GameBus"
+import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
+import { Head } from "../../Core/Scripts/Head"
+import { Prompts } from "../../Core/Scripts/Prompts"
 
-const CRACK_GROW_SEC = 1.4
 const OPEN_SEC = 1.6
-// Bird: rise out of the hole, glide to above the wearer, then fly off over them.
-const BIRD_RISE_SEC = 1.3
-const BIRD_GLIDE_SEC = 2.0
-const BIRD_EXIT_SEC = 1.8
-// Egg fall: a floatier gravity than real (cm/s^2) so the drop reads, plus a small bounce.
-const EGG_GRAVITY = 620
-const EGG_BOUNCE_SEC = 0.35
+// Bird: it flies INSIDE the sky under the floor (seen only through the hole): in from one side,
+// under the hole, where it lets the egg go, then on and away down into the sky.
+const BIRD_RISE_SEC = 1.8 // in, to under the hole (the egg is let go here)
+const BIRD_GLIDE_SEC = 1.6 // on, out the other side
+const BIRD_EXIT_SEC = 1.4 // away, down into the sky
+const BIRD_DEPTH_CM = 55
+// Everything here happens only while the wearer is looking: out of view, the show pauses.
+const WATCH_DEG = 28
+const LOOK_PROMPT_EVERY_SEC = 6 // how far below the floor it crosses under the hole
+// The egg "falls" upwards: out of the hole, slowing down until it floats at its rest spot.
+const EGG_RISE_SEC = 1.8
+const EGG_BOUNCE_SEC = 0.6
 const SKY_DEPTH_CM = 40
 
 const enum Phase {
@@ -48,21 +54,16 @@ export class DovePetSkyHole extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("Magritte cloud material for the clouds drifting in the sky (optional; baseMaterial otherwise)")
-  cloudMaterial: Material
-
-  @input
-  @allowUndefined
   @hint("The adult dove (child of this object, disabled). Its front faces +Z.")
   adultBird: SceneObject
 
   @input
-  @hint("Hole radius (cm)")
-  holeRadiusCm: number = 35
+  @hint("Length (cm) of the adult pigeon that carries the egg (the shared animated pigeon replaces the old mesh)")
+  adultLengthCm: number = 34
 
   @input
-  @hint("The crack opens when the wearer's head is this close to it, measured along the floor (cm)")
-  openRadiusCm: number = 95
+  @hint("Hole radius (cm), sizes the spotlight")
+  holeRadiusCm: number = 35
 
   @input
   @hint("Spotlight height above the floor (cm)")
@@ -73,6 +74,14 @@ export class DovePetSkyHole extends BaseScriptComponent {
   private onEggDeliveredEvent = new Event<void>()
   readonly onEggDelivered: PublicApi<void> = this.onEggDeliveredEvent.publicApi()
 
+  @input
+  @hint("Off: no bird; the egg rises out of the hole on its own (on its cloud), slowly")
+  withBird: boolean = false
+
+  @input
+  @hint("Seconds the egg takes to float up from the hole to in front of the wearer (no bird)")
+  eggRiseSeconds: number = 4.5
+
   private phase: Phase = Phase.Hidden
   private phaseStart = 0
   private spot: vec3 = vec3.zero()
@@ -80,11 +89,9 @@ export class DovePetSkyHole extends BaseScriptComponent {
   private viewer: Transform | null = null
 
   private root: SceneObject | null = null
-  private crack: SceneObject | null = null
+  private floorOpen = false
   private spotlight: SceneObject | null = null
   private lightPool: SceneObject | null = null
-  private hole: SceneObject | null = null
-  private clouds: SceneObject[] = []
 
   private egg: SceneObject | null = null
   private eggRest: vec3 = vec3.zero()
@@ -92,14 +99,18 @@ export class DovePetSkyHole extends BaseScriptComponent {
   private birdBaseScale: vec3 = vec3.one()
   // Flight path: start in the sky, above the hole, the drop point, gone over the wearer.
   private birdPath: vec3[] = []
+  private pigeon: Pigeon | null = null
   private birdActive = false
   private birdStart = 0
   private birdPrevPos: vec3 = vec3.zero()
   private eggDropped = false
   private eggDropTime = 0
   private eggDropY = 0
+  private eggDropFrom: vec3 | null = null
   private eggLanded = false
   private eggLandTime = 0
+  private lastFrame = -1
+  private lookPromptAt = -100
 
   onAwake(): void {
     if (this.adultBird && !isNull(this.adultBird)) {
@@ -107,19 +118,27 @@ export class DovePetSkyHole extends BaseScriptComponent {
       this.adultBird.enabled = false
     }
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
-    this.createEvent("OnDestroyEvent").bind(() => this.clearVisuals())
+    this.createEvent("OnDestroyEvent").bind(() => {
+      GameBus.floorOpened.remove(this.onFloorOpened)
+      this.clearVisuals()
+    })
+    GameBus.floorOpened.add(this.onFloorOpened)
+  }
+
+  private onFloorOpened = (): void => {
+    this.floorOpen = true
   }
 
   isOpen(): boolean {
     return this.phase >= Phase.Open
   }
 
-  /** True once the crack has started opening (the spot should no longer move). */
+  /** True once the floor has started opening (the spot should no longer move). */
   isBusy(): boolean {
     return this.phase >= Phase.Opening
   }
 
-  /** Crack at the spot. Can be called again to move it until the crack opens. */
+  /** Spotlight at the spot. Can be called again to move it until the floor opens. */
   begin(spot: vec3, rotation: quat, viewer: Transform | null): void {
     if (this.isBusy()) return
     this.spot = spot
@@ -132,13 +151,10 @@ export class DovePetSkyHole extends BaseScriptComponent {
     if (this.phase !== Phase.Crack) {
       this.phase = Phase.Crack
       this.phaseStart = getTime()
-      this.hole!.enabled = false
-      this.crack!.enabled = true
       // No spotlight: its cone from above is cut off at the edge of the view on SPECS, and its
       // pool of light on the floor drew a milky disc over the sky in the hole.
       this.spotlight!.enabled = false
       this.lightPool!.enabled = false
-      this.crack!.getTransform().setLocalScale(vec3.one().uniformScale(0.05))
     }
   }
 
@@ -150,6 +166,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
     this.eggBaseScale = egg.getTransform().getLocalScale()
     this.eggDropped = false
     this.eggLanded = false
+    this.eggDropFrom = null
 
     // Towards the wearer along the floor (falls back to the spot's own front).
     let toViewer = this.rotation.multiplyVec3(vec3.forward())
@@ -162,20 +179,32 @@ export class DovePetSkyHole extends BaseScriptComponent {
     }
     toViewer = new vec3(toViewer.x, 0, toViewer.z).normalize()
     const side = vec3.up().cross(toViewer).normalize()
-    const dropHeight = Math.max(restPos.y + 70, headY + 35)
+    const under = new vec3(0, -BIRD_DEPTH_CM, 0)
     this.birdPath = [
-      this.spot.add(new vec3(0, -SKY_DEPTH_CM * 0.7, 0)),
-      // Out of the hole and up, drifting a little to one side so the arc reads.
-      this.spot.add(new vec3(0, 95, 0)).add(side.uniformScale(30)),
-      new vec3(restPos.x, dropHeight, restPos.z),
-      // Over the wearer's head and away behind them.
-      new vec3(restPos.x, dropHeight + 90, restPos.z).add(toViewer.uniformScale(320)).add(side.uniformScale(-60))
+      // In from one side, under the floor.
+      this.spot.add(under).add(side.uniformScale(-170)).add(new vec3(0, -25, 0)),
+      // Right under the hole: the egg is let go here.
+      this.spot.add(under),
+      // On to the other side,
+      this.spot.add(under).add(side.uniformScale(170)).add(new vec3(0, -20, 0)),
+      // and away, deeper into the sky.
+      this.spot.add(under).add(side.uniformScale(320)).add(toViewer.uniformScale(-150)).add(new vec3(0, -90, 0))
     ]
     egg.enabled = true
-    this.birdActive = this.adultBird !== undefined && this.adultBird !== null && !isNull(this.adultBird)
+    this.birdActive = this.withBird && this.adultBird !== undefined && this.adultBird !== null && !isNull(this.adultBird)
+    if (!this.withBird) {
+      // No bird: the egg starts just under the hole and floats up on its own.
+      this.eggDropped = true
+      this.eggDropTime = getTime()
+      this.eggDropFrom = this.spot.add(new vec3(0, -30, 0))
+      egg.getTransform().setWorldPosition(this.eggDropFrom)
+      if (this.adultBird && !isNull(this.adultBird)) this.adultBird.enabled = false
+    }
     if (this.birdActive) {
       this.adultBird.enabled = true
       this.adultBird.getTransform().setLocalScale(this.birdBaseScale)
+      if (this.pigeon === null) this.pigeon = Pigeons.dress(this.adultBird, { lengthCm: this.adultLengthCm || 34, growth: 1, clip: "Flap", name: "AdultPigeon" })
+      if (this.pigeon) this.pigeon.play("Flap")
     }
     this.birdStart = getTime()
     this.birdPrevPos = this.birdPath[0]
@@ -183,9 +212,10 @@ export class DovePetSkyHole extends BaseScriptComponent {
     this.phaseStart = getTime()
   }
 
-  /** Hides everything; the next begin() starts from a closed crack again. */
+  /** Hides everything; the next begin() starts from a closed floor again. */
   reset(): void {
     this.phase = Phase.Hidden
+    this.floorOpen = false
     this.egg = null
     this.birdActive = false
     if (this.root !== null) this.setAllEnabled(false)
@@ -197,6 +227,20 @@ export class DovePetSkyHole extends BaseScriptComponent {
   private onUpdate(): void {
     if (this.phase === Phase.Hidden || this.root === null) return
     const now = getTime()
+    const dt = this.lastFrame < 0 ? 0 : now - this.lastFrame
+    this.lastFrame = now
+    if (!this.watched()) {
+      // Out of view: hold the whole show still (shift every clock by this frame) and ask for a look.
+      this.phaseStart += dt
+      this.birdStart += dt
+      this.eggDropTime += dt
+      this.eggLandTime += dt
+      if (now - this.lookPromptAt > LOOK_PROMPT_EVERY_SEC) {
+        this.lookPromptAt = now
+        Prompts.flash("Look down", "Something is coming through the floor.", 3)
+      }
+      return
+    }
     const t = now - this.phaseStart
 
     // The spotlight breathes so it draws the eye.
@@ -207,33 +251,23 @@ export class DovePetSkyHole extends BaseScriptComponent {
 
     switch (this.phase) {
       case Phase.Crack: {
-        // Ugly crack: it grows in jerks, then waits for the wearer to walk up.
-        const u = Math.min(1, t / CRACK_GROW_SEC)
-        const jerky = Math.floor(u * 7) / 7
-        const s = 0.05 + 0.95 * jerky
-        this.crack!.getTransform().setLocalScale(new vec3(s, 1, s))
-        if (u >= 1 && this.viewerIsNear()) {
+        // Waits for the floor to open (FloorCrack, when the wearer walks up).
+        if (this.floorOpen) {
           this.phase = Phase.Opening
           this.phaseStart = now
-          this.hole!.enabled = true
-          this.hole!.getTransform().setLocalScale(new vec3(0.01, 1, 0.01))
         }
         break
       }
       case Phase.Opening: {
         const u = Math.min(1, t / OPEN_SEC)
         const e = 1 - Math.pow(1 - u, 3)
-        const shake = u < 0.6 ? 0.04 * Math.sin(now * 60) : 0
-        this.hole!.getTransform().setLocalScale(new vec3(Math.max(0.01, e + shake), 1, Math.max(0.01, e + shake)))
-        this.crack!.getTransform().setLocalScale(vec3.one().uniformScale(1 + 0.35 * e))
         // The spotlight dims as the sky's own light takes over.
         this.spotlight!.getTransform().setLocalScale(new vec3(1, 1 - 0.85 * e, 1))
         if (u >= 1) {
           this.phase = Phase.Open
           this.phaseStart = now
           this.spotlight!.enabled = false
-          // The crack lines and the light pool would draw across the open sky.
-          this.crack!.enabled = false
+          // The light pool would draw across the open sky.
           this.lightPool!.enabled = false
           this.onOpenedEvent.invoke()
         }
@@ -245,23 +279,30 @@ export class DovePetSkyHole extends BaseScriptComponent {
     }
     // The bird keeps flying off after the egg has landed.
     if (this.birdActive) this.updateBird(now - this.birdStart)
-    this.driftClouds(now)
+  }
+
+  /** Whether the wearer can see what matters now (the hole, or the egg on its way up). */
+  private watched(): boolean {
+    if (this.phase !== Phase.Opening && this.phase !== Phase.Delivering) return true
+    if (this.phase === Phase.Delivering && this.eggDropped && this.egg !== null && !isNull(this.egg)) {
+      const e = this.egg.getTransform().getWorldPosition()
+      return Head.sees(e, WATCH_DEG) || Head.sees(this.spot, WATCH_DEG)
+    }
+    return Head.sees(this.spot, WATCH_DEG)
   }
 
   private birdPosition(t: number): vec3 {
     const p = this.birdPath
     if (t < BIRD_RISE_SEC) {
-      // Shoots up out of the hole, easing out.
+      // Glides in under the hole, slowing a little as it drops the egg.
       const u = t / BIRD_RISE_SEC
-      return vec3.lerp(p[0], p[1], 1 - Math.pow(1 - u, 2.2))
+      return vec3.lerp(p[0], p[1], 1 - Math.pow(1 - u, 1.6))
     }
     t -= BIRD_RISE_SEC
     if (t < BIRD_GLIDE_SEC) {
-      // Glides over in a gentle arc to above the wearer.
+      // On and out the other side, picking up speed.
       const u = t / BIRD_GLIDE_SEC
-      const e = u * u * (3 - 2 * u)
-      const lift = new vec3(0, 25 * Math.sin(e * Math.PI), 0)
-      return vec3.lerp(p[1], p[2], e).add(lift)
+      return vec3.lerp(p[1], p[2], u * u)
     }
     t -= BIRD_GLIDE_SEC
     // Flies off over the wearer, speeding up.
@@ -290,8 +331,9 @@ export class DovePetSkyHole extends BaseScriptComponent {
         quat.angleAxis(yaw, vec3.up()).multiply(quat.angleAxis(-pitch, vec3.right())).multiply(quat.angleAxis(0.12 * flap, vec3.forward()))
       )
     }
+    // The pigeon flaps its own wings; the old mesh gets a squash as a stand-in.
     const b = this.birdBaseScale
-    bt.setLocalScale(new vec3(b.x * (1 + 0.1 * flap), b.y * (1 - 0.04 * flap), b.z))
+    if (this.pigeon === null) bt.setLocalScale(new vec3(b.x * (1 + 0.1 * flap), b.y * (1 - 0.04 * flap), b.z))
     if (t >= BIRD_RISE_SEC + BIRD_GLIDE_SEC + BIRD_EXIT_SEC) {
       this.birdActive = false
       this.adultBird.enabled = false
@@ -302,7 +344,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
     if (this.egg === null || isNull(this.egg)) return
     const et = this.egg.getTransform()
     const t = now - this.birdStart
-    const dropAt = BIRD_RISE_SEC + BIRD_GLIDE_SEC
+    const dropAt = BIRD_RISE_SEC // right under the hole
     if (!this.eggDropped) {
       // Carried under the bird, swinging a little.
       const carry = this.birdActive ? this.adultBird.getTransform().getWorldPosition() : this.birdPosition(t)
@@ -317,14 +359,21 @@ export class DovePetSkyHole extends BaseScriptComponent {
       return
     }
     if (!this.eggLanded) {
-      // Falls straight down onto its rest spot, tumbling a little.
+      // "Falls" upwards: out of the hole and up, slowing down into its rest spot in front of the
+      // wearer, turning slowly.
       const ft = now - this.eggDropTime
-      const y = this.eggDropY - 0.5 * EGG_GRAVITY * ft * ft
-      if (y > this.eggRest.y) {
-        et.setWorldPosition(new vec3(this.eggRest.x, y, this.eggRest.z))
-        et.setLocalRotation(quat.angleAxis(ft * 2.5, vec3.right()))
-        return
-      }
+      const u = Math.min(1, ft / (this.withBird ? EGG_RISE_SEC : Math.max(0.5, this.eggRiseSeconds)))
+      // Without the bird: a slow, smooth float (eases in and out), no rush.
+      const e = this.withBird ? 1 - Math.pow(1 - u, 3) : u * u * (3 - 2 * u)
+      if (this.eggDropFrom === null) this.eggDropFrom = et.getWorldPosition()
+      const from = this.eggDropFrom
+      const p = vec3.lerp(from, this.eggRest, e)
+      // Straight up through the hole first, then over towards the wearer.
+      const upFirst = Math.min(1, e * 1.6)
+      et.setWorldPosition(new vec3(from.x + (p.x - from.x) * e, from.y + (this.eggRest.y - from.y) * upFirst, from.z + (p.z - from.z) * e))
+      et.setLocalRotation(quat.angleAxis((1 - e) * 4, vec3.up()))
+      et.setLocalScale(this.eggBaseScale)
+      if (u < 1) return
       this.eggLanded = true
       this.eggLandTime = now
     }
@@ -343,31 +392,12 @@ export class DovePetSkyHole extends BaseScriptComponent {
     }
   }
 
-  private viewerIsNear(): boolean {
-    if (this.viewer === null || isNull(this.viewer)) return true
-    const p = this.viewer.getWorldPosition()
-    const dx = p.x - this.spot.x
-    const dz = p.z - this.spot.z
-    return Math.sqrt(dx * dx + dz * dz) <= this.openRadiusCm
-  }
-
-  private driftClouds(now: number): void {
-    for (let i = 0; i < this.clouds.length; i++) {
-      const a = now * 0.25 + (i * Math.PI * 2) / this.clouds.length
-      const r = this.holeRadiusCm * 0.55
-      this.clouds[i].getTransform().setLocalPosition(new vec3(Math.cos(a) * r, -SKY_DEPTH_CM + 8 + i * 3, Math.sin(a) * r))
-    }
-  }
-
   // --- Visuals -----------------------------------------------------------------
 
   private buildVisuals(): void {
     const root = global.scene.createSceneObject("DoveSkyHole")
     root.setParent(this.getSceneObject())
     this.root = root
-
-    // Crack: dark jagged branches on the floor.
-    this.crack = this.makeObject("Crack", root, this.crackMesh(), this.tinted(new vec4(0.06, 0.05, 0.05, 1)))
 
     // Spotlight: a soft additive cone from high above, and a warm pool of light on the floor.
     const coneMat = this.tinted(new vec4(0.32, 0.3, 0.22, 1))
@@ -377,33 +407,11 @@ export class DovePetSkyHole extends BaseScriptComponent {
     this.makeAdditive(poolMat)
     this.lightPool = this.makeObject("LightPool", root, this.discMesh(this.holeRadiusCm * 1.6, 0.1, 40), poolMat)
 
-    // Hole: a dark jagged rim, a well whose walls fade into sky, and the bright sky below.
-    const hole = global.scene.createSceneObject("Hole")
-    hole.setParent(root)
-    this.hole = hole
-    this.makeObject("Rim", hole, this.rimMesh(this.holeRadiusCm, 3.5), this.tinted(new vec4(0.08, 0.07, 0.06, 1)))
-    this.makeObject("Well", hole, this.wellMesh(this.holeRadiusCm, SKY_DEPTH_CM, 36), this.tinted(new vec4(0.55, 0.78, 1.25, 1)))
-    this.makeObject("Sky", hole, this.discMesh(this.holeRadiusCm * 1.02, -SKY_DEPTH_CM, 40), this.tinted(new vec4(0.6, 0.85, 1.5, 1)))
-
-    const cloudMat = this.cloudMaterial ? this.cloudMaterial : this.tinted(new vec4(1.4, 1.4, 1.4, 1))
-    const [sv, si] = sphere(8, 12)
-    for (let i = 0; i < 3; i++) {
-      const cloud = global.scene.createSceneObject("SkyCloud_" + i)
-      cloud.setParent(hole)
-      for (let k = 0; k < 4; k++) {
-        const puff = this.makeObject("Puff", cloud, this.meshFrom(sv, si), cloudMat)
-        const pt = puff.getTransform()
-        const s = 2.2 + (k % 2) * 1.0
-        pt.setLocalPosition(new vec3((k - 1.5) * 2.4, (k % 2) * 1.1, 0))
-        pt.setLocalScale(new vec3(s, s * 0.8, s))
-      }
-      this.clouds.push(cloud)
-    }
     this.setAllEnabled(false)
   }
 
   private setAllEnabled(on: boolean): void {
-    const parts = [this.crack, this.spotlight, this.lightPool, this.hole]
+    const parts = [this.spotlight, this.lightPool]
     for (let i = 0; i < parts.length; i++) {
       if (parts[i] !== null && !isNull(parts[i])) parts[i]!.enabled = on
     }
@@ -465,53 +473,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
     return this.meshFrom(verts, idx)
   }
 
-  /** Branching jagged lines radiating from the centre, lying just above the floor (y = 0.2). */
-  private crackMesh(): RenderMesh {
-    let seed = 7
-    const rnd = () => {
-      seed = (seed * 16807) % 2147483647
-      return seed / 2147483647
-    }
-    const segs: [number, number, number, number, number][] = [] // x0 z0 x1 z1 width
-    const branch = (x: number, z: number, ang: number, len: number, w: number, depth: number) => {
-      let px = x
-      let pz = z
-      const steps = 4 + Math.floor(rnd() * 3)
-      for (let s = 0; s < steps; s++) {
-        ang += (rnd() - 0.5) * 1.1
-        const l = len / steps
-        const nx = px + Math.cos(ang) * l
-        const nz = pz + Math.sin(ang) * l
-        segs.push([px, pz, nx, nz, w * (1 - s / (steps + 1))])
-        if (depth > 0 && rnd() < 0.35) branch(nx, nz, ang + (rnd() < 0.5 ? 0.9 : -0.9), len * 0.45, w * 0.6, depth - 1)
-        px = nx
-        pz = nz
-      }
-    }
-    const arms = 7
-    for (let i = 0; i < arms; i++) {
-      branch(0, 0, (i / arms) * Math.PI * 2 + rnd() * 0.5, this.holeRadiusCm * (0.9 + rnd() * 0.7), 1.3, 2)
-    }
-    return this.build((quad) => {
-      for (let i = 0; i < segs.length; i++) {
-        const [x0, z0, x1, z1, w] = segs[i]
-        const dx = x1 - x0
-        const dz = z1 - z0
-        const len = Math.max(1e-4, Math.sqrt(dx * dx + dz * dz))
-        const ox = (-dz / len) * w * 0.5
-        const oz = (dx / len) * w * 0.5
-        const y = 0.2
-        // Counter-clockwise seen from above.
-        quad([
-          [x0 - ox, y, z0 - oz, 0, 1, 0, 0, 0],
-          [x0 + ox, y, z0 + oz, 0, 1, 0, 1, 0],
-          [x1 + ox, y, z1 + oz, 0, 1, 0, 1, 1],
-          [x1 - ox, y, z1 - oz, 0, 1, 0, 0, 1]
-        ])
-      }
-    })
-  }
-
+  /** A flat disc at height y. */
   private discMesh(radius: number, y: number, segs: number): RenderMesh {
     return this.build((tri) => {
       for (let i = 0; i < segs; i++) {
@@ -521,53 +483,6 @@ export class DovePetSkyHole extends BaseScriptComponent {
           [0, y, 0, 0, 1, 0, 0.5, 0.5],
           [Math.cos(a1) * radius, y, Math.sin(a1) * radius, 0, 1, 0, 1, 1],
           [Math.cos(a0) * radius, y, Math.sin(a0) * radius, 0, 1, 0, 0, 0]
-        ])
-      }
-    })
-  }
-
-  /** A jagged dark ring around the hole's edge. */
-  private rimMesh(radius: number, width: number): RenderMesh {
-    const segs = 30
-    let seed = 11
-    const rnd = () => {
-      seed = (seed * 16807) % 2147483647
-      return seed / 2147483647
-    }
-    const outer: number[] = []
-    for (let i = 0; i < segs; i++) outer.push(radius + width * (0.4 + rnd()))
-    return this.build((quad) => {
-      for (let i = 0; i < segs; i++) {
-        const j = (i + 1) % segs
-        const a0 = (i / segs) * Math.PI * 2
-        const a1 = (j / segs) * Math.PI * 2
-        const y = 0.25
-        quad([
-          [Math.cos(a0) * radius, y, Math.sin(a0) * radius, 0, 1, 0, 0, 0],
-          [Math.cos(a1) * radius, y, Math.sin(a1) * radius, 0, 1, 0, 1, 0],
-          [Math.cos(a1) * outer[j], y, Math.sin(a1) * outer[j], 0, 1, 0, 1, 1],
-          [Math.cos(a0) * outer[i], y, Math.sin(a0) * outer[i], 0, 1, 0, 0, 1]
-        ])
-      }
-    })
-  }
-
-  /** The inside wall of the hole, from the floor down to the sky. */
-  private wellMesh(radius: number, depth: number, segs: number): RenderMesh {
-    return this.build((quad) => {
-      for (let i = 0; i < segs; i++) {
-        const a0 = (i / segs) * Math.PI * 2
-        const a1 = ((i + 1) / segs) * Math.PI * 2
-        const c0 = Math.cos(a0)
-        const s0 = Math.sin(a0)
-        const c1 = Math.cos(a1)
-        const s1 = Math.sin(a1)
-        // Normals point inward, toward the hole's axis.
-        quad([
-          [c0 * radius, 0, s0 * radius, -c0, 0, -s0, 0, 1],
-          [c0 * radius, -depth, s0 * radius, -c0, 0, -s0, 0, 0],
-          [c1 * radius, -depth, s1 * radius, -c1, 0, -s1, 1, 0],
-          [c1 * radius, 0, s1 * radius, -c1, 0, -s1, 1, 1]
         ])
       }
     })

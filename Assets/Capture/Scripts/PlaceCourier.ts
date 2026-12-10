@@ -1,0 +1,583 @@
+// PlaceCourier.ts
+// Act 4 of the storyboard (steps 13-17): the carrier dove brings a place.
+//
+//   13  A while after the chick starts following (GameBus.chickFollowing), a large sky dove
+//       flies in from far away and hovers in front of the wearer.
+//   14  It carries a small picture: "Take the message". Pinch or touch the picture.
+//   15  The picture grows into a large view of the place, with its name and one line of text.
+//   16  It stays while the voice plays (or viewSeconds), then "Go there, and show it to your chick."
+//   17  It folds back into a small card that stays by the wearer's lower right; the dove flies off.
+//
+// The card is a copy of CaptureFlow's photo card (same frame and look), with the place picture.
+// Owns: the carrier dove's flight and the place card. Talks to other areas only through GameBus.
+// Must NOT: find other areas' objects by name.
+
+import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { GameBus } from "../../Core/Scripts/GameBus"
+import { Head } from "../../Core/Scripts/Head"
+import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
+import { Prompts } from "../../Core/Scripts/Prompts"
+import { Sounds } from "../../Core/Scripts/Sounds"
+import { Floor } from "../../Core/Scripts/Floor"
+import { PhotoCta } from "./PhotoCta"
+
+const ARRIVE_SEC = 4.5
+const LEAVE_SEC = 3.5
+const GROW_SEC = 0.8
+const FOLD_SEC = 0.8
+// Act 5: the place is a spot of light on the floor this far ahead; reach it and take a picture.
+// The light goes on open floor: rays look for walls ahead and to the sides (Specs world mesh),
+// and the light lands where there is most room, 1 to 2 m away and 60 cm before any wall.
+const PLACE_MAX_CM = 200
+const PLACE_MIN_CM = 100
+const WALL_GAP_CM = 60
+const PROBE_CM = 280
+const PROBE_DEG = [0, -25, 25, -50, 50]
+const PROBE_EVERY_SEC = 0.5
+const PLACE_REACHED_CM = 70
+const BEAM_HEIGHT_CM = 140
+
+enum Stage {
+  Waiting,
+  Arriving,
+  Hovering,
+  Viewing,
+  Kept,
+  Walking, // to the spot of light
+  Arrived, // waiting for a picture there
+  Choosing // dove leads: looking for room for the next place
+}
+const CHOOSE_SEC = 1.6 // rays look for room this long before the place is chosen
+
+@component
+export class PlaceCourier extends BaseScriptComponent {
+  @input
+  @hint("CaptureFlow's photo card root: it is copied for the place card")
+  cardTemplate: SceneObject
+
+  @input
+  @hint("Name of the mesh inside the card that shows the picture")
+  photoFaceName: string = "CardPhotoFace"
+
+  @input
+  @hint("The picture of the place")
+  placePicture: Texture
+
+  @input
+  placeName: string = "Magritte Museum"
+
+  @input
+  placeLine: string = "Place Royale, Brussels: the world's largest collection of Magritte's work."
+
+  @input
+  @hint("The places the doves bring, in order (names as in Memories' PlaceStories). Empty: placeName only.")
+  placeOrder: string[] = ["Greenwich", "La Fleur", "Magritte Museum", "Pigeon Soldier"]
+
+  @input
+  @hint("Full name shown for each place, in the same order")
+  placeTitles: string[] = ["Le Greenwich", "La Fleur en Papier Doré", "Magritte Museum", "Pigeon Soldier"]
+
+  @input
+  @hint("One line shown under each place's name, in the same order")
+  placeLines: string[] = [
+    "Rue des Chartreux: the chess café where Magritte played.",
+    "Rue des Alexiens: the surrealists' living room since 1944.",
+    "Place Royale: the world's largest collection of Magritte's work.",
+    "Square des Blindés: a monument to the pigeons of the First World War."
+  ]
+
+  @input
+  @allowUndefined
+  @hint("The voice that tells the story of the place (optional)")
+  voice: AudioTrackAsset
+
+  @input
+  @hint("Seconds after the chick starts following before the dove arrives")
+  delaySeconds: number = 25
+
+  @input
+  @hint("Seconds the open view stays when there is no voice")
+  viewSeconds: number = 15
+
+  @input
+  @hint("Length (cm) of the carrier dove")
+  doveLengthCm: number = 40
+
+  @input
+  @hint("Plain white material for the spot of light (cloned, made to glow)")
+  @allowUndefined
+  markerMaterial: Material
+
+  @input
+  @hint("On: no carrier dove; the pet dove leads the wearer to each place (GameBus.doveLead)")
+  doveLeads: boolean = true
+
+  @input
+  @hint("Dove leads: seconds after a photo at a place before it leads to the next one")
+  leadDelaySeconds: number = 12
+
+  @input
+  debug: boolean = true
+
+  private stage = Stage.Waiting
+  private stageStart = 0
+  private armedAt = -1
+  private dove: SceneObject | null = null
+  private pigeon: Pigeon | null = null
+  private card: SceneObject | null = null
+  private cardScale = vec3.one()
+  private from = vec3.zero()
+  private hover = vec3.zero()
+  private leaveFrom = vec3.zero()
+  private leaveTo = vec3.zero()
+  private leaving = false
+  private viewFor = 0
+  private audio: AudioComponent | null = null
+  private marker: SceneObject | null = null
+  private placeSpot = vec3.zero()
+  private hitSession: HitTestSession | null = null
+  private hitTried = false
+  private free: number[] = PROBE_DEG.map(() => PROBE_CM)
+  private probeFwd = new vec3(0, 0, -1)
+  private probeEye = vec3.zero()
+  private lastProbe = -10
+  private walkHint = ""
+  private visits = 0
+  private deliveries = 0
+  private placeShown = false
+  private doveWaiting = false
+
+  onAwake() {
+    this.createEvent("OnStartEvent").bind(() => this.onStart())
+    this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+  }
+
+  /** Starts the delivery now (demo and test hook). */
+  bringNow(): void {
+    if (this.stage !== Stage.Waiting) return
+    this.armedAt = getTime() - this.delaySeconds
+  }
+
+  private onStart() {
+    if (!this.cardTemplate) {
+      print("[PlaceCourier] ERROR cardTemplate must be set")
+      return
+    }
+    const onFollow = () => {
+      if (this.armedAt < 0) this.armedAt = getTime()
+    }
+    GameBus.chickFollowing.add(onFollow)
+    GameBus.doveWaiting.add((w) => {
+      this.doveWaiting = w
+      if (this.stage === Stage.Walking) this.walkHint = "" // refresh the prompt
+    })
+    GameBus.onPhotoTaken.add(() => this.photoAtPlace())
+    this.createEvent("OnDestroyEvent").bind(() => GameBus.chickFollowing.remove(onFollow))
+    this.log("ready, the dove comes " + this.delaySeconds + " s after the chick starts following")
+  }
+
+  private onUpdate() {
+    const now = getTime()
+    const cam = Head.object()
+    if (!cam) return
+    const head = cam.getTransform()
+    if (this.stage === Stage.Waiting) {
+      if (this.doveLeads) {
+        const wait = this.visits > 0 ? this.leadDelaySeconds : 2
+        if (this.armedAt >= 0 && now - this.armedAt >= wait) this.setStage(Stage.Choosing, now)
+      } else if (this.armedAt >= 0 && now - this.armedAt >= this.delaySeconds) this.arrive(head, now)
+    } else if (this.stage === Stage.Choosing) {
+      if (now - this.lastProbe > PROBE_EVERY_SEC) this.probe(head, now)
+      if (now - this.stageStart > CHOOSE_SEC) this.showPlace(head, now)
+    } else if (this.stage === Stage.Arriving) this.updateArriving(head, now)
+    else if (this.stage === Stage.Hovering) this.updateHovering(head, now)
+    else if (this.stage === Stage.Viewing) this.updateViewing(head, now)
+    else if (this.card) this.updateKept(head, now)
+    if (this.stage === Stage.Kept && now - this.lastProbe > PROBE_EVERY_SEC) this.probe(head, now)
+    if (this.stage === Stage.Kept && now - this.stageStart > FOLD_SEC + 1.5) this.showPlace(head, now)
+    else if (this.stage === Stage.Walking) this.updateWalking(head, now)
+    if (this.marker && this.marker.enabled) this.pulseMarker(now)
+    if (this.leaving) this.updateLeaving(now)
+  }
+
+  // ---- 13: the dove flies in ----
+
+  private arrive(head: Transform, now: number) {
+    this.build()
+    if (!this.dove || !this.card) return
+    const f = this.flatForward(head)
+    const right = f.cross(vec3.up()).normalize()
+    const eye = head.getWorldPosition()
+    this.from = eye.add(f.uniformScale(700)).add(vec3.up().uniformScale(150)).add(right.uniformScale(-200))
+    this.hover = this.hoverSpot(head)
+    this.dove.enabled = true
+    this.card.enabled = true
+    if (this.pigeon) this.pigeon.play("Flap")
+    Sounds.play("dove_arrive", this.from)
+    this.setStage(Stage.Arriving, now)
+    this.log("dove on its way")
+  }
+
+  private updateArriving(head: Transform, now: number) {
+    const t = Math.min(1, (now - this.stageStart) / ARRIVE_SEC)
+    const e = 1 - Math.pow(1 - t, 3)
+    this.hover = this.hoverSpot(head)
+    const p = vec3.lerp(this.from, this.hover, e).add(vec3.up().uniformScale(40 * Math.sin(Math.PI * t)))
+    this.placeDove(p, this.hover.sub(this.from))
+    this.hangCard(p)
+    if (t < 1) return
+    Prompts.show("A carrier dove", "Take the message: pinch or touch the picture.")
+    this.setStage(Stage.Hovering, now)
+  }
+
+  // ---- 14: it hovers in reach until the picture is taken ----
+
+  private updateHovering(head: Transform, now: number) {
+    const target = this.hoverSpot(head)
+    const k = Math.min(1, getDeltaTime() * 1.5)
+    this.hover = vec3.lerp(this.hover, target, k)
+    const p = this.hover.add(vec3.up().uniformScale(3 * Math.sin((now - this.stageStart) * 3)))
+    this.placeDove(p, head.getWorldPosition().sub(p).uniformScale(-1))
+    this.hangCard(p)
+  }
+
+  private take() {
+    if (this.stage !== Stage.Hovering) return
+    const now = getTime()
+    const cardAt = this.card.getTransform().getWorldPosition()
+    Sounds.play("memory_open", cardAt)
+    const order = this.placeOrder || []
+    const i = order.length > 0 ? this.deliveries % order.length : -1
+    this.deliveries++
+    const title = i >= 0 && this.placeTitles && this.placeTitles[i] ? this.placeTitles[i] : i >= 0 ? order[i] : this.placeName
+    const line = i >= 0 && this.placeLines && this.placeLines[i] ? this.placeLines[i] : this.placeLine
+    Prompts.show(title, line)
+    this.viewFor = this.viewSeconds
+    // The picture opens into the place itself (Memories' PlaceStories, where the card opens).
+    this.placeShown = false
+    if (i >= 0) {
+      const cam0 = Head.object().getTransform()
+      GameBus.placeRequested.invoke({ place: order[i], position: this.inFront(cam0, 90, 0, 0) })
+      this.placeShown = true
+      this.log("place requested: " + order[i])
+    }
+    if (this.voice) {
+      if (!this.audio) this.audio = this.getSceneObject().createComponent("Component.AudioComponent") as AudioComponent
+      this.audio.audioTrack = this.voice
+      this.audio.play(1)
+      this.viewFor = Math.max(this.viewFor, this.audio.duration + 1)
+    }
+    // The dove's job is done: it flies off over the wearer.
+    const cam = Head.object().getTransform()
+    this.leaveFrom = this.dove.getTransform().getWorldPosition()
+    this.leaveTo = this.leaveFrom.add(vec3.up().uniformScale(250)).add(this.flatForward(cam).uniformScale(-500))
+    this.leaving = true
+    this.leaveStart = now
+    Sounds.play("dove_depart", this.leaveFrom)
+    this.setStage(Stage.Viewing, now)
+    this.log("message taken: " + title)
+  }
+
+  // ---- 15-16: the picture opens into a view of the place ----
+
+  private updateViewing(head: Transform, now: number) {
+    const t = now - this.stageStart
+    const grow = Math.min(1, t / GROW_SEC)
+    const ct = this.card.getTransform()
+    const spot = this.inFront(head, 75, 12, 0) // a little high, so the prompt panel sits below it
+    ct.setWorldPosition(vec3.lerp(ct.getWorldPosition(), spot, Math.min(1, getDeltaTime() * 4)))
+    this.face(ct, head)
+    ct.setLocalScale(this.cardScale.uniformScale(1 + 2.2 * this.smooth(grow)))
+    // The card opens into the place: once grown, the 3D place stands where it was.
+    this.card.enabled = !this.placeShown || t < GROW_SEC + 0.4
+    if (t < this.viewFor) return
+    this.card.enabled = true
+    Prompts.show("Go there", "and show it to your chick.")
+    this.setStage(Stage.Kept, now)
+  }
+
+  // ---- 17: it folds into a small card that stays by the wearer ----
+
+  private updateKept(head: Transform, now: number) {
+    const t = this.stage === Stage.Kept ? Math.min(1, (now - this.stageStart) / FOLD_SEC) : 1
+    const ct = this.card.getTransform()
+    const spot = this.inFront(head, 50, -22, 20)
+    ct.setWorldPosition(vec3.lerp(ct.getWorldPosition(), spot, Math.min(1, getDeltaTime() * 3)))
+    this.face(ct, head)
+    ct.setLocalScale(this.cardScale.uniformScale(3.2 - 2.6 * this.smooth(t)))
+  }
+
+  private leaveStart = 0
+
+  // ---- Act 5: go to the place, take a picture there, the chick grows ----
+
+  /** Rays ahead and to the sides at chest height: how far is free before a wall (cm). */
+  private probe(head: Transform, now: number) {
+    this.lastProbe = now
+    this.probeFwd = this.flatForward(head)
+    this.probeEye = head.getWorldPosition()
+    if (!this.hitTried) {
+      this.hitTried = true
+      try {
+        const wq = require("LensStudio:WorldQueryModule") as WorldQueryModule
+        const o = HitTestSessionOptions.create()
+        o.filter = false
+        this.hitSession = wq.createHitTestSessionWithOptions(o)
+        this.hitSession.start()
+      } catch (e) {
+        this.hitSession = null
+        this.log("no world mesh here (" + e + "), the light goes straight ahead")
+      }
+    }
+    const free = PROBE_DEG.map(() => PROBE_CM)
+    this.free = free
+    if (!this.hitSession) return
+    const start = this.probeEye.add(new vec3(0, -30, 0))
+    PROBE_DEG.forEach((deg, i) => {
+      const dir = quat.angleAxis((deg * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
+      try {
+        this.hitSession!.hitTest(start, start.add(dir.uniformScale(PROBE_CM)), (hit) => {
+          if (hit) free[i] = Math.min(free[i], hit.position.sub(start).length)
+        })
+      } catch (e) {}
+    })
+  }
+
+  private showPlace(head: Transform, now: number) {
+    if (now - this.lastProbe > 2) this.probe(head, now)
+    // Most room wins; straight ahead is preferred a little.
+    let best = 0
+    let bestScore = -1e9
+    PROBE_DEG.forEach((deg, i) => {
+      const score = this.free[i] - Math.abs(deg) * 0.6
+      if (score > bestScore) {
+        bestScore = score
+        best = i
+      }
+    })
+    const dist = Math.max(PLACE_MIN_CM, Math.min(PLACE_MAX_CM, this.free[best] - WALL_GAP_CM))
+    const dir = quat.angleAxis((PROBE_DEG[best] * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
+    const eye = head.getWorldPosition()
+    this.placeSpot = Floor.below(eye.add(dir.uniformScale(dist)))
+    this.walkHint = ""
+    this.log("free space " + this.free.map((d, i) => PROBE_DEG[i] + "deg:" + d.toFixed(0)).join(" ") + " -> " + PROBE_DEG[best] + "deg, " + dist.toFixed(0) + " cm")
+    this.buildMarker()
+    if (this.marker) {
+      this.marker.getTransform().setWorldPosition(this.placeSpot)
+      this.marker.enabled = true
+    }
+    if (this.doveLeads) {
+      Prompts.show("Follow your dove", "It knows a place.")
+      GameBus.doveLead.invoke({ target: this.placeSpot })
+    } else Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+    Sounds.play("egg_place", this.placeSpot)
+    this.setStage(Stage.Walking, now)
+    this.log("place marked at " + this.placeSpot.toString())
+  }
+
+  private updateWalking(head: Transform, now: number) {
+    const eye = head.getWorldPosition()
+    // The prompt follows the wearer; when the light is out of view it says which way to turn.
+    let hint = "walk"
+    if (!Head.sees(this.placeSpot, 35)) {
+      const to = this.placeSpot.sub(eye)
+      const f = this.flatForward(head)
+      const side = f.cross(new vec3(to.x, 0, to.z)).y // > 0: to the left
+      hint = f.dot(new vec3(to.x, 0, to.z).normalize()) < -0.5 ? "behind" : side > 0 ? "left" : "right"
+    }
+    if (this.doveLeads && this.doveWaiting) hint = "waiting"
+    if (hint !== this.walkHint) {
+      this.walkHint = hint
+      if (hint === "waiting") Prompts.show("Your dove is waiting", "Follow it!")
+      else if (this.doveLeads && hint === "walk") Prompts.show("Follow your dove", "It knows a place.")
+      else if (hint === "walk") Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+      else if (hint === "behind") Prompts.show("Turn around", "The light is behind you.")
+      else Prompts.show("Look " + hint, "The light is to your " + hint + ".")
+    }
+    const dx = eye.x - this.placeSpot.x
+    const dz = eye.z - this.placeSpot.z
+    if (Math.sqrt(dx * dx + dz * dz) > PLACE_REACHED_CM) return
+    // The light has done its job: it stops shining, and the icons show how to take the photo.
+    if (this.marker) this.marker.enabled = false
+    if (this.doveLeads) GameBus.doveLead.invoke({ target: null }) // the dove lands by the place
+    Prompts.show("You're here!", "Take a photo")
+    PhotoCta.show()
+    Sounds.play("egg_select", this.placeSpot)
+    this.setStage(Stage.Arrived, now)
+    this.log("place reached")
+  }
+
+  private photoAtPlace() {
+    if (this.stage !== Stage.Arrived) return
+    this.visits++
+    PhotoCta.hide()
+    if (this.marker) this.marker.enabled = false
+    if (this.card) this.card.enabled = false
+    Prompts.flash("Your chick loves this place", "Look at it, it is growing!", 5)
+    Sounds.play("chick_chirp", this.placeSpot)
+    GameBus.placeVisited.invoke()
+    // The next carrier dove comes after a while, with the next message (or the dove leads on).
+    this.stage = Stage.Waiting
+    this.armedAt = getTime()
+    this.walkHint = ""
+    this.log("picture at the place (visit " + this.visits + "), the next dove comes in " + this.delaySeconds + " s")
+  }
+
+  private pulseMarker(now: number) {
+    const s = 1 + 0.12 * Math.sin(now * 3)
+    this.marker!.getTransform().setLocalScale(new vec3(s, 1, s))
+    this.marker!.getTransform().setLocalRotation(quat.angleAxis(now * 0.5, vec3.up()))
+  }
+
+  private buildMarker() {
+    if (this.marker || !this.markerMaterial) return
+    const mat = this.markerMaterial.clone()
+    mat.mainPass.baseColor = new vec4(1.0, 0.75, 0.25, 1)
+    try {
+      mat.mainPass.blendMode = BlendMode.Add
+      mat.mainPass.depthWrite = false
+    } catch (e) {}
+    // A ring on the floor and a soft open beam of light standing up out of it.
+    const mb = new MeshBuilder([
+      { name: "position", components: 3 },
+      { name: "normal", components: 3, normalized: true },
+      { name: "texture0", components: 2 }
+    ])
+    mb.topology = MeshTopology.Triangles
+    mb.indexType = MeshIndexType.UInt16
+    const N = 40
+    const v: number[] = []
+    const ix: number[] = []
+    const ring = (r0: number, r1: number, y0: number, y1: number) => {
+      const b = v.length / 8
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * Math.PI * 2
+        const c = Math.cos(a), s = Math.sin(a)
+        v.push(c * r0, y0, s * r0, c, 0, s, i / N, 0)
+        v.push(c * r1, y1, s * r1, c, 0, s, i / N, 1)
+      }
+      for (let i = 0; i < N; i++) {
+        const k = b + i * 2
+        ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k, k + 2, k + 1, k + 1, k + 2, k + 3)
+      }
+    }
+    ring(30, 36, 0.5, 0.5) // the ring on the floor
+    ring(26, 22, 0.5, BEAM_HEIGHT_CM) // the beam
+    mb.appendVerticesInterleaved(v)
+    mb.appendIndices(ix)
+    mb.updateMesh()
+    this.marker = global.scene.createSceneObject("PlaceMarker")
+    this.marker.setParent(this.getSceneObject())
+    const rmv = this.marker.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    rmv.mesh = mb.getMesh()
+    rmv.mainMaterial = mat
+    this.marker.enabled = false
+  }
+
+  private updateLeaving(now: number) {
+    const t = Math.min(1, (now - this.leaveStart) / LEAVE_SEC)
+    const p = vec3.lerp(this.leaveFrom, this.leaveTo, t * t)
+    this.placeDove(p, this.leaveTo.sub(this.leaveFrom))
+    if (t < 1) return
+    this.leaving = false
+    this.dove.enabled = false
+  }
+
+  // ---- building ----
+
+  private build() {
+    if (this.dove) return
+    const root = this.getSceneObject()
+    this.dove = global.scene.createSceneObject("CarrierDove")
+    this.dove.setParent(root)
+    this.pigeon = Pigeons.dress(this.dove, { lengthCm: this.doveLengthCm || 40, growth: 1, clip: "Flap", name: "CarrierPigeon", sky: true })
+    this.dove.enabled = false
+
+    this.card = root.copyWholeHierarchy(this.cardTemplate)
+    this.card.name = "PlaceCard"
+    this.card.setParent(root)
+    this.cardScale = this.cardTemplate.getTransform().getLocalScale()
+    const face = this.findNamed(this.card, this.photoFaceName)
+    const visual = face ? (face.getComponent("Component.RenderMeshVisual") as RenderMeshVisual) : null
+    if (visual && this.placePicture) {
+      const mat = visual.mainMaterial.clone()
+      mat.mainPass.baseTex = this.placePicture
+      visual.mainMaterial = mat
+    } else {
+      print("[PlaceCourier] no " + this.photoFaceName + " in the card, or no placePicture")
+    }
+    this.makeInteractable(this.card, 9, () => this.take())
+    this.card.enabled = false
+  }
+
+  private makeInteractable(obj: SceneObject, radius: number, onTrigger: () => void) {
+    const collider = obj.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const shape = Shape.createSphereShape()
+    const sc = obj.getTransform().getWorldScale()
+    shape.radius = radius / Math.max(0.0001, Math.max(sc.x, sc.y, sc.z))
+    collider.shape = shape
+    const inter = obj.createComponent(Interactable.getTypeName()) as Interactable
+    inter.targetingMode = 7 // direct, indirect and poke
+    inter.colliders = [collider]
+    inter.onTriggerStart.add(() => onTrigger())
+  }
+
+  // ---- helpers ----
+
+  private hoverSpot(head: Transform): vec3 {
+    return this.inFront(head, 70, 8, 0)
+  }
+
+  private hangCard(dovePos: vec3) {
+    const ct = this.card.getTransform()
+    ct.setWorldPosition(dovePos.add(new vec3(0, -16, 0)))
+    const cam = Head.object()
+    if (cam) this.face(ct, cam.getTransform())
+  }
+
+  private placeDove(p: vec3, heading: vec3) {
+    const t = this.dove.getTransform()
+    t.setWorldPosition(p)
+    const flat = new vec3(heading.x, 0, heading.z)
+    if (flat.length > 0.01) t.setWorldRotation(quat.angleAxis(Math.atan2(flat.x, flat.z), vec3.up())) // the pigeon faces +Z
+  }
+
+  private face(t: Transform, head: Transform) {
+    const d = head.getWorldPosition().sub(t.getWorldPosition())
+    t.setWorldRotation(quat.angleAxis(Math.atan2(d.x, d.z), vec3.up()))
+  }
+
+  private inFront(head: Transform, forward: number, up: number, right: number): vec3 {
+    const f = this.flatForward(head)
+    const r = f.cross(vec3.up()).normalize()
+    return head.getWorldPosition().add(f.uniformScale(forward)).add(vec3.up().uniformScale(up)).add(r.uniformScale(right))
+  }
+
+  private flatForward(head: Transform): vec3 {
+    const b = head.back
+    const f = new vec3(b.x, 0, b.z)
+    return f.length > 0.01 ? f.normalize() : new vec3(0, 0, -1)
+  }
+
+  private smooth(t: number): number {
+    return t * t * (3 - 2 * t)
+  }
+
+  private findNamed(obj: SceneObject, name: string): SceneObject | null {
+    if (obj.name === name) return obj
+    for (let i = 0; i < obj.getChildrenCount(); i++) {
+      const f = this.findNamed(obj.getChild(i), name)
+      if (f) return f
+    }
+    return null
+  }
+
+  private setStage(s: Stage, now: number) {
+    this.stage = s
+    this.stageStart = now
+  }
+
+  private log(m: string) {
+    if (this.debug) print("[PlaceCourier] " + m)
+  }
+}

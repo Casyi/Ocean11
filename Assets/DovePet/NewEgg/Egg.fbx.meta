@@ -1,0 +1,320 @@
+- !<AssetImportMetadata/3b2a6883-2658-42d5-ae18-51134ee0ba3b>
+  ImportedAssetIds:
+    .hidden/Material.008: !<reference> c33f9afe-8a98-4fd7-b6f3-b092e78134aa
+    .hidden/white: !<reference> 8c773c99-f1da-466d-aa7c-c696146b6f1e
+    26ba073d67b9d0dd: !<reference> 94c2a125-1a45-4a9c-8e3c-e9048fba3185
+    99ff70247a93b77b: !<reference> 6702620a-a740-4b70-98f0-1a049eeee4a7
+    Materials/Material.008: !<reference> 35c7ce2d-3483-4f9c-a29b-103f5bbecd73
+    Materials/Material.008|Material.008|GraphPassInfo: !<reference> 2a3799ce-5e2d-4f47-93a7-0dc5568a5652
+    Meshes/Egg 3: !<reference> c7fae960-f5b6-4834-ab31-49cd3de5c0aa
+    Scene: !<reference> 696ee573-ed8c-4d89-b4fe-247daa15264b
+    eff8a548d991689b: !<reference> 5f337341-d76a-4578-95c7-d2cb5794b30d
+  ImporterName: FbxImporter
+  PrimaryAsset: !<reference> 696ee573-ed8c-4d89-b4fe-247daa15264b
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 2cdae674-c82b-4166-b911-0882c32f7d9d
+  DependentFiles:
+    []
+  ImporterSettings: !<FbxImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangentsAndBinormals: true
+    RegenerateTangentsAndBinormals: false
+    RegenerateNormalsForSkinnedMeshes: true
+    ImportBlendShapeAnimation: true
+    ImportVertexAnimation: true
+    GeneratePivots: true
+    TriangulateNURBS: true
+    UseLegacyFbxLoader: false
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      jpg: Performance Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/1cf618ce-57c2-4d33-7c2f-20c063ea0d05>
+  PrefabRemaps:
+    []
+  Name: component_4
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 35c7ce2d-3483-4f9c-a29b-103f5bbecd73
+  Mesh: !<reference> b9a324b5-c087-4ac9-9f41-ca233a58805a
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/2cdae674-c82b-4166-b911-0882c32f7d9d>
+  Prototype: !<ObjectOwner/d730fd3d-abda-41d6-9943-d5710d2c57a1>
+    PackagePath: ""
+    objects:
+      - !<own> 94c2a125-1a45-4a9c-71c3-16fb7045ce7a
+- !<SceneObject/2f4f1089-fa9a-4582-5db0-4f72950d137c>
+  PrefabRemaps:
+    []
+  Name: Egg 0
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 836.300659, y: 112.331604, z: 0.000009}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 269.035278, y: 269.035278, z: 349.756744}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> bfda1b0c-efc7-48da-598e-4976941e83c4
+- !<RenderMeshVisual/537e5ed7-5bc8-4127-5062-cacea4cf6451>
+  PrefabRemaps:
+    []
+  Name: component_1
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 35c7ce2d-3483-4f9c-a29b-103f5bbecd73
+  Mesh: !<reference> d0027930-12b6-471b-8104-a0300ac4c4c2
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/5d841485-0cd4-4cfc-739e-2b9f3b4f6a15>
+  PrefabRemaps:
+    []
+  Name: component_2
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 35c7ce2d-3483-4f9c-a29b-103f5bbecd73
+  Mesh: !<reference> 2f189a4f-e6c3-4ac8-8d5d-6d918bb1592e
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/5f337341-d76a-4578-6a38-2d34a86b4cf2>
+  PrefabRemaps:
+    []
+  Name: component_3
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 35c7ce2d-3483-4f9c-a29b-103f5bbecd73
+  Mesh: !<reference> c7fae960-f5b6-4834-ab31-49cd3de5c0aa
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    Key 1: 0.000000
+- !<SceneObject/733ebbdf-790e-4255-7dad-b4bb5d49288b>
+  PrefabRemaps:
+    []
+  Name: Egg 2.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 836.300659, y: 112.331604, z: 0.000009}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 269.035278, y: 269.035278, z: 349.756744}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5d841485-0cd4-4cfc-739e-2b9f3b4f6a15
+- !<SceneObject/94c2a125-1a45-4a9c-71c3-16fb7045ce7a>
+  PrefabRemaps:
+    []
+  Name: Egg
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2f4f1089-fa9a-4582-5db0-4f72950d137c
+    - !<own> f26d030e-90c3-4163-4cdb-d798eb92f299
+    - !<own> 733ebbdf-790e-4255-7dad-b4bb5d49288b
+    - !<own> fe62c98c-605a-4351-44eb-88edf3c7a928
+    - !<own> ee578869-bf81-4a26-494e-0371430805a5
+    - !<own> cd33fc13-47d8-4fa0-56d6-fb52e822711f
+    - !<own> e8bcf294-8f5a-4433-4d95-bcd6df7b3362
+  Components:
+    []
+- !<RenderMeshVisual/9b60c99e-4682-41c7-5e16-3a57e593eef2>
+  PrefabRemaps:
+    []
+  Name: component_5
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 35c7ce2d-3483-4f9c-a29b-103f5bbecd73
+  Mesh: !<reference> f669d2c8-3ed1-432c-abd2-99d12df9f925
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/bfda1b0c-efc7-48da-598e-4976941e83c4>
+  PrefabRemaps:
+    []
+  Name: component_0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 35c7ce2d-3483-4f9c-a29b-103f5bbecd73
+  Mesh: !<reference> 78b4d420-0e27-47f0-9e23-31c73f2e264f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/cd33fc13-47d8-4fa0-56d6-fb52e822711f>
+  PrefabRemaps:
+    []
+  Name: Egg 3.002
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 836.300659, y: 112.331604, z: 0.000009}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 269.035278, y: 269.035278, z: 349.756744}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 9b60c99e-4682-41c7-5e16-3a57e593eef2
+- !<SceneObject/e8bcf294-8f5a-4433-4d95-bcd6df7b3362>
+  PrefabRemaps:
+    []
+  Name: Noise Cube
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 893.431763, y: 957.244690, z: 113.892952}
+    Rotation: {x: 162.566956, y: -53.594410, z: -156.985458}
+    Scale: {x: 483.808868, y: 483.808838, z: 483.808838}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ec10cf67-5a06-47d7-6633-3c150f22ee12
+- !<RenderMeshVisual/ec10cf67-5a06-47d7-6633-3c150f22ee12>
+  PrefabRemaps:
+    []
+  Name: component_6
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    []
+  Mesh: !<reference> a115c6b2-c8a6-476a-9be2-e26f1f8c74b7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/ee578869-bf81-4a26-494e-0371430805a5>
+  PrefabRemaps:
+    []
+  Name: Egg 3.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 836.300659, y: 112.331604, z: 0.000009}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 269.035278, y: 269.035278, z: 349.756744}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1cf618ce-57c2-4d33-7c2f-20c063ea0d05
+- !<SceneObject/f26d030e-90c3-4163-4cdb-d798eb92f299>
+  PrefabRemaps:
+    []
+  Name: Egg 2
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 836.300659, y: 112.331604, z: 0.000009}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 269.035278, y: 269.035278, z: 349.756744}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 537e5ed7-5bc8-4127-5062-cacea4cf6451
+- !<SceneObject/fe62c98c-605a-4351-44eb-88edf3c7a928>
+  PrefabRemaps:
+    []
+  Name: Egg 3
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 836.300659, y: 112.331604, z: 0.000009}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 269.035278, y: 269.035278, z: 349.756744}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 5f337341-d76a-4578-6a38-2d34a86b4cf2

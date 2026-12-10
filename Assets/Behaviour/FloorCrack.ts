@@ -35,14 +35,9 @@
 // puts the hatch spot and opens as the wearer comes near. Other scripts
 // can drive it directly with showAt(), open() and hide().
 //
-// When the dove area is running with its own crack and sky hole
-// (DovePetSkyHole), the two must not both draw a hole in the same place.
-// With `replaceDoveHole` on, this script draws the crack, the hole and the
-// sky, and switches off the dove area's own crack and hole drawings while
-// it runs. The dove area keeps its timing, its spotlight, the adult dove
-// and the egg, and this crack opens at the moment that one does. With
-// `replaceDoveHole` off, the dove area draws everything and this script
-// only adds the slabs. Either way no file in the dove area is changed.
+// This is the one crack, hole and sky in the Lens. When it opens it sends
+// GameBus.floorOpened; the sky dove and the egg (DovePetSkyHole) start
+// from that.
 //
 // The break is turned to face the wearer when it appears, so its more open
 // side is the side they are standing on.
@@ -52,8 +47,7 @@
 import { FootstepTrail } from "./FootstepTrail"
 import { FirstSteps } from "./FirstSteps"
 import { addBranch, buildLineTexture, Line, LineMesh, LineNode, seededRandom } from "./GroundLines"
-import { DovePetPhase } from "../DovePet/Scripts/DovePetState"
-import { DovePetSkyHole } from "../DovePet/Scripts/DovePetSkyHole"
+import { GameBus } from "../Core/Scripts/GameBus"
 import { BREAK_EDGE, BREAK_FPS, BREAK_FRAMES, BREAK_MOTION, BREAK_SLABS, BREAK_THICKNESS } from "./FloorBreakBake"
 
 const UP = new vec3(0, 1, 0)
@@ -153,16 +147,8 @@ export class FloorCrack extends BaseScriptComponent {
   openDistance: number = 130
 
   @input
-  @hint("With flow set and the dove area running: open when the chosen egg starts to hatch, not on arrival")
-  openWithEggHatch: boolean = false
-
-  @input
   @hint("With flow set: hide the placeholder ring once the crack is showing")
   replaceRing: boolean = true
-
-  @input
-  @hint("When the dove area runs its own crack and sky hole: on = this crack, hole and sky are drawn in place of the dove area's. Off = the dove area draws them and this only adds the chunks.")
-  replaceDoveHole: boolean = true
 
   @input
   @hint("For testing: open by itself this many seconds after the lines appear. 0 waits for the wearer.")
@@ -180,8 +166,6 @@ export class FloorCrack extends BaseScriptComponent {
   private built = false
   private failed = false
   private shownForFlow = false
-  private withPartner = false
-  private partnerBurst = false
   private chunksOnly = false
   private yaw = 0
 
@@ -221,8 +205,6 @@ export class FloorCrack extends BaseScriptComponent {
 
   onAwake() {
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
-    // After every script's update, so the dove area has had its turn first.
-    this.createEvent("LateUpdateEvent").bind(() => this.hideDoveDrawing())
   }
 
   // ---- for other scripts ----
@@ -264,6 +246,7 @@ export class FloorCrack extends BaseScriptComponent {
     this.log("open")
     const position = this.rootTransform.getWorldPosition()
     for (let i = 0; i < this.openedListeners.length; i++) this.openedListeners[i](position)
+    GameBus.floorOpened.invoke({ position: position })
   }
 
   /**
@@ -370,42 +353,10 @@ export class FloorCrack extends BaseScriptComponent {
     const spot = this.flow.getHatchPosition()
     if (!spot) return
 
-    // The dove area has its own crack and sky hole. Unless this script is
-    // drawing in its place, leave those to it and only add the chunks.
-    const partner = this.partnerHole()
-    if (partner && !this.replaceDoveHole) {
-      if (!this.withPartner) {
-        this.withPartner = true
-        this.partnerBurst = false
-        if (this.stage !== Stage.Hidden) this.hide()
-        this.log("the dove area draws the crack and the hole here, adding the chunks to it")
-      }
-      if (!this.partnerBurst && partner.isBusy()) {
-        this.partnerBurst = true
-        this.burstAt(spot)
-      } else if (this.partnerBurst && !partner.isBusy()) {
-        this.partnerBurst = false // it was reset: be ready for the next time it opens
-        this.hide()
-      }
-      return
-    }
-    if (this.withPartner && !partner) {
-      // The dove area was closed: back to drawing the whole thing here.
-      this.withPartner = false
-      this.shownForFlow = false
-      this.hide()
-    }
-
     if (!this.shownForFlow) {
       this.shownForFlow = true
       this.showAt(spot)
       if (this.stage === Stage.Cracking && this.replaceRing) this.flow.setRingVisible(false)
-      return
-    }
-    if (this.stage === Stage.Open && partner && !partner.isBusy()) {
-      // The dove area closed its hole to start again: close this one with it.
-      this.hide()
-      this.shownForFlow = false
       return
     }
     if (this.stage !== Stage.Cracking) return
@@ -417,48 +368,11 @@ export class FloorCrack extends BaseScriptComponent {
     if (now - this.stageStart < this.crackSeconds) return // let the lines finish spreading
 
     let time = false
-    if (partner) {
-      time = partner.isBusy() // open with the dove area's hole, which the dove and the egg are timed to
-    } else if (this.openWithEggHatch && this.eggPhase() !== null) {
-      const phase = this.eggPhase()
-      time = phase === DovePetPhase.Hatching || phase === DovePetPhase.Hatched
-    } else if (this.openDistance > 0) {
+    if (this.openDistance > 0) {
       const distance = this.flow.getDistanceToHatch()
       time = distance !== null && distance <= this.openDistance
     }
     if (time) this.open()
-  }
-
-  // The dove area's own crack and sky hole, when that area is running with
-  // one wired in.
-  private partnerHole(): DovePetSkyHole | null {
-    const dove = this.flow ? this.flow.getDove() : null
-    if (!dove) return null
-    const hole = dove.skyHole
-    return hole && !isNull(hole) ? hole : null
-  }
-
-  // While this script draws the hole, the dove area's own crack and hole
-  // drawings are kept switched off. Its spotlight, dove and egg are left
-  // alone. They come back if this is switched off or this object goes.
-  private hideDoveDrawing() {
-    if (!this.replaceDoveHole || this.failed || this.stage === Stage.Hidden || this.chunksOnly) return
-    const partner = this.partnerHole()
-    if (!partner) return
-    const parts = [(partner as any).crack, (partner as any).hole]
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i] as SceneObject
-      if (part && !isNull(part) && part.enabled) part.enabled = false
-    }
-  }
-
-  // The dove area's phase, read without changing its files. Null when the
-  // dove area is not running.
-  private eggPhase(): DovePetPhase | null {
-    const dove = this.flow ? this.flow.getDove() : null
-    if (!dove) return null
-    const state = (dove as any).state
-    return state && state.phase !== undefined ? (state.phase as DovePetPhase) : null
   }
 
   private updateCracking(now: number) {

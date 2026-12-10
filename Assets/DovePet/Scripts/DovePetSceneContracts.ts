@@ -4,7 +4,7 @@
 // @inputs: none (plain TS module, no component).
 // Must NOT: touch the scene, create objects, or import any component class.
 
-/** The three egg elements. String values match DovePetUI.setEggLabelHighlighted. */
+/** The three egg elements. */
 export type EggElement = "grass" | "fire" | "water"
 
 /** Iteration order of the egg row (left -> right). */
@@ -30,26 +30,21 @@ export interface PlacementResult {
   rotation: quat
 }
 
-/** Stable SceneObject names authored by the bootstrap step. */
+/** Stable SceneObject names under the HatchAndChick object. */
 export const SCENE_NAMES = {
-  root: "A_Dove", // area root and prefab root (test menu slot 0)
+  root: "A_Dove", // prefab root (HatchAndChick in the integrated scene)
   eggPickerRoot: "EggPickerRoot",
   grassEggSlot: "GrassEggSlot",
   fireEggSlot: "FireEggSlot",
   waterEggSlot: "WaterEggSlot",
-  placementReticle: "PlacementReticle",
-  babyDove: "BabyDove",
-  promptPanelUIRoot: "PromptPanelUIRoot",
-  eggLabelsUIRoot: "EggLabelsUIRoot",
-  restartButtonUIRoot: "RestartButtonUIRoot"
+  babyDove: "BabyDove"
 }
 
 /** Asset paths (documentation only - scripts reference assets via @input, never by path). */
 export const ASSET_PATHS = {
-  grassEggMesh: "Assets/DovePet/Models/GrassEgg.glb",
-  fireEggMesh: "Assets/DovePet/Models/FireEgg.glb",
-  waterEggMesh: "Assets/DovePet/Models/WaterEgg.glb",
-  babyDoveMesh: "Assets/DovePet/Models/BabyDove.glb",
-  reticleMesh: "Assets/DovePet/Models/PlacementReticle.glb",
+  grassEggMesh: "Assets/GeneratedMeshes/GrassEgg.glb",
+  fireEggMesh: "Assets/GeneratedMeshes/FireEgg.glb",
+  waterEggMesh: "Assets/GeneratedMeshes/WaterEgg.glb",
+  babyDoveMesh: "Assets/GeneratedMeshes/BabyDove.glb",
   materialsDir: "Assets/DovePet/Materials/"
 }
