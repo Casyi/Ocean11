@@ -24,6 +24,9 @@ const EGG_AHEAD_CM = 107 // the floating egg: 3.5 ft in front of the eyes, well 
 const EGG_BELOW_EYES_CM = 25 // and a little below them (about 13 deg down)
 const CHICK_LAND_AHEAD_CM = 45 // the chick lands this much further ahead than the egg floated
 const EGG_DRIFT_CM = 12 // it sticks to its spot in front: follows once it is this far off
+const EGG_SEEN_SEC = 0.8 // looked at this long: the egg stays put, so the wearer can walk up to it
+const EGG_SEEN_DEG = 15
+const EGG_LOST_SEC = 6 // stayed put but out of view this long: it comes back in front again
 
 @component
 export class DovePetMain extends BaseScriptComponent {
@@ -97,6 +100,9 @@ export class DovePetMain extends BaseScriptComponent {
   private introElement: EggElement | null = null
   private introEggRest: vec3 = vec3.zero()
   private eggFloating = false // the delivered egg hovers in front of the wearer until picked
+  private eggStays = false // seen: no longer follows the wearer
+  private eggSeenFor = 0
+  private eggLostFor = 0
   private eggGliding = false // it is on its way back in front of the wearer
   // Treat trail progress, for the prompt.
   private feedProgress: TreatProgress | null = null
@@ -374,6 +380,9 @@ export class DovePetMain extends BaseScriptComponent {
     this.picker.showOnly(this.introElement)
     this.picker.setPickingEnabled(true)
     this.eggFloating = true
+    this.eggStays = false
+    this.eggSeenFor = 0
+    this.eggLostFor = 0
     Prompts.show(this.eggTitle, this.eggHint)
   }
 
@@ -439,6 +448,25 @@ export class DovePetMain extends BaseScriptComponent {
     }
     const root = this.picker.getSceneObject().getTransform()
     const here = root.getWorldPosition()
+    const dt = getDeltaTime()
+    // Once the wearer has looked at it, it stays where it is: they can walk up to it. If it is then
+    // out of view for a while (they turned away or wandered off), it comes back in front.
+    const seen = Head.sees(here, EGG_SEEN_DEG)
+    if (!this.eggStays) {
+      this.eggSeenFor = seen && !this.eggGliding ? this.eggSeenFor + dt : 0
+      if (this.eggSeenFor >= EGG_SEEN_SEC) {
+        this.eggStays = true
+        this.eggLostFor = 0
+        print("[DovePetMain] egg seen: it stays put, walk up to it")
+      }
+    } else {
+      this.eggLostFor = Head.sees(here, 40) ? 0 : this.eggLostFor + dt
+      if (this.eggLostFor < EGG_LOST_SEC) return
+      this.eggStays = false
+      this.eggSeenFor = 0
+      this.eggGliding = true
+      print("[DovePetMain] egg out of view too long: back in front")
+    }
     const target = this.floatSpot()
     const off = here.distance(target)
     if (off > EGG_DRIFT_CM) this.eggGliding = true
@@ -447,7 +475,7 @@ export class DovePetMain extends BaseScriptComponent {
       this.eggGliding = false // back in place: rest until the wearer moves away again
       return
     }
-    const k = Math.min(1, getDeltaTime() * 3)
+    const k = Math.min(1, dt * 3)
     const next = vec3.lerp(here, target, k)
     root.setWorldPosition(next)
     const v = this.viewerPosition()
