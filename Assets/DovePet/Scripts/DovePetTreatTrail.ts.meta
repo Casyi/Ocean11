@@ -62,4 +62,4 @@
     - '// @input float growthPerStage = 0.35 {"hint":"Size added per stage, as a fraction of the hatchling (0.35 = 35% bigger each stage)"}'
     - '// @input float maxTreats = 8 {"hint":"Treats waiting on the floor at most; the oldest uneaten one is dropped beyond this"}'
     - "// @input float strideCm = 65 {\"hint\":\"Without B Behaviour's footprints: head travel (cm) that counts as one step\"}"
-    - '// @input vec4 seedColor = {0.95,0.72,0.32,1} {"widget":"color"}'
+    - '// @input vec4 seedColor = {1,0.72,0.1,1} {"widget":"color"}'

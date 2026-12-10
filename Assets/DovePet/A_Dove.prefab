@@ -115,6 +115,11 @@
     eggHint: true
     feedTitle: true
     feedHint: true
+    seedsHint: true
+    holdSeedsTitle: true
+    holdSeedsHint: true
+    fedTitle: true
+    fedHint: true
     grewTitle: true
     fullGrownHint: true
   ScriptTypesDefault:
@@ -128,7 +133,8 @@
       audio: !<MappingBased.AssignableType_4> 3c5e7b0c-a4d8-427c-b89b-27186fca2d04
       ui: !<MappingBased.AssignableType_5> 7c6671d3-9ecd-4013-8c3d-4bf62184c87b
       skyHole: !<MappingBased.AssignableType_6> 7b82a863-e3b0-4654-8839-c4bec9264f5e
-      treatTrail: !<MappingBased.AssignableType_7> 96b0428f-4b98-42a2-8832-499523ef0ba8
+      handSeeds: !<MappingBased.AssignableType_7> 512c1257-5bc2-4bf9-9f7b-0fa53626e2a9
+      treatTrail: !<MappingBased.AssignableType_8> 96b0428f-4b98-42a2-8832-499523ef0ba8
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 22.000000
@@ -152,6 +158,11 @@
       eggHint: Pinch the egg.
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
+      seedsHint: Pinch the glowing seeds to pick them up.
+      holdSeedsTitle: Hold out your hand
+      holdSeedsHint: Your dove is coming to eat.
+      fedTitle: It loves you!
+      fedHint: "Take a walk, it follows your steps."
       grewTitle: Your dove grew!
       fullGrownHint: "It's fully grown."
   ScriptTypes:
@@ -356,6 +367,7 @@
     - !<own> a8f015ac-c6cf-450b-8236-fecdbe92e8e3
     - !<own> a7b8d3b4-f8ed-419b-8b9b-4474599fa75c
     - !<own> 945321b7-12ef-42b5-b01b-8d37332b6356
+    - !<own> c1290c6a-a378-4905-96cd-0d065ad615b4
   Components:
     - !<own> 3c5e7b0c-a4d8-427c-b89b-27186fca2d04
     - !<own> 7f745c84-75e5-4800-94bc-26bb315bea2d
@@ -496,6 +508,23 @@
     - !<own> 3a877cbb-9f38-4168-8761-d705881b553d
   Components:
     []
+- !<ScriptComponent/512c1257-5bc2-4bf9-9f7b-0fa53626e2a9>
+  PrefabRemaps:
+    []
+  Name: DovePetHandSeeds
+  Enabled: true
+  ScriptAsset: !<reference> 7db56414-9b48-442a-8f25-85a03967c83d
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
+      glowColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/56e9cd68-b089-4ad3-8ac3-2aaacf2e65e7>
   PrefabRemaps:
     []
@@ -842,7 +871,6 @@
     growthPerStage: true
     maxTreats: true
     strideCm: true
-    seedColor: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -853,7 +881,7 @@
       growthPerStage: 0.350000
       maxTreats: !<float> 8.000000
       strideCm: !<float> 65.000000
-      seedColor: !<Vec4> {x: 0.950000, y: 0.720000, z: 0.320000, w: 1.000000}
+      seedColor: !<Vec4> {x: 1.000000, y: 0.720000, z: 0.100000, w: 1.000000}
   ScriptTypes:
     "":
       {}
@@ -980,6 +1008,21 @@
     - !<own> 56e9cd68-b089-4ad3-8ac3-2aaacf2e65e7
   Components:
     []
+- !<SceneObject/c1290c6a-a378-4905-96cd-0d065ad615b4>
+  PrefabRemaps:
+    []
+  Name: HandSeeds
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 512c1257-5bc2-4bf9-9f7b-0fa53626e2a9
 - !<ScriptComponent/c283d950-9bda-49c6-be4f-d32e94a50c44>
   PrefabRemaps:
     []

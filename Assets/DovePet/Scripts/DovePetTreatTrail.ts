@@ -16,6 +16,7 @@
 // Must NOT: touch UI or audio, or move the dove itself (it asks the hatch controller).
 
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
+import { setAdditive } from "./DovePetHandSeeds"
 import { DovePetHatchController } from "./DovePetHatchController"
 import { sphere } from "./DovePetHatchEffects"
 
@@ -54,7 +55,7 @@ export class DovePetTreatTrail extends BaseScriptComponent {
 
   @input
   @widget(new ColorWidget())
-  seedColor: vec4 = new vec4(0.95, 0.72, 0.32, 1)
+  seedColor: vec4 = new vec4(1.0, 0.72, 0.1, 1)
 
   private onProgressEvent = new Event<TreatProgress>()
   readonly onProgress: PublicApi<TreatProgress> = this.onProgressEvent.publicApi()
@@ -278,6 +279,7 @@ export class DovePetTreatTrail extends BaseScriptComponent {
     this.seedMesh = mb.getMesh()
     this.seedMat = this.baseMaterial.clone()
     this.seedMat.mainPass.baseColor = this.seedColor
+    setAdditive(this.seedMat)
   }
 
   private clearTreats(): void {
