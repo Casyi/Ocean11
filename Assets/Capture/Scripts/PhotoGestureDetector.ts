@@ -15,6 +15,7 @@
 
 import { IK } from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
+import { InteractorInputType } from "InteractionKit.lspkg/Core/Interactor/Interactor"
 
 export interface GestureShot {
   gesture: string
@@ -301,6 +302,11 @@ export class PhotoGestureDetector extends BaseScriptComponent {
         st.startPoint = null
         continue
       }
+      // A pinch that is holding a button, panel or object (any Interactable) is not a photo.
+      if (this.handIsInteracting(st.hand)) {
+        st.startPoint = null
+        continue
+      }
       const p = this.pinchPoint(st.hand)
       if (!p) {
         continue
@@ -418,6 +424,17 @@ export class PhotoGestureDetector extends BaseScriptComponent {
   }
 
   // ---------- helpers ----------
+
+  private handIsInteracting(hand: TrackedHand): boolean {
+    try {
+      const type = hand.handType === "left" ? InteractorInputType.LeftHand : InteractorInputType.RightHand
+      const list = IK.InteractionManager.getInteractorsByType(type)
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] && list[i].currentInteractable) return true
+      }
+    } catch (e) {}
+    return false
+  }
 
   private pinchPoint(hand: TrackedHand): vec3 | null {
     try {

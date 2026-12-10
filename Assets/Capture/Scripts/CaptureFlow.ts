@@ -180,7 +180,13 @@ export class CaptureFlow extends BaseScriptComponent {
     }
     this.ready = false
     const n = this.busUnsubs.length
-    for (const u of this.busUnsubs) u()
+    for (const u of this.busUnsubs) {
+      try {
+        u()
+      } catch (e) {
+        print("[CaptureFlow] cleanup: listener removal failed: " + e)
+      }
+    }
     this.busUnsubs = []
     print("[CaptureFlow] cleaned up (" + n + " bus listeners removed)")
   }
@@ -225,9 +231,11 @@ export class CaptureFlow extends BaseScriptComponent {
       const onProgress = (g: string, p: number) => this.onGestureProgress(g, p)
       this.gestureDetector.addShotListener(onShot)
       this.gestureDetector.addProgressListener(onProgress)
+      const det = this.gestureDetector
       this.busUnsubs.push(() => {
-        this.gestureDetector.removeShotListener(onShot)
-        this.gestureDetector.removeProgressListener(onProgress)
+        if (!det || isNull(det)) return
+        det.removeShotListener(onShot)
+        det.removeProgressListener(onProgress)
       })
     }
     this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
@@ -311,6 +319,7 @@ export class CaptureFlow extends BaseScriptComponent {
 
   private placeButton(): void {
     if (this.gestureDetector) this.gestureDetector.setEnabled(true)
+    if (this.photoCapture) this.photoCapture.prewarm()
     if (!this.showButton) {
       this.captureButton.enabled = false
       return
