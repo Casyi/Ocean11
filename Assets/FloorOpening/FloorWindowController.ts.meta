@@ -1,0 +1,186 @@
+- !<AssetImportMetadata/694e7e19-d957-4b9e-9608-4939f4453dce>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 243cb4fa-1530-402a-b802-32808c8a0887
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 243cb4fa-1530-402a-b802-32808c8a0887
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> f055cf32-3cb3-4425-b3fa-5dc8a11df45c
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/f055cf32-3cb3-4425-b3fa-5dc8a11df45c>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 6b1b580c-a527-4863-b940-d220bf973aef
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    ambienceTrack: false
+    approachDistance: false
+    autoPlace: false
+    breakDarkMaterial: false
+    breakMaterial: false
+    camera: false
+    concreteMaterial: false
+    cooTrack1: false
+    cooTrack2: false
+    cooTrack3: false
+    crackMaterial: false
+    crackWallDarkMaterial: false
+    crackWallMaterial: false
+    crumbLandTrack: false
+    crumbMaterial: false
+    crumbMesh: false
+    crumbsRoot: false
+    debugTimeScale: false
+    eyeHeight: false
+    flapTrack1: false
+    flapTrack2: false
+    glassMaterial: false
+    juvenileShare: false
+    landTrack: false
+    masterVolume: false
+    occluderMaterial: false
+    oldestJuvenileGrowth: false
+    openingSize: false
+    peckTrack1: false
+    peckTrack2: false
+    peckTrack3: false
+    pickupTrack: false
+    pigeonCount: false
+    pigeonPrefab: false
+    pigeonScale: false
+    pigeonsRoot: false
+    placeDistance: false
+    rubblePrefab: false
+    shapeSeed: false
+    signFont: false
+    signLine1: false
+    signLine2: false
+    standAngle: false
+    standGap: false
+    standPrefab: false
+    youngestGrowth: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      pigeonPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      crumbMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      crumbMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      pigeonsRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      crumbsRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      occluderMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      glassMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      concreteMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      breakMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      breakDarkMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      crackWallMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      crackWallDarkMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      crackMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      openingSize: !<float> 80.000000
+      shapeSeed: !<float> 11.000000
+      pigeonCount: !<float> 6.000000
+      approachDistance: !<float> 100.000000
+      pigeonScale: 0.550000
+      juvenileShare: 0.450000
+      youngestGrowth: !<float> 0.000000
+      oldestJuvenileGrowth: 0.550000
+      standAngle: !<float> 28.000000
+      standGap: !<float> 50.000000
+      standPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      rubblePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      signFont: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      signLine1: Ne pas nourrir les oiseaux.
+      signLine2: "Ceci n'est pas un oiseau."
+      masterVolume: 0.800000
+      ambienceTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      cooTrack1: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      cooTrack2: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      cooTrack3: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      flapTrack1: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      flapTrack2: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      landTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      peckTrack1: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      peckTrack2: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      peckTrack3: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      crumbLandTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      pickupTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      placeDistance: !<float> 110.000000
+      eyeHeight: !<float> 150.000000
+      autoPlace: true
+      debugTimeScale: !<float> 1.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject camera {"hint":"Main camera (used to place the window on the floor in front of the viewer)"}'
+    - '// @input Asset.ObjectPrefab pigeonPrefab {"hint":"Pigeon prefab from the Bird Export package"}'
+    - // @input Asset.RenderMesh crumbMesh
+    - // @input Asset.Material crumbMaterial
+    - '// @input SceneObject pigeonsRoot {"hint":"Parent for the pigeons (child of this object, no transform offset)"}'
+    - '// @input SceneObject crumbsRoot {"hint":"Parent for the crumbs (child of this object, no transform offset)"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @input Asset.Material occluderMaterial {"hint":"Depth-only material that hides everything below the floor outside the hole"}'
+    - // @input Asset.Material glassMaterial
+    - '// @input Asset.Material concreteMaterial {"hint":"Floor concrete (chipped lip around the hole)"}'
+    - '// @input Asset.Material breakMaterial {"hint":"Freshly broken concrete (upper part of the slab edge, crack edges)"}'
+    - '// @input Asset.Material breakDarkMaterial {"hint":"Broken concrete in shade (lower part of the slab edge)"}'
+    - '// @input Asset.Material crackWallMaterial {"hint":"Inner wall of a crack, upper part: the broken-concrete material with depth function Greater"}'
+    - '// @input Asset.Material crackWallDarkMaterial {"hint":"Inner wall of a crack, lower part: the shaded broken-concrete material with depth function Greater"}'
+    - '// @input Asset.Material crackMaterial {"hint":"Dark core of the cracks"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @input float openingSize = 180 {"hint":"Approximate width of the hole, in cm"}'
+    - '// @input float shapeSeed = 11 {"hint":"Changes the outline of the hole and the cracks"}'
+    - '// @input float pigeonCount = 7 {"hint":"Most pigeons that will ever gather at the hole"}'
+    - '// @input float approachDistance = 100 {"hint":"How close (cm, beyond the edge of the hole) the viewer must come before the first bird arrives"}'
+    - '// @input float pigeonScale = 0.14 {"hint":"Extra scale applied to each pigeon prefab instance (a full-grown bird)"}'
+    - '// @input float juvenileShare = 0.45 {"hint":"Share of the later arrivals that are young birds (the first bird is always an adult)"}'
+    - '// @input float youngestGrowth {"hint":"Youngest age a young bird can have (growth slider of the pigeon: 0 = baby, 1 = adult)"}'
+    - '// @input float oldestJuvenileGrowth = 0.55 {"hint":"Oldest age a young bird can have"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @input float standAngle = 28 {"hint":"Where the food stand sits: degrees round the hole from straight in front of the viewer toward their right"}'
+    - '// @input float standGap = 50 {"hint":"Clear floor between the edge of the hole and the food stand, cm"}'
+    - '// @input Asset.ObjectPrefab standPrefab {"hint":"Modelled food stand with child objects named Dish and SignCard; a plain box stand is built when empty"}'
+    - '// @input Asset.ObjectPrefab rubblePrefab {"hint":"Concrete fragments (children named Rubble_01...) scattered round the hole"}'
+    - '// @input Asset.Font signFont {"hint":"Script font of the card on the food stand"}'
+    - '// @input string signLine1 = "Ne pas nourrir les oiseaux."'
+    - '// @input string signLine2 = "Ce ne sont pas des oiseaux."'
+    - '// @ui {"widget":"separator"}'
+    - '// @input float masterVolume = 0.8 {"hint":"Overall loudness of all sounds, 0 to 1"}'
+    - // @input Asset.AudioTrackAsset ambienceTrack
+    - // @input Asset.AudioTrackAsset cooTrack1
+    - // @input Asset.AudioTrackAsset cooTrack2
+    - // @input Asset.AudioTrackAsset cooTrack3
+    - // @input Asset.AudioTrackAsset flapTrack1
+    - // @input Asset.AudioTrackAsset flapTrack2
+    - // @input Asset.AudioTrackAsset landTrack
+    - // @input Asset.AudioTrackAsset peckTrack1
+    - // @input Asset.AudioTrackAsset peckTrack2
+    - // @input Asset.AudioTrackAsset peckTrack3
+    - // @input Asset.AudioTrackAsset crumbLandTrack
+    - // @input Asset.AudioTrackAsset pickupTrack
+    - '// @input float placeDistance = 250 {"hint":"How far in front of the viewer the window opens, in cm"}'
+    - '// @input float eyeHeight = 150 {"hint":"Assumed eye height above the floor (cm) when the real floor cannot be found"}'
+    - '// @input bool autoPlace = true {"hint":"Place the window relative to the viewer at start. Turn off to keep the authored position."}'
+    - '// @input float debugTimeScale = 1 {"hint":"Recording aid: below 1 the Lens only advances while the preview is being captured frame by frame. Leave at 1."}'
