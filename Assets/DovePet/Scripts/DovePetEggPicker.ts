@@ -250,6 +250,30 @@ export class DovePetEggPicker extends BaseScriptComponent {
     this.showAll()
   }
 
+  /**
+   * Stand the egg row on the table: centred behindCm past the chosen spot (as seen from the
+   * viewer), at the spot's height, facing the viewer. Each egg's origin is at its base.
+   */
+  placeOnSurface(spot: vec3, viewerPosition: vec3, behindCm: number): void {
+    if (!this.valid) {
+      return
+    }
+    let away = new vec3(spot.x - viewerPosition.x, 0, spot.z - viewerPosition.z)
+    away = away.length < 0.0001 ? new vec3(0, 0, -1) : away.normalize()
+
+    const rootTransform = this.getSceneObject().getTransform()
+    rootTransform.setWorldPosition(spot.add(away.uniformScale(behindCm)))
+    rootTransform.setWorldRotation(quat.angleAxis(Math.atan2(-away.x, -away.z), vec3.up()))
+
+    for (let i = 0; i < this.eggTransforms.length; i++) {
+      const orig = this.origLocalPos[i]
+      this.basePos[i] = new vec3((i - 1) * this.eggSpacingCm, orig.y, orig.z)
+      if (!this.pickingEnabled) {
+        this.eggTransforms[i].setLocalPosition(this.basePos[i])
+      }
+    }
+  }
+
   /** Place EggPickerRoot in front of the viewer at eye level + offset, facing the viewer. */
   repositionInFrontOf(viewer: Transform): void {
     if (!this.valid || isNull(viewer)) {

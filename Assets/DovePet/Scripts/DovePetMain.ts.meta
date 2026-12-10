@@ -29,8 +29,6 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    aimHint: false
-    aimTitle: false
     audio: false
     cameraObject: false
     debugColliders: false
@@ -44,6 +42,8 @@
     picker: false
     placer: false
     repositionEggsOnRestart: false
+    surfaceHint: false
+    surfaceTitle: false
     ui: false
   ScriptTypesHidden:
     {}
@@ -64,8 +64,8 @@
       repositionEggsOnRestart: true
       pickTitle: Pick an egg
       pickHint: "Choose grass, fire or water"
-      aimTitle: Aim at a table
-      aimHint: Aim at a table and pinch to place
+      surfaceTitle: Find a table
+      surfaceHint: Aim at a table and pinch where your egg should hatch
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
@@ -84,9 +84,9 @@
     - "// @input bool repositionEggsOnRestart = true {\"hint\":\"On Start Over, move the egg row back in front of the user's current head pose\"}"
     - '// @input string pickTitle = "Pick an egg"'
     - '// @input string pickHint = "Choose grass, fire or water"'
-    - '// @input string aimTitle = "Aim at a table"'
-    - '// @input string aimHint = "Aim at a table and pinch to place"'
+    - '// @input string surfaceTitle = "Find a table"'
+    - '// @input string surfaceHint = "Aim at a table and pinch where your egg should hatch"'
     - '// @input string hatchingTitle = "Hatching..."'
     - '// @input string hatchingHint = "Watch closely!"'
     - '// @input string hatchedTextTemplate = "Your {element} dove has hatched!" {"hint":"{element} is replaced with grass / fire / water"}'
-    - '// @input string hatchedHint = "Tap Start Over to try another egg"'
+    - '// @input string hatchedHint = "Tap Start Over to hatch another egg here"'

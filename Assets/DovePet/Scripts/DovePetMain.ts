@@ -1,6 +1,8 @@
 // DovePetMain.ts
 // Owns: the phase flow Surface -> Pick -> Hatching -> Hatched and Start Over. The user first
-// chooses a table spot, then picks an egg, which drops onto that spot and hatches. Reads like an
+// looks at a table (SPECS surface detection) and pinches or keeps looking to choose a spot.
+// The three eggs then stand on the table behind that spot; the picked egg hops onto the spot
+// and hatches there. Reads like an
 // orchestration table: it forwards controller events to the state machine, the UI and audio.
 // @inputs: picker, placer, hatch, audio (controllers), ui (DovePetUI), cameraObject (optional),
 //          prompt strings per phase, hatchedTextTemplate, repositionEggsOnRestart, debugColliders.
@@ -42,13 +44,21 @@ export class DovePetMain extends BaseScriptComponent {
   cameraObject: SceneObject
 
   @input
-  @hint("On Start Over, move the egg row back in front of the user's current head pose")
+  @hint("Unused: the egg row now always stands on the chosen table")
   repositionEggsOnRestart: boolean = true
+
+  @input
+  @hint("How far (cm) behind the chosen spot the egg row stands, as seen from the user")
+  eggRowBehindSpotCm: number = 14
+
+  @input
+  @hint("Height (cm) of the egg labels above the table")
+  eggLabelHeightCm: number = 11
 
   @input pickTitle: string = "Pick an egg"
   @input pickHint: string = "Choose grass, fire or water"
   @input surfaceTitle: string = "Find a table"
-  @input surfaceHint: string = "Aim at a table and pinch where your egg should hatch"
+  @input surfaceHint: string = "Look at a table, then pinch or keep looking to choose the spot"
   @input hatchingTitle: string = "Hatching..."
   @input hatchingHint: string = "Watch closely!"
   @input
@@ -82,6 +92,8 @@ export class DovePetMain extends BaseScriptComponent {
   private onStart(): void {
     if (!this.wired) return
     this.state.onPhaseChanged = (phase) => this.applyPhase(phase)
+    // Aim with the user's gaze.
+    this.placer.setCamera(isNull(this.cameraObject) ? null : this.cameraObject.getTransform())
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
     this.placer.onPlaced.add((result) => this.handleSurfaceChosen(result))
@@ -125,10 +137,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.placer.stopPlacement()
     this.hatch.resetAll()
     this.picker.resetEggs()
-    if (this.repositionEggsOnRestart && !isNull(this.cameraObject)) {
-      this.picker.repositionInFrontOf(this.cameraObject.getTransform())
-    }
-    // Back to egg selection on the same table spot.
+    // Back to egg selection on the same table spot (the Pick phase stands the row there again).
     this.state.restart()
   }
 
@@ -150,6 +159,7 @@ export class DovePetMain extends BaseScriptComponent {
       case DovePetPhase.Pick:
         // Keep the ring on the chosen spot so the user sees where the egg will hatch.
         this.placer.stopPlacement(true)
+        this.placeEggRowOnSurface()
         this.picker.showAll()
         this.picker.setPickingEnabled(true)
         this.ui.showPromptPanel()
@@ -177,6 +187,29 @@ export class DovePetMain extends BaseScriptComponent {
   }
 
   // --- Helpers ----------------------------------------------------------------
+
+  /** Stands the egg row and its labels on the table, behind the chosen spot, facing the user. */
+  private placeEggRowOnSurface(): void {
+    const surface = this.state.surface
+    if (surface === null) return
+    this.picker.placeOnSurface(surface.position, this.viewerPosition(), this.eggRowBehindSpotCm)
+    const labels = this.findEggLabelsRoot()
+    if (labels === null) return
+    const row = this.picker.getSceneObject().getTransform()
+    const labelsTransform = labels.getTransform()
+    labelsTransform.setWorldPosition(row.getWorldPosition().add(vec3.up().uniformScale(this.eggLabelHeightCm)))
+    labelsTransform.setWorldRotation(row.getWorldRotation())
+  }
+
+  private findEggLabelsRoot(): SceneObject | null {
+    if (!isNull(this.ui.eggLabelsRoot)) return this.ui.eggLabelsRoot
+    const root = this.getSceneObject()
+    for (let i = 0; i < root.getChildrenCount(); i++) {
+      const child = root.getChild(i)
+      if (child.name === "EggLabelsUIRoot") return child
+    }
+    return null
+  }
 
   private viewerPosition(): vec3 {
     if (!isNull(this.cameraObject)) {

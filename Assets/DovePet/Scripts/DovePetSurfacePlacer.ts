@@ -1,9 +1,15 @@
 // DovePetSurfacePlacer.ts
-// Owns: aiming at a real horizontal surface with the hand ray (World Query hit test),
-// driving the placement reticle (show / smooth-follow / yaw toward user), and emitting
-// onPlaced when the user pinches on a valid surface target.
-// @inputs: reticle, horizontalDotThreshold, cursorSmoothing, maxRayDistanceCm,
-//          useEditorFallbackSurface, fallbackSurfaceY, armDelaySec.
+// Owns: finding a real table where the user looks, using SPECS surface detection (World Query
+// hit test with surface classification), driving the placement reticle (show / smooth-follow /
+// yaw toward user), and emitting onPlaced when the user pinches, or keeps looking at one spot
+// for dwellSeconds.
+// Aim: the head (gaze) ray from the camera set by setCamera(). If no camera is set, or in the
+// Lens Studio Preview when the gaze ray finds nothing, the hand/mouse ray is used instead.
+// Surfaces: horizontal only. With requireTable, only surfaces classified as Table count, plus
+// unclassified ones when acceptUnclassified is on. Floors, walls and ceilings never count.
+// @inputs: reticle, horizontalDotThreshold, cursorSmoothing, maxRayDistanceCm, requireTable,
+//          acceptUnclassified, dwellSeconds, dwellRadiusCm, useEditorFallbackSurface,
+//          fallbackSurfaceY, armDelaySec.
 // Produces: onPlaced: PublicApi<PlacementResult>, startPlacement(), stopPlacement(), isActive().
 // Must NOT: import UIKit or *UI.ts, create Text, play audio, move eggs, stop itself on place
 //           (Main calls stopPlacement).
@@ -34,6 +40,22 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
   maxRayDistanceCm: number = 300
 
   @input
+  @hint("Only accept surfaces SPECS classifies as a table (floors are always rejected)")
+  requireTable: boolean = true
+
+  @input
+  @hint("Also accept flat surfaces SPECS could not classify (classification can be uncertain)")
+  acceptUnclassified: boolean = true
+
+  @input
+  @hint("Seconds of looking at one spot that also confirm it (0 = pinch only)")
+  dwellSeconds: number = 1.5
+
+  @input
+  @hint("How far (cm) the spot may drift and still count as looking at one spot")
+  dwellRadiusCm: number = 4
+
+  @input
   @hint("Editor Preview only: virtual horizontal plane when World Query has no hits")
   useEditorFallbackSurface: boolean = true
 
@@ -60,7 +82,12 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
   private frameCounter: number = 0
   private subscribed: Set<Interactor> = new Set<Interactor>()
   private reticleTransform: Transform | null = null
+  private reticleBaseScale: vec3 = vec3.one()
   private started: boolean = false
+  private cameraTransform: Transform | null = null
+  private usingGaze: boolean = false
+  private dwellAnchor: vec3 | null = null
+  private dwellStart: number = 0
 
   private readonly onHitBound = (hit?: WorldQueryHitTestResult | null): void => {
     this.handleHit(hit ? hit : null)
@@ -71,6 +98,7 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       print("[DovePetSurfacePlacer] ERROR: 'reticle' input is not set - assign the PlacementReticle SceneObject.")
     } else {
       this.reticleTransform = this.reticle.getTransform()
+      this.reticleBaseScale = this.reticleTransform.getLocalScale()
       this.reticle.enabled = false
     }
 
@@ -78,6 +106,8 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       const WorldQueryModule = require("LensStudio:WorldQueryModule")
       const opts = HitTestSessionOptions.create()
       opts.filter = true
+      // Surface classification tells tables apart from floors, walls and ceilings.
+      opts.classification = true
       this.session = WorldQueryModule.createHitTestSessionWithOptions(opts)
     } catch (e) {
       this.session = null
@@ -93,7 +123,13 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     this.scanInteractors()
   }
 
+  /** Aim with this transform's view direction (the user's gaze). */
+  setCamera(camera: Transform | null): void {
+    this.cameraTransform = camera
+  }
+
   startPlacement(): void {
+    this.dwellAnchor = null
     this.active = true
     this.startTime = getTime()
     this.hasValidTarget = false
@@ -146,7 +182,10 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
       this.scanInteractors()
     }
 
-    if (!this.findRay()) {
+    // Gaze first. In the Preview the camera usually looks straight ahead and finds no
+    // surface, so there the hand/mouse ray takes over while the gaze ray misses.
+    this.usingGaze = this.findGazeRay()
+    if (!this.usingGaze && !this.findRay()) {
       this.invalidate()
       return
     }
@@ -156,6 +195,36 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     } else {
       this.handleHit(null)
     }
+  }
+
+  /** Fills rayStart/rayDir/rayEnd from the camera's view direction. */
+  private findGazeRay(): boolean {
+    if (!this.cameraTransform || isNull(this.cameraTransform)) {
+      return false
+    }
+    const dir = this.cameraTransform.back.normalize()
+    if (dir.length < 1e-6) {
+      return false
+    }
+    this.rayStart = this.cameraTransform.getWorldPosition()
+    this.rayDir = dir
+    this.rayEnd = this.rayStart.add(dir.uniformScale(this.maxRayDistanceCm))
+    return true
+  }
+
+  /** True when SPECS says this hit is a surface the egg may hatch on. */
+  private isAcceptedSurface(hit: WorldQueryHitTestResult): boolean {
+    if (hit.normal.dot(vec3.up()) < this.horizontalDotThreshold) {
+      return false
+    }
+    const c = hit.classification
+    if (c === SurfaceClassification.Ground || c === SurfaceClassification.Wall || c === SurfaceClassification.Ceiling) {
+      return false
+    }
+    if (!this.requireTable) {
+      return true
+    }
+    return c === SurfaceClassification.Table || (this.acceptUnclassified && c === SurfaceClassification.None)
   }
 
   /** Picks the best targeting interactor (hands preferred) and fills rayStart/rayDir/rayEnd. */
@@ -192,11 +261,15 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     if (!this.active) {
       return
     }
-    if (hit && hit.normal.dot(vec3.up()) >= this.horizontalDotThreshold) {
+    if (hit && this.isAcceptedSurface(hit)) {
       this.applyTarget(hit.position)
       return
     }
     if (this.useEditorFallbackSurface && global.deviceInfoSystem.isEditor()) {
+      // The gaze may miss the virtual plane in the Preview: try the mouse ray once more.
+      if (this.usingGaze && this.rayDir.y >= -1e-4 && this.findRay()) {
+        this.usingGaze = false
+      }
       const dy = this.rayDir.y
       if (dy < -1e-4) {
         const t = (this.fallbackSurfaceY - this.rayStart.y) / dy
@@ -235,10 +308,48 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     if (this.reticle && !isNull(this.reticle) && !this.reticle.enabled) {
       this.reticle.enabled = true
     }
+    this.updateDwell()
+  }
+
+  /** Confirms the spot after dwellSeconds of steady looking; the ring grows as it fills. */
+  private updateDwell(): void {
+    if (this.dwellSeconds <= 0 || getTime() - this.startTime < this.armDelaySec) {
+      this.setReticleFill(1)
+      return
+    }
+    const now = getTime()
+    if (this.dwellAnchor === null || this.dwellAnchor.distance(this.smoothedPos) > this.dwellRadiusCm) {
+      this.dwellAnchor = this.smoothedPos
+      this.dwellStart = now
+    }
+    const u = Math.min(1, (now - this.dwellStart) / this.dwellSeconds)
+    this.setReticleFill(u)
+    if (u >= 1) {
+      this.dwellAnchor = null
+      this.confirm()
+    }
+  }
+
+  private setReticleFill(u: number): void {
+    if (this.reticleTransform) {
+      this.reticleTransform.setLocalScale(this.reticleBaseScale.uniformScale(0.7 + 0.3 * u))
+    }
+  }
+
+  private confirm(): void {
+    if (!this.active || !this.hasValidTarget) {
+      return
+    }
+    this.setReticleFill(1)
+    this.placedEvent.invoke({
+      position: this.smoothedPos,
+      rotation: this.targetRot
+    })
   }
 
   private invalidate(): void {
     this.hasValidTarget = false
+    this.dwellAnchor = null
     this.hideReticle()
   }
 
@@ -274,9 +385,6 @@ export class DovePetSurfacePlacer extends BaseScriptComponent {
     if (!this.hasValidTarget) {
       return
     }
-    this.placedEvent.invoke({
-      position: this.smoothedPos,
-      rotation: this.targetRot
-    })
+    this.confirm()
   }
 }
