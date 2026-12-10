@@ -23,6 +23,20 @@ The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`)
 
 In the prefab, `MemoryGrab` is the memory's handle, placed at its centre. It has a box collider (42 × 20 × 58 cm), Interaction Kit's Interactable and InteractableManipulation, and `Assets/Memories/Scripts/MemoryHandle.ts`. Pinch with one hand from a distance to move the memory anywhere (Interaction Kit does not rotate on a one-hand far pinch). Pinch with both hands, for example on two corners: pull apart or together to resize it from 0.25× to 20×, and turn your hands to rotate it in any direction. Four glowing corner markers show where to pinch; they keep their size while the memory grows and brighten while it is hovered or held. `MemorySplat` sits under `MemoryGrab`, offset so the splat is centred on it.
 
+## Snap Spatial Image, for comparison
+
+Test menu slot 5, **D Spatial Image**, shows the same cherry photo turned into a 3D image by Snap's Spatial Image service (through Remote Service Gateway). It stands about 1.2 m to the wearer's right; **All together** shows it next to the splat on the left. It only becomes 3D on SPECS with internet and a Snap token; otherwise the photo stays flat.
+
+The Snap token must never be committed (Snap's own rule, and ours). The scene's `RemoteServiceGatewayCredentials` keeps its placeholder text. Instead, on the machine that sends the Lens to SPECS:
+
+1. Sign in to Lens Studio, then open Window > Remote Service Gateway Token and generate a Snap token.
+2. Create `Assets/Local/rsg-token.json` with `{"snapToken": "<the token>"}`. Git ignores `Assets/Local/`.
+3. Send to SPECS and pick **D Spatial Image** or **All together**. The log says "LocalSnapToken: Snap token loaded".
+
+Machines without that file log "Failed to resolve dependency ../../Local/rsg-token.json". That is expected and harmless. Without a token, Snap's package also logs a promise warning after its "Bad Request".
+
+A published Lens carries the token and works for every user; revoking the token breaks every published Lens that uses it.
+
 ## Keeping close-ups light
 
 Up close, a memory fills the view with many layers of see-through splats, and the Lens slows down. `MemorySplat` uses the material `Assets/Memories/Materials/SplatNearFade.mat`. Its shader shrinks splats as they near the eyes and leaves out any within 12 cm. Closer than 50 cm it draws only a share of the splats, falling with the square of the distance, so the approach stays light. It also stops any single splat from looking larger than 0.8° from the eyes. Far away nothing changes. The four values are on the material: Fade Start, Hidden Within, Max Splat Size and Thin Start. Every memory shown on `MemorySplat` gets this automatically, including the ones the server sends.

@@ -17,6 +17,7 @@ One pair of glasses, five areas. The test menu lets whoever wears the glasses ru
 | 2 | C Capture | |
 | 3 | D Memories | Justin (`Assets/Memories/Memories.prefab`) |
 | 4 | E Onboarding | |
+| 5 | D Spatial Image (comparison) | Justin (`Assets/Memories/SpatialImage/SpatialMemory.prefab`) |
 
 ## For the judges
 

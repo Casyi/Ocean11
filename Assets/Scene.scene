@@ -6,6 +6,7 @@
     - !<own> d029bf48-19f5-41ef-add6-c6cc721f8ad4
     - !<own> 1a4d4242-2632-4de9-8a11-f1854e6fbfdf
     - !<own> 52ad2c73-14a1-4aec-9e21-b66ef05ad64f
+    - !<own> 1375ad37-b4c7-45eb-a481-a535fe7c4784
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -410,6 +411,22 @@
     - !<own> 75f8edd3-c83d-4d64-a512-e976b9f93b38
   Components:
     []
+- !<SceneObject/1375ad37-b4c7-45eb-a481-a535fe7c4784>
+  PrefabRemaps:
+    []
+  Name: RemoteServiceGatewayCredentials
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e297be48-db68-40f2-a492-b5c9bce65984
+    - !<own> ed8b4ec9-073e-41dd-98e7-3b9fe34eb2d6
 - !<ScriptComponent/13ab7ec3-7367-4847-acb2-fcfd4f52cdf0>
   PrefabRemaps:
     []
@@ -1653,7 +1670,6 @@
   Enabled: true
   ScriptAsset: !<reference> 0a0c31ab-da22-42d4-bc3f-bd4f3b7446c5
   ScriptInputsDefault:
-    areaNames: true
     testMode: true
     startArea: true
     alignToWearer: true
@@ -1668,12 +1684,14 @@
         - C  Capture
         - D  Memories
         - E  Onboarding
+        - D  Spatial Image
       areaPrefabs: !<reference.ObjectPrefab[]>
         - !<reference> 00000000-0000-0000-0000-000000000000
         - !<reference> 00000000-0000-0000-0000-000000000000
         - !<reference> 00000000-0000-0000-0000-000000000000
         - !<reference> da2ef9df-f1d6-48e5-966b-c25274eb545c
         - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> 3f9b30df-bcac-4b7f-a9c4-509007cdba48
       testMode: true
       startArea: !<float> -1.000000
       alignToWearer: true
@@ -2329,6 +2347,30 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/e297be48-db68-40f2-a492-b5c9bce65984>
+  PrefabRemaps:
+    []
+  Name: RemoteServiceGatewayCredentials
+  Enabled: true
+  ScriptAsset: !<reference> 37976aca-6847-44c8-88d9-5edb6aadbbf2
+  ScriptInputsDefault:
+    openAIToken: true
+    googleToken: true
+    snapToken: true
+    enableLogging: true
+    enableLoggingLifecycle: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      openAIToken: "[INSERT OPENAI TOKEN HERE]"
+      googleToken: "[INSERT GOOGLE TOKEN HERE]"
+      snapToken: "[INSERT SNAP TOKEN HERE]"
+      enableLogging: false
+      enableLoggingLifecycle: false
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/e3bbbf2f-a282-4eca-8af0-81543df8ddf5>
   PrefabRemaps:
     []
@@ -2414,6 +2456,22 @@
     - !<own> 633a2c02-330e-4df5-a2d7-92c9a7f9e2ed
   Components:
     []
+- !<ScriptComponent/ed8b4ec9-073e-41dd-98e7-3b9fe34eb2d6>
+  PrefabRemaps:
+    []
+  Name: LocalSnapToken
+  Enabled: true
+  ScriptAsset: !<reference> 07a84df6-44ed-4ed3-807e-c639be0eb8c4
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f0ecdf3f-6a48-49d6-8d84-01e77771e7fa>
   PrefabRemaps:
     []
