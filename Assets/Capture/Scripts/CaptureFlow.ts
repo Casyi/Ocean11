@@ -183,6 +183,7 @@ export class CaptureFlow extends BaseScriptComponent {
   private photoTex: Texture | null = null
   private returnTimer = 0
   private revealed = false
+  private doveMat: Material | null = null
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -258,6 +259,9 @@ export class CaptureFlow extends BaseScriptComponent {
     }
     this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
     this.makeInteractable(this.card, 9, () => this.onCardTouched())
+    this.prepareDoveTint()
+    if (CaptureBus.currentDoveTint) this.applyDoveTint(CaptureBus.currentDoveTint)
+    this.listen<vec4>(CaptureBus.doveTint, (c) => this.applyDoveTint(c))
     if (this.flock) {
       const fl = this.flock
       const onTouch = (_i: number) => this.onBirdTouched()
@@ -571,6 +575,37 @@ export class CaptureFlow extends BaseScriptComponent {
     this.addMove(this.returnBird, bFrom, bFrom.add(new vec3(0, 40, 0)), bTo, 4, 1, 0.2, true, () => {
       this.returnBird.enabled = false
     })
+  }
+
+  /** One cloned material for both of our doves, so A's hatch colour can be applied. */
+  private prepareDoveTint(): void {
+    const visuals: RenderMeshVisual[] = []
+    const collect = (o: SceneObject) => {
+      const comps = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+      for (let i = 0; i < comps.length; i++) visuals.push(comps[i])
+      for (let i = 0; i < o.getChildrenCount(); i++) collect(o.getChild(i))
+    }
+    collect(this.dove)
+    collect(this.returnBird)
+    for (let i = 0; i < visuals.length; i++) {
+      const v = visuals[i]
+      if (!v || isNull(v.mainMaterial)) continue
+      if (!this.doveMat) this.doveMat = v.mainMaterial.clone()
+      v.mainMaterial = this.doveMat
+    }
+  }
+
+  private applyDoveTint(c: vec4): void {
+    if (!this.doveMat || !this.doveMat.mainPass) return
+    try {
+      // Imported glTF doves use baseColorFactor; Lens Studio materials use baseColor.
+      const pass = this.doveMat.mainPass as any
+      if (pass.baseColorFactor !== undefined) pass.baseColorFactor = c
+      else pass.baseColor = c
+      print("[CaptureFlow] dove tint " + c.x.toFixed(2) + " " + c.y.toFixed(2) + " " + c.z.toFixed(2))
+    } catch (e) {
+      print("[CaptureFlow] dove tint not applied: " + e)
+    }
   }
 
   /** The card itself: while carried it counts as touching the bird; once caught it opens big. */

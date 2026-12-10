@@ -39,6 +39,18 @@ Sound names sent today: `shutter`, `card_appear`, `card_to_hand`, `dove_arrive`,
 
 **Placeholder sounds:** the `CaptureSounds` component on `C_Capture` plays a sound for each name above (files in `Assets/Capture/Audio/`). When E plays these sounds itself, untick **Play Sounds** on `CaptureSounds` so nothing plays twice.
 
+### Dove colour from A (optional, one line)
+
+When A's dove hatches, A can call `CaptureBus.setDoveTint(colour)` (a `vec4`, the same pale tint A gives the dove). Area C remembers it and paints its courier dove the same colour, so the dove that steals the photo looks like the one you hatched. Example for `DovePetHatchController.applyTint`:
+
+```ts
+import { CaptureBus } from "../../Capture/Scripts/CaptureBus"
+// after the tint is applied:
+CaptureBus.setDoveTint(this.tintFor(element))
+```
+
+Without it, the courier dove keeps its own colours.
+
 ### Events area C listens to
 
 | Event | Sent by | Payload | What area C does |
