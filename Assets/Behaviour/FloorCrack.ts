@@ -28,9 +28,13 @@
 // can drive it directly with showAt(), open() and hide().
 //
 // When the dove area is running with its own crack and sky hole
-// (DovePetSkyHole), that area draws the crack, the hole and the sky, and
-// this script only adds the chunks, thrown out as that hole starts to open.
-// Nothing in the dove area's files is changed or needed for this.
+// (DovePetSkyHole), the two must not both draw a hole in the same place.
+// With `replaceDoveHole` on, this script draws the crack, the hole and the
+// sky, and switches off the dove area's own crack and hole drawings while
+// it runs. The dove area keeps its timing, its spotlight, the adult dove
+// and the egg, and this crack opens at the moment that one does. With
+// `replaceDoveHole` off, the dove area draws everything and this script
+// only adds the chunks. Either way no file in the dove area is changed.
 //
 // The chunks leave a gap on the wearer's side of the hole, so nothing lands
 // at their feet or where the egg comes to rest.
@@ -164,6 +168,10 @@ export class FloorCrack extends BaseScriptComponent {
   replaceRing: boolean = true
 
   @input
+  @hint("When the dove area runs its own crack and sky hole: on = this crack, hole and sky are drawn in place of the dove area's. Off = the dove area draws them and this only adds the chunks.")
+  replaceDoveHole: boolean = true
+
+  @input
   @hint("For testing: open by itself this many seconds after the lines appear. 0 waits for the wearer.")
   testOpenAfter: number = 0
 
@@ -208,6 +216,8 @@ export class FloorCrack extends BaseScriptComponent {
 
   onAwake() {
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    // After every script's update, so the dove area has had its turn first.
+    this.createEvent("LateUpdateEvent").bind(() => this.hideDoveDrawing())
   }
 
   // ---- for other scripts ----
@@ -365,9 +375,10 @@ export class FloorCrack extends BaseScriptComponent {
     const spot = this.flow.getHatchPosition()
     if (!spot) return
 
-    // The dove area has its own crack and sky hole: leave those to it.
+    // The dove area has its own crack and sky hole. Unless this script is
+    // drawing in its place, leave those to it and only add the chunks.
     const partner = this.partnerHole()
-    if (partner) {
+    if (partner && !this.replaceDoveHole) {
       if (!this.withPartner) {
         this.withPartner = true
         this.partnerBurst = false
@@ -383,7 +394,7 @@ export class FloorCrack extends BaseScriptComponent {
       }
       return
     }
-    if (this.withPartner) {
+    if (this.withPartner && !partner) {
       // The dove area was closed: back to drawing the whole thing here.
       this.withPartner = false
       this.shownForFlow = false
@@ -396,11 +407,24 @@ export class FloorCrack extends BaseScriptComponent {
       if (this.stage === Stage.Cracking && this.replaceRing) this.flow.setRingVisible(false)
       return
     }
+    if (this.stage === Stage.Open && partner && !partner.isBusy()) {
+      // The dove area closed its hole to start again: close this one with it.
+      this.hide()
+      this.shownForFlow = false
+      return
+    }
     if (this.stage !== Stage.Cracking) return
+    // The spot can still be moved until the floor opens.
+    const here = this.rootTransform.getWorldPosition()
+    if (Math.abs(here.x - spot.x) > 0.5 || Math.abs(here.z - spot.z) > 0.5) {
+      this.rootTransform.setWorldPosition(new vec3(spot.x, here.y, spot.z))
+    }
     if (now - this.stageStart < this.crackSeconds) return // let the lines finish spreading
 
     let time = false
-    if (this.openWithEggHatch && this.eggPhase() !== null) {
+    if (partner) {
+      time = partner.isBusy() // open with the dove area's hole, which the dove and the egg are timed to
+    } else if (this.openWithEggHatch && this.eggPhase() !== null) {
       const phase = this.eggPhase()
       time = phase === DovePetPhase.Hatching || phase === DovePetPhase.Hatched
     } else if (this.openDistance > 0) {
@@ -417,6 +441,20 @@ export class FloorCrack extends BaseScriptComponent {
     if (!dove) return null
     const hole = dove.skyHole
     return hole && !isNull(hole) ? hole : null
+  }
+
+  // While this script draws the hole, the dove area's own crack and hole
+  // drawings are kept switched off. Its spotlight, dove and egg are left
+  // alone. They come back if this is switched off or this object goes.
+  private hideDoveDrawing() {
+    if (!this.replaceDoveHole || this.failed || this.stage === Stage.Hidden || this.chunksOnly) return
+    const partner = this.partnerHole()
+    if (!partner) return
+    const parts = [(partner as any).crack, (partner as any).hole]
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i] as SceneObject
+      if (part && !isNull(part) && part.enabled) part.enabled = false
+    }
   }
 
   // The dove area's phase, read without changing its files. Null when the
