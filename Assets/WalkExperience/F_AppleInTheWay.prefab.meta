@@ -1,0 +1,165 @@
+- !<AssetImportMetadata/af91ae8c-7328-4f6e-a90e-508e71a8ae70>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> 34c558d5-6b1b-41c9-a436-5e8a226ae8d5
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> 34c558d5-6b1b-41c9-a436-5e8a226ae8d5
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> eb3b7787-9f02-4685-95f3-18f7e7961e86
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/0042d157-d570-4d13-71cc-509745270a38>
+  PrefabRemaps:
+    []
+  Name: Apple
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c4f5546f-b23a-45e8-5d7e-ceb6db053271
+- !<SceneObject/21ecd149-eaa6-4116-4f7d-a03615c985fe>
+  PrefabRemaps:
+    []
+  Name: F_AppleInTheWay
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 26886b09-36fe-445b-42b0-e54eae422dde
+  Components:
+    - !<own> 6c1c4b47-89be-4e37-511e-5a872b8b974a
+- !<SceneObject/26886b09-36fe-445b-42b0-e54eae422dde>
+  PrefabRemaps:
+    - 0042d157-d570-4d13-71cc-509745270a38: f3c66427-0af3-4129-5ea4-2f33839b7d5f
+    - 26886b09-36fe-445b-42b0-e54eae422dde: 16e63922-83e9-4083-6317-40f0c30f49a7
+    - 401a5086-18ea-4bab-40c7-8f45f6dcec91: 4d93ee20-b762-47e3-4f8e-f3e61a4f5709
+    - 64c49ce4-3e1b-4257-53ec-1e25a3771625: d95a69b4-5f2a-4ee2-6439-52f091114549
+    - 734ac7be-9993-4f5b-81ec-2876c0873a3c: 491e8a30-5e80-4bcc-65c3-bc1c52b88abe
+    - 7ddf6db2-1bfb-4176-9b4a-e5fcefb454f6: 34a85347-e56a-441d-587a-288415929d94
+    - c4f5546f-b23a-45e8-5d7e-ceb6db053271: b01ce4c1-5ad5-449b-7ee2-1300e9cde080
+  Name: Apple
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 64c49ce4-3e1b-4257-53ec-1e25a3771625
+  Components:
+    []
+- !<SceneObject/401a5086-18ea-4bab-40c7-8f45f6dcec91>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 0042d157-d570-4d13-71cc-509745270a38
+  Components:
+    []
+- !<SceneObject/64c49ce4-3e1b-4257-53ec-1e25a3771625>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 401a5086-18ea-4bab-40c7-8f45f6dcec91
+  Components:
+    []
+- !<ScriptComponent/6c1c4b47-89be-4e37-511e-5a872b8b974a>
+  PrefabRemaps:
+    []
+  Name: AppleInTheWay
+  Enabled: true
+  ScriptAsset: !<reference> 7277a619-a4e3-47da-92e8-53252170e1bb
+  ScriptInputsDefault:
+    camera: true
+    size: true
+    throwGain: true
+    grabMargin: true
+    minDistance: true
+    startAtSpot: true
+    spotHeight: true
+    ringRadius: true
+    eyeHeight: true
+    debug: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      apple: !<reference.SceneObject> 26886b09-36fe-445b-42b0-e54eae422dde
+      camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      size: !<float> 24.000000
+      distance: !<float> 85.000000
+      stiffness: !<float> 38.000000
+      bounce: 0.450000
+      hitBounce: 0.250000
+      throwGain: !<float> 1.000000
+      spin: 0.850000
+      grabMargin: !<float> 5.000000
+      minDistance: !<float> 35.000000
+      startAtSpot: true
+      spotAhead: !<float> -350.000000
+      spotSide: !<float> 0.000000
+      spotHeight: !<float> 110.000000
+      triggerRadius: !<float> 140.000000
+      ringRadius: !<float> 35.000000
+      eyeHeight: !<float> 160.000000
+      debug: false
+  ScriptTypes:
+    "":
+      {}
+- !<RenderMeshVisual/c4f5546f-b23a-45e8-5d7e-ceb6db053271>
+  PrefabRemaps:
+    []
+  Name: Apple
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> b4422dd6-86b1-4e4d-98d6-bcdbc44abfb7
+  Mesh: !<reference> 6e52c47c-78ac-4f3a-a40f-35c736d765cf
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/eb3b7787-9f02-4685-95f3-18f7e7961e86>
+  Prototype: !<ObjectOwner/b9df9a46-5239-4ca9-9f01-40e09eed76e6>
+    PackagePath: ""
+    objects:
+      - !<own> 21ecd149-eaa6-4116-4f7d-a03615c985fe
