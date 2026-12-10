@@ -111,6 +111,7 @@
   ScriptAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
   ScriptInputsDefault:
     debugColliders: true
+    skyHole: true
     cameraObject: true
     repositionEggsOnRestart: true
     eggRowBehindSpotCm: true
@@ -126,6 +127,12 @@
     onHandTitle: true
     onHandHint: true
     palmUpHint: true
+    walkTitle: true
+    walkHint: true
+    skyTitle: true
+    skyHint: true
+    eggTitle: true
+    eggHint: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -136,6 +143,7 @@
       hatch: !<MappingBased.AssignableType_3> 76b064bc-7224-4adf-58a8-a27ae5dba892
       audio: !<MappingBased.AssignableType_4> 3c5e7b0c-a4d8-427c-4764-d8e79035d2fb
       ui: !<MappingBased.AssignableType_5> 7c6671d3-9ecd-4013-73c2-b409de7b3784
+      skyHole: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 14.000000
@@ -151,6 +159,12 @@
       onHandTitle: "It's on your hand!"
       onHandHint: Turn your hand over and it hops back down
       palmUpHint: "Turn your palm up, so it can climb on"
+      walkTitle: Something is cracking
+      walkHint: Walk up to the crack.
+      skyTitle: Look into the sky
+      skyHint: Something is coming.
+      eggTitle: An egg!
+      eggHint: Pinch the egg.
   ScriptTypes:
     "":
       {}

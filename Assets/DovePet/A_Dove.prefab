@@ -109,6 +109,12 @@
     hatchingHint: true
     hatchedTextTemplate: true
     onHandTitle: true
+    walkTitle: true
+    walkHint: true
+    skyTitle: true
+    skyHint: true
+    eggTitle: true
+    eggHint: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -119,6 +125,7 @@
       hatch: !<MappingBased.AssignableType_3> 76b064bc-7224-4adf-a757-5d851a24576d
       audio: !<MappingBased.AssignableType_4> 3c5e7b0c-a4d8-427c-b89b-27186fca2d04
       ui: !<MappingBased.AssignableType_5> 7c6671d3-9ecd-4013-8c3d-4bf62184c87b
+      skyHole: !<MappingBased.AssignableType_6> 7b82a863-e3b0-4654-8839-c4bec9264f5e
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 22.000000
@@ -134,6 +141,12 @@
       onHandTitle: "It's on your hand!"
       onHandHint: Turn your hand over to let it down.
       palmUpHint: Turn your palm up.
+      walkTitle: Something is cracking
+      walkHint: Walk up to the crack.
+      skyTitle: Look into the sky
+      skyHint: Something is coming.
+      eggTitle: An egg!
+      eggHint: Pinch the egg.
   ScriptTypes:
     "":
       {}
@@ -334,6 +347,7 @@
     - !<own> 5f95d939-a8eb-40d9-874e-b9cb46d4511d
     - !<own> 921c51b4-c7e1-4dec-9beb-466fefe4066f
     - !<own> a8f015ac-c6cf-450b-8236-fecdbe92e8e3
+    - !<own> a7b8d3b4-f8ed-419b-8b9b-4474599fa75c
   Components:
     - !<own> 3c5e7b0c-a4d8-427c-b89b-27186fca2d04
     - !<own> 7f745c84-75e5-4800-94bc-26bb315bea2d
@@ -399,6 +413,26 @@
     - !<own> 859f46d2-c684-4e2e-aadd-512b4aa9b5c1
   Components:
     []
+- !<RenderMeshVisual/4046324d-fe97-414f-befb-c30766edb743>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> d90c825d-4652-4e04-b3d8-26995a19b5c8
+  Mesh: !<reference> 30f42342-865c-4014-9b7f-4b49041715f1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
 - !<ScriptComponent/440ddbb7-a32b-42ab-8484-0c7d73013cdf>
   PrefabRemaps:
     []
@@ -570,6 +604,27 @@
       petRadiusCm: !<float> 8.000000
       elementAura: true
       palmReachCm: !<float> 30.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/7b82a863-e3b0-4654-8839-c4bec9264f5e>
+  PrefabRemaps:
+    []
+  Name: DovePetSkyHole
+  Enabled: true
+  ScriptAsset: !<reference> 15fed898-254f-4e08-840b-eb0eb3816d40
+  ScriptInputsDefault:
+    spotlightHeightCm: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
+      cloudMaterial: !<reference.Material> e8caf8bd-0b39-45f2-b6d0-371843480b26
+      adultBird: !<reference.SceneObject> 9c69ef6f-5f2a-4943-a15a-28af33b3cc32
+      holeRadiusCm: !<float> 35.000000
+      openRadiusCm: !<float> 95.000000
+      spotlightHeightCm: !<float> 230.000000
   ScriptTypes:
     "":
       {}
@@ -753,6 +808,21 @@
     []
   Components:
     - !<own> c99eea3f-e0e4-4db2-bdeb-9e8fe659f126
+- !<SceneObject/9c69ef6f-5f2a-4943-a15a-28af33b3cc32>
+  PrefabRemaps:
+    []
+  Name: AdultBird
+  Enabled: false
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 21.000000, y: 21.000000, z: 21.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4046324d-fe97-414f-befb-c30766edb743
 - !<SceneObject/a6f10cb6-7816-40a5-960f-2f7ba6586f98>
   PrefabRemaps:
     []
@@ -799,6 +869,21 @@
   Components:
     - !<own> c45e6ae6-e662-4048-9afc-0b53b6ace436
     - !<own> e092ba84-3023-4710-a2fc-97a3de9b1708
+- !<SceneObject/a7b8d3b4-f8ed-419b-8b9b-4474599fa75c>
+  PrefabRemaps:
+    []
+  Name: SkyHole
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 9c69ef6f-5f2a-4943-a15a-28af33b3cc32
+  Components:
+    - !<own> 7b82a863-e3b0-4654-8839-c4bec9264f5e
 - !<SceneObject/a8f015ac-c6cf-450b-8236-fecdbe92e8e3>
   PrefabRemaps:
     []
