@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     baseMaterial: false
+    cloudScale: false
     glowColor: false
   ScriptTypesHidden:
     {}
@@ -42,9 +43,11 @@
   DefaultScriptInputs:
     - baseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       glowColor: !<Vec4> {x: 1.600000, y: 1.250000, z: 0.450000, w: 1.000000}
+      cloudScale: 1.400000
   ScriptTypes:
     -
       {}
   InputLines:
     - '// @input Asset.Material baseMaterial {"hint":"Plain white material to tint (e.g. DoveEffects); cloned and made to glow"}'
     - "// @input vec4 glowColor = {1,0.72,0.1,1} {\"hint\":\"Same gold as B Behaviour's footprints, so the glows match\", \"widget\":\"color\"}"
+    - '// @input float cloudScale = 1.4 {"hint":"Size of the treat cloud (1 = about 20 cm wide)"}'

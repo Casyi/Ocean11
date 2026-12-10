@@ -30,6 +30,8 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     cameraObject: false
+    cloudHint: false
+    cloudTitle: false
     debugColliders: false
     eggHint: false
     eggTitle: false
@@ -90,6 +92,8 @@
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
+      cloudTitle: A cloud brings a treat
+      cloudHint: Put your hand below the cloud.
       holdSeedsTitle: Hold out your hand
       holdSeedsHint: Your dove is coming to eat.
       fedTitle: It loves you!
@@ -119,10 +123,12 @@
     - '// @input string skyTitle = "Something is coming"'
     - '// @input string skyHint = "Look up!"'
     - '// @input string eggTitle = "An egg!"'
-    - '// @input string eggHint = "Pinch or touch it to crack it open."'
+    - '// @input string eggHint = "Point at it and pinch to crack it open."'
     - '// @input string feedTitle = "Take a walk"'
     - '// @input string feedHint = "It eats the treats in your steps. {left} steps to grow." {"hint":"{left} is replaced with the steps still needed to grow"}'
     - '// @input string seedsHint = "Pinch the glowing seeds to pick them up."'
+    - '// @input string cloudTitle = "A cloud brings a treat"'
+    - '// @input string cloudHint = "Put your hand below the cloud."'
     - '// @input string holdSeedsTitle = "Hold out your hand"'
     - '// @input string holdSeedsHint = "Your dove is coming to eat."'
     - '// @input string fedTitle = "It loves you!"'

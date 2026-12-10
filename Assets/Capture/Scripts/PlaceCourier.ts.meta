@@ -33,6 +33,7 @@
     debug: false
     delaySeconds: false
     doveLengthCm: false
+    markerMaterial: false
     photoFaceName: false
     placeLine: false
     placeName: false
@@ -57,6 +58,7 @@
       delaySeconds: !<float> 25.000000
       viewSeconds: !<float> 15.000000
       doveLengthCm: !<float> 40.000000
+      markerMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       debug: true
   ScriptTypes:
     -
@@ -71,4 +73,5 @@
     - '// @input float delaySeconds = 25 {"hint":"Seconds after the chick starts following before the dove arrives"}'
     - '// @input float viewSeconds = 15 {"hint":"Seconds the open view stays when there is no voice"}'
     - '// @input float doveLengthCm = 40 {"hint":"Length (cm) of the carrier dove"}'
+    - '// @input Asset.Material markerMaterial {"hint":"Plain white material for the spot of light (cloned, made to glow)"}'
     - // @input bool debug = true
