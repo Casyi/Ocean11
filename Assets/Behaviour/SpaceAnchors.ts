@@ -1,13 +1,11 @@
-// Blockout of the two named places in the room.
+// Blockout of the one named place in the room.
 //
 //  - HatchAnchor: where the pet will hatch. A small ring. It starts 60 cm
-//    ahead at table height; FirstSteps then moves it onto the floor a few
-//    steps ahead once the floor has been measured.
-//  - ArtArea: where the art experience will go. A large ring on the floor,
-//    ahead and to the left.
+//    ahead at table height; FirstSteps then moves it onto the floor, under
+//    the egg spot when the dove area is running, or a few steps ahead.
 //
-// Both are laid out once, from the wearer's head pose and the floor height
-// when the Lens starts, and then stay fixed in world space for the session.
+// It is laid out once, from the wearer's head pose and the floor height
+// when the Lens starts, and then stays fixed in world space for the session.
 // Another script can move one later, for example to the real table:
 //
 //   anchors.setAnchorPose("HatchAnchor", tablePosition, tableRotation)
@@ -37,18 +35,6 @@ export class SpaceAnchors extends BaseScriptComponent {
   @input
   @hint("HatchAnchor: cm above the floor (table height)")
   hatchHeight: number = 75
-
-  @input
-  @hint("ArtArea centre: cm ahead of the starting head position")
-  artForward: number = 200
-
-  @input
-  @hint("ArtArea centre: cm to the left of the starting head position")
-  artLeft: number = 150
-
-  @input
-  @hint("ArtArea radius in cm")
-  artRadius: number = 100
 
   @input
   @hint("Assumed head height in cm above the floor, used when there is no trail")
@@ -165,7 +151,6 @@ export class SpaceAnchors extends BaseScriptComponent {
     const look = this.cameraTransform.forward.uniformScale(-1)
     let forward = new vec3(look.x, 0, look.z)
     forward = forward.length > 0.01 ? forward.normalize() : new vec3(0, 0, -1)
-    const right = forward.cross(UP)
 
     this.floorY = trailFloor !== null ? trailFloor : head.y - this.eyeHeight
 
@@ -177,17 +162,10 @@ export class SpaceAnchors extends BaseScriptComponent {
       this.floorY + this.hatchHeight,
       head.z + forward.z * this.hatchForward
     )
-    const art = new vec3(
-      head.x + forward.x * this.artForward - right.x * this.artLeft,
-      this.floorY,
-      head.z + forward.z * this.artForward - right.z * this.artLeft
-    )
-
     this.createAnchor("HatchAnchor", hatch, rotation, this.hatchRadius, 0.25, new vec4(0.2, 0.95, 1, 1))
-    this.createAnchor("ArtArea", art, rotation, this.artRadius, 0.06, new vec4(1, 0.25, 0.85, 1))
 
     this.laidOut = true
-    this.log("ready, HatchAnchor at " + hatch.toString() + ", ArtArea at " + art.toString() + " radius " + this.artRadius)
+    this.log("ready, HatchAnchor at " + hatch.toString())
   }
 
   private createAnchor(name: string, position: vec3, rotation: quat, radius: number, thickness: number, color: vec4) {

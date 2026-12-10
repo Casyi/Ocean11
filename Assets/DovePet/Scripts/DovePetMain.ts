@@ -69,6 +69,9 @@ export class DovePetMain extends BaseScriptComponent {
   private state = new DovePetState()
   private started = false
   private wired = false
+  // Set when another area (B Behaviour's walk-to-the-circle) chooses the hatch spot.
+  private externalSpot = false
+  private pendingSpot: PlacementResult | null = null
 
   onAwake(): void {
     // Own-component work only: siblings have not awoken yet.
@@ -114,6 +117,42 @@ export class DovePetMain extends BaseScriptComponent {
 
     this.started = true
     this.applyPhase(this.state.phase)
+    if (this.pendingSpot !== null) {
+      const spot = this.pendingSpot
+      this.pendingSpot = null
+      this.placeEggsAt(spot.position, spot.rotation)
+    }
+  }
+
+  // --- For other areas ---------------------------------------------------------
+
+  /**
+   * Another area will choose the hatch spot: the table search and its prompt are switched off
+   * and the eggs stay hidden until placeEggsAt is called. Without this call nothing changes.
+   */
+  useExternalSpot(): void {
+    if (this.externalSpot) return
+    this.externalSpot = true
+    if (this.started && this.state.phase === DovePetPhase.Surface) {
+      this.applyPhase(DovePetPhase.Surface)
+    }
+  }
+
+  /**
+   * Stands the egg row at this spot (world space, cm), as if the wearer had chosen it. Can be
+   * called again to move the row while the wearer is still picking; ignored once an egg hatches.
+   */
+  placeEggsAt(position: vec3, rotation: quat): void {
+    this.externalSpot = true
+    if (!this.started) {
+      this.pendingSpot = { position: position, rotation: rotation }
+      return
+    }
+    if (this.state.phase === DovePetPhase.Pick) {
+      this.state.reset()
+    }
+    if (this.state.phase !== DovePetPhase.Surface) return
+    this.state.chooseSurface({ position: position, rotation: rotation })
   }
 
   // --- Event handlers ---------------------------------------------------------
@@ -160,6 +199,14 @@ export class DovePetMain extends BaseScriptComponent {
       case DovePetPhase.Surface:
         this.picker.setPickingEnabled(false)
         this.picker.hideAll()
+        if (this.externalSpot) {
+          // Another area places the eggs: no table search and no prompt for it.
+          this.placer.stopPlacement()
+          this.ui.hidePromptPanel()
+          this.ui.hideEggLabels()
+          this.ui.hideRestartButton()
+          break
+        }
         this.ui.showPromptPanel()
         this.ui.setPrompt(this.surfaceTitle, this.surfaceHint, "touch_app")
         this.ui.hideEggLabels()
@@ -168,7 +215,7 @@ export class DovePetMain extends BaseScriptComponent {
         break
       case DovePetPhase.Pick:
         // Keep the ring on the chosen spot so the user sees where the egg will hatch.
-        this.placer.stopPlacement(true)
+        this.placer.stopPlacement(!this.externalSpot)
         this.placeEggRowOnSurface()
         this.picker.showAll()
         this.picker.setPickingEnabled(true)
