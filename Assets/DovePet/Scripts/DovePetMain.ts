@@ -20,6 +20,10 @@ import { EggElement, EGG_ELEMENTS, ELEMENT_DISPLAY_NAMES, PlacementResult } from
 import { Head } from "../../Core/Scripts/Head"
 import { Prompts } from "../../Core/Scripts/Prompts"
 
+const EGG_AHEAD_CM = 55 // the floating egg: this far in front of the eyes
+const EGG_BELOW_EYES_CM = 30 // and this far below them (chest height)
+const EGG_DRIFT_CM = 45 // it follows the wearer once it is this far from its spot
+
 @component
 export class DovePetMain extends BaseScriptComponent {
   @input
@@ -67,7 +71,7 @@ export class DovePetMain extends BaseScriptComponent {
   @input skyTitle: string = "Something is coming"
   @input skyHint: string = "Look up!"
   @input eggTitle: string = "An egg!"
-  @input eggHint: string = "Pinch the egg."
+  @input eggHint: string = "Pinch or touch it to crack it open."
   @input feedTitle: string = "Take a walk"
   @input
   @hint("{left} is replaced with the steps still needed to grow")
@@ -89,6 +93,8 @@ export class DovePetMain extends BaseScriptComponent {
   // The walk-up intro's single egg.
   private introElement: EggElement | null = null
   private introEggRest: vec3 = vec3.zero()
+  private eggFloating = false // the delivered egg hovers in front of the wearer until picked
+  private eggGliding = false // it is on its way back in front of the wearer
   // Treat trail progress, for the prompt.
   private feedProgress: TreatProgress | null = null
   private grewUntil = 0
@@ -113,6 +119,7 @@ export class DovePetMain extends BaseScriptComponent {
       this.setColliderDebugAll(this.getSceneObject(), true)
     }
     this.createEvent("OnStartEvent").bind(() => this.onStart())
+    this.createEvent("UpdateEvent").bind(() => this.keepEggInView())
   }
 
   private onStart(): void {
@@ -339,6 +346,9 @@ export class DovePetMain extends BaseScriptComponent {
     if (!this.started || this.state.phase !== DovePetPhase.Pick || this.introElement === null) return
     this.sfx("egg_crack")
     Prompts.show(this.skyTitle, this.skyHint)
+    // The egg is brought to a spot floating in front of the wearer at chest height (storyboard
+    // step 4), not onto the floor by the hole, so it is always in view and in reach.
+    this.introEggRest = this.picker.placeSingleOnSurface(this.introElement, this.floatSpot(), this.viewerPosition())
     this.skyHole.deliver(this.picker.getEggObject(this.introElement), this.introEggRest)
   }
 
@@ -347,6 +357,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.sfx("egg_place")
     this.picker.showOnly(this.introElement)
     this.picker.setPickingEnabled(true)
+    this.eggFloating = true
     Prompts.show(this.eggTitle, this.eggHint)
   }
 
@@ -377,6 +388,44 @@ export class DovePetMain extends BaseScriptComponent {
         Prompts.show(this.hatchedTitle(), this.hatchedHint)
         break
     }
+  }
+
+  // --- The floating egg ---------------------------------------------------------
+
+  /** In front of the wearer, EGG_AHEAD_CM out at chest height (world cm). */
+  private floatSpot(): vec3 {
+    const v = this.viewerPosition()
+    let flat = new vec3(0, 0, -1)
+    if (!isNull(this.cameraObject)) {
+      const back = this.cameraObject.getTransform().back
+      if (Math.abs(back.x) + Math.abs(back.z) > 0.05) flat = new vec3(back.x, 0, back.z).normalize()
+    }
+    return v.add(flat.uniformScale(EGG_AHEAD_CM)).add(new vec3(0, -EGG_BELOW_EYES_CM, 0))
+  }
+
+  /** Until it is picked, the egg glides back in front of the wearer when they turn or walk away. */
+  private keepEggInView(): void {
+    if (!this.eggFloating) return
+    if (!this.started || this.state.phase !== DovePetPhase.Pick) {
+      this.eggFloating = false
+      return
+    }
+    const root = this.picker.getSceneObject().getTransform()
+    const here = root.getWorldPosition()
+    const target = this.floatSpot()
+    const off = here.distance(target)
+    if (off > EGG_DRIFT_CM) this.eggGliding = true
+    if (!this.eggGliding) return
+    if (off < 2) {
+      this.eggGliding = false // back in place: rest until the wearer moves away again
+      return
+    }
+    const k = Math.min(1, getDeltaTime() * 3)
+    const next = vec3.lerp(here, target, k)
+    root.setWorldPosition(next)
+    const v = this.viewerPosition()
+    root.setWorldRotation(quat.angleAxis(Math.atan2(v.x - next.x, v.z - next.z), vec3.up()))
+    this.introEggRest = this.picker.getEggObject(this.introElement).getTransform().getWorldPosition()
   }
 
   // --- Helpers ----------------------------------------------------------------

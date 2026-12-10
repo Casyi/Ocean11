@@ -56,7 +56,6 @@
     walkTitle: true
     walkHint: true
     eggTitle: true
-    eggHint: true
     feedTitle: true
     feedHint: true
     seedsHint: true
@@ -89,7 +88,7 @@
       skyTitle: Something is coming
       skyHint: Look up!
       eggTitle: An egg!
-      eggHint: Pinch the egg.
+      eggHint: Pinch or touch it to crack it open.
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
@@ -346,7 +345,6 @@
   Enabled: true
   ScriptAsset: !<reference> 652e631a-22d0-4941-9f74-2943df59f34c
   ScriptInputsDefault:
-    targetingMode: true
     targetingVisual: true
     ignoreInteractionPlane: true
     includeCollidersInPhysics: true
@@ -363,7 +361,7 @@
     {}
   ScriptInputs:
     "":
-      targetingMode: !<float> 3.000000
+      targetingMode: !<float> 7.000000
       targetingVisual: !<float> 1.000000
       ignoreInteractionPlane: false
       includeCollidersInPhysics: false
@@ -780,7 +778,6 @@
   Enabled: true
   ScriptAsset: !<reference> 652e631a-22d0-4941-9f74-2943df59f34c
   ScriptInputsDefault:
-    targetingMode: true
     targetingVisual: true
     ignoreInteractionPlane: true
     includeCollidersInPhysics: true
@@ -797,7 +794,7 @@
     {}
   ScriptInputs:
     "":
-      targetingMode: !<float> 3.000000
+      targetingMode: !<float> 7.000000
       targetingVisual: !<float> 1.000000
       ignoreInteractionPlane: false
       includeCollidersInPhysics: false
@@ -917,7 +914,6 @@
   Enabled: true
   ScriptAsset: !<reference> 652e631a-22d0-4941-9f74-2943df59f34c
   ScriptInputsDefault:
-    targetingMode: true
     targetingVisual: true
     ignoreInteractionPlane: true
     includeCollidersInPhysics: true
@@ -934,7 +930,7 @@
     {}
   ScriptInputs:
     "":
-      targetingMode: !<float> 3.000000
+      targetingMode: !<float> 7.000000
       targetingVisual: !<float> 1.000000
       ignoreInteractionPlane: false
       includeCollidersInPhysics: false
