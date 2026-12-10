@@ -192,7 +192,7 @@ export class PlaceCourier extends BaseScriptComponent {
     } else if (this.stage === Stage.Arriving) this.updateArriving(head, now)
     else if (this.stage === Stage.Hovering) this.updateHovering(head, now)
     else if (this.stage === Stage.Viewing) this.updateViewing(head, now)
-    else this.updateKept(head, now)
+    else if (this.card) this.updateKept(head, now)
     if (this.stage === Stage.Kept && now - this.lastProbe > PROBE_EVERY_SEC) this.probe(head, now)
     if (this.stage === Stage.Kept && now - this.stageStart > FOLD_SEC + 1.5) this.showPlace(head, now)
     else if (this.stage === Stage.Walking) this.updateWalking(head, now)

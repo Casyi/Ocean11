@@ -118,6 +118,8 @@ export class PhotoBirds3D extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => this.update())
   }
 
+  private lastTouchAt = -10
+
   addTouchListener(fn: (id: string) => void): void {
     this.listeners.push(fn)
   }
@@ -281,6 +283,9 @@ export class PhotoBirds3D extends BaseScriptComponent {
     inter.onTriggerStart.add(() => {
       const b = this.find(id)
       if (!b || b.leaving) return
+      const now = getTime()
+      if (now - this.lastTouchAt < 0.6) return // one poke can fire twice (poke + pinch)
+      this.lastTouchAt = now
       print("[PhotoBirds3D] bird " + id + " touched")
       const list = this.listeners.slice()
       for (let k = 0; k < list.length; k++) list[k](id)
