@@ -6,6 +6,7 @@
 
 import {Interactable} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import {InteractableManipulation} from "InteractionKit.lspkg/Components/Interaction/InteractableManipulation/InteractableManipulation"
+import {MemoryBounds} from "./MemorySplatDecoder"
 
 @component
 export class MemoryHandle extends BaseScriptComponent {
@@ -13,6 +14,15 @@ export class MemoryHandle extends BaseScriptComponent {
   @allowUndefined
   @hint("Corner markers, children of this object")
   corners: SceneObject[] = []
+
+  @input
+  @allowUndefined
+  @hint("MemorySplat, the child with the Gaussian Splatting component that shows the memory")
+  splatObject: SceneObject
+
+  @input
+  @hint("A new memory is scaled so its longest side is this long, in cm")
+  targetSizeCm: number = 60
 
   @input
   @widget(new ColorWidget())
@@ -80,6 +90,45 @@ export class MemoryHandle extends BaseScriptComponent {
       const scale = t.getWorldScale().x / this.startWorldScale
       print(`MemoryHandle: placed at ${t.getWorldPosition()}, size x${scale.toFixed(2)}`)
     })
+  }
+
+  /**
+   * Shows a new memory in this handle: puts the asset on MemorySplat, centres it on the handle,
+   * scales it so its longest side is targetSizeCm, and fits the grab box and corners to its shape.
+   * bounds are in the memory's own units (cm), as MemorySplatDecoder.bounds() returns them.
+   */
+  public showMemory(asset: GaussianSplattingAsset, bounds: MemoryBounds): void {
+    if (!this.splatObject) {
+      print("MemoryHandle: wire Splat Object to show new memories.")
+      return
+    }
+    const visual = this.splatObject.getComponent("Component.GaussianSplattingVisual") as GaussianSplattingVisual
+    if (!visual) {
+      print("MemoryHandle: MemorySplat has no Gaussian Splatting component.")
+      return
+    }
+    const longest = Math.max(bounds.size.x, bounds.size.y, bounds.size.z, 0.001)
+    const s = this.targetSizeCm / longest
+    visual.asset = asset
+    const t = this.splatObject.getTransform()
+    t.setLocalScale(new vec3(s, s, s))
+    t.setLocalPosition(bounds.center.uniformScale(-s))
+
+    const half = bounds.size.uniformScale(s * 0.5)
+    const collider = this.sceneObject.getComponent("Physics.ColliderComponent") as ColliderComponent
+    if (collider) {
+      const box = Shape.createBoxShape()
+      box.size = bounds.size.uniformScale(s * 1.05).add(new vec3(2, 2, 2))
+      collider.shape = box
+    }
+    // Corners on the front face (towards the viewer), just outside the memory.
+    const spots = [new vec2(-1, 1), new vec2(1, 1), new vec2(-1, -1), new vec2(1, -1)]
+    for (let i = 0; i < this.corners.length && i < spots.length; i++) {
+      this.corners[i].getTransform().setLocalPosition(
+        new vec3(spots[i].x * (half.x + 1), spots[i].y * (half.y + 1), half.z)
+      )
+    }
+    print(`MemoryHandle: showing a memory of ${(bounds.size.x * s).toFixed(0)} x ${(bounds.size.y * s).toFixed(0)} x ${(bounds.size.z * s).toFixed(0)} cm`)
   }
 
   /** Counter the memory's scale on each corner so markers stay the same size in the world. */
