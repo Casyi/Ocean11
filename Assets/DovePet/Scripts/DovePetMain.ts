@@ -20,10 +20,10 @@ import { EggElement, EGG_ELEMENTS, ELEMENT_DISPLAY_NAMES, PlacementResult } from
 import { Head } from "../../Core/Scripts/Head"
 import { Prompts } from "../../Core/Scripts/Prompts"
 
-const EGG_AHEAD_CM = 55 // the floating egg: this far in front of the eyes
-const EGG_BELOW_EYES_CM = 30 // and this far below them (chest height)
+const EGG_AHEAD_CM = 107 // the floating egg: 3.5 ft in front of the eyes, well inside the small field of view
+const EGG_BELOW_EYES_CM = 25 // and a little below them (about 13 deg down)
 const CHICK_LAND_AHEAD_CM = 45 // the chick lands this much further ahead than the egg floated
-const EGG_DRIFT_CM = 45 // it follows the wearer once it is this far from its spot
+const EGG_DRIFT_CM = 12 // it sticks to its spot in front: follows once it is this far off
 
 @component
 export class DovePetMain extends BaseScriptComponent {
@@ -72,7 +72,7 @@ export class DovePetMain extends BaseScriptComponent {
   @input skyTitle: string = "Something is coming"
   @input skyHint: string = "Look up!"
   @input eggTitle: string = "An egg!"
-  @input eggHint: string = "Pinch or touch it to crack it open."
+  @input eggHint: string = "Point at it and pinch to crack it open."
   @input feedTitle: string = "Take a walk"
   @input
   @hint("{left} is replaced with the steps still needed to grow")

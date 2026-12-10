@@ -2113,7 +2113,7 @@
       skyTitle: Something is coming
       skyHint: Look up!
       eggTitle: An egg!
-      eggHint: Pinch or touch it to crack it open.
+      eggHint: Point at it and pinch to crack it open.
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
