@@ -92,8 +92,9 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 6f199d0f-04d4-4211-8d90-74ebee5d4978
+    - !<own> 65ca6840-1f13-49d1-b8ea-b73a468bb8d6
   Components:
-    []
+    - !<own> 63a61b4f-84f1-45d6-b536-ed1843768c82
 - !<ScriptComponent/5ddda7c3-8992-46c6-b04e-66ed7eaa6317>
   PrefabRemaps:
     []
@@ -155,6 +156,40 @@
     []
   Components:
     - !<own> aa005dd0-5760-456d-8f85-c48b5c3b3b11
+- !<ScriptComponent/63a61b4f-84f1-45d6-b536-ed1843768c82>
+  PrefabRemaps:
+    []
+  Name: MemoryLoopTester
+  Enabled: true
+  ScriptAsset: !<reference> 66eefbc7-d68c-4b18-8b04-0ca3e79ee85b
+  ScriptInputsDefault:
+    testPhotoFovDeg: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      handle: !<MappingBased.AssignableType_1> 83b69c61-dad5-4e76-b3ef-87483833ddc4
+      buttonRoot: !<reference.SceneObject> 65ca6840-1f13-49d1-b8ea-b73a468bb8d6
+      testPhoto: !<reference.Texture> bacf2921-fea9-4858-9e85-1f6e827ab701
+      testPhotoFovDeg: 44.799999
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/65ca6840-1f13-49d1-b8ea-b73a468bb8d6>
+  PrefabRemaps:
+    []
+  Name: MemoryButton
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -40.000000, y: -22.000000, z: -50.000000}
+    Rotation: {x: 0.000000, y: 38.700001, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/6f199d0f-04d4-4211-8d90-74ebee5d4978>
   PrefabRemaps:
     []
@@ -199,6 +234,7 @@
   Enabled: true
   ScriptAsset: !<reference> 671c81cb-7e22-429a-af11-7ee3df01103e
   ScriptInputsDefault:
+    targetSizeCm: true
     cornerColor: true
     idleBrightness: true
     activeBrightness: true
@@ -211,6 +247,8 @@
         - !<reference> 7e6385a9-f1ce-48ec-b38b-0490975622b8
         - !<reference> f9695356-bb8a-4c79-be42-50a3d9c1fd21
         - !<reference> b9483c8d-021f-4c59-abba-4f92f996fc9f
+      splatObject: !<reference.SceneObject> 6329d043-0a44-4f90-89a6-0d324a592824
+      targetSizeCm: !<float> 60.000000
       cornerColor: !<Vec4> {x: 0.750000, y: 0.950000, z: 1.000000, w: 1.000000}
       idleBrightness: 0.450000
       activeBrightness: !<float> 1.000000

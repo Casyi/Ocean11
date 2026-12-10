@@ -278,6 +278,8 @@
     showHints: true
     hintOffset: true
     stealFrom: true
+    revealMode: true
+    revealScale: true
     returnDelay: true
     flyOffSpeed: true
     flyOffDistance: true
@@ -305,6 +307,8 @@
       showHints: true
       hintOffset: !<Vec3> {x: 60.000000, y: 14.000000, z: 0.000000}
       stealFrom: hand
+      revealMode: pull
+      revealScale: 2.600000
       returnDelay: !<float> 6.000000
       flyOffSpeed: !<float> 45.000000
       flyOffDistance: !<float> 400.000000
