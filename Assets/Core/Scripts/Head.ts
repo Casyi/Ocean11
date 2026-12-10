@@ -56,6 +56,14 @@ export const Head = {
     return t ? t.forward.uniformScale(-1) : new vec3(0, 0, -1)
   },
 
+  /** True when the point is within `degrees` of where the wearer looks (so it is in view). */
+  sees(point: vec3, degrees: number): boolean {
+    const to = point.sub(Head.position())
+    if (to.length < 1) return true
+    const cos = to.normalize().dot(Head.forward())
+    return cos >= Math.cos(degrees * Math.PI / 180)
+  },
+
   /** Look direction flattened onto the floor plane, normalized. */
   flatForward(): vec3 {
     const f = Head.forward()

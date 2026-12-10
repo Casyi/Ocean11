@@ -17,6 +17,8 @@
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { GameBus } from "../../Core/Scripts/GameBus"
 import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
+import { Head } from "../../Core/Scripts/Head"
+import { Prompts } from "../../Core/Scripts/Prompts"
 
 const OPEN_SEC = 1.6
 // Bird: it flies INSIDE the sky under the floor (seen only through the hole): in from one side,
@@ -24,7 +26,10 @@ const OPEN_SEC = 1.6
 const BIRD_RISE_SEC = 1.8 // in, to under the hole (the egg is let go here)
 const BIRD_GLIDE_SEC = 1.6 // on, out the other side
 const BIRD_EXIT_SEC = 1.4 // away, down into the sky
-const BIRD_DEPTH_CM = 55 // how far below the floor it crosses under the hole
+const BIRD_DEPTH_CM = 55
+// Everything here happens only while the wearer is looking: out of view, the show pauses.
+const WATCH_DEG = 28
+const LOOK_PROMPT_EVERY_SEC = 6 // how far below the floor it crosses under the hole
 // The egg "falls" upwards: out of the hole, slowing down until it floats at its rest spot.
 const EGG_RISE_SEC = 1.8
 const EGG_BOUNCE_SEC = 0.6
@@ -96,6 +101,8 @@ export class DovePetSkyHole extends BaseScriptComponent {
   private eggDropFrom: vec3 | null = null
   private eggLanded = false
   private eggLandTime = 0
+  private lastFrame = -1
+  private lookPromptAt = -100
 
   onAwake(): void {
     if (this.adultBird && !isNull(this.adultBird)) {
@@ -202,6 +209,20 @@ export class DovePetSkyHole extends BaseScriptComponent {
   private onUpdate(): void {
     if (this.phase === Phase.Hidden || this.root === null) return
     const now = getTime()
+    const dt = this.lastFrame < 0 ? 0 : now - this.lastFrame
+    this.lastFrame = now
+    if (!this.watched()) {
+      // Out of view: hold the whole show still (shift every clock by this frame) and ask for a look.
+      this.phaseStart += dt
+      this.birdStart += dt
+      this.eggDropTime += dt
+      this.eggLandTime += dt
+      if (now - this.lookPromptAt > LOOK_PROMPT_EVERY_SEC) {
+        this.lookPromptAt = now
+        Prompts.flash("Look down", "Something is coming through the floor.", 3)
+      }
+      return
+    }
     const t = now - this.phaseStart
 
     // The spotlight breathes so it draws the eye.
@@ -240,6 +261,16 @@ export class DovePetSkyHole extends BaseScriptComponent {
     }
     // The bird keeps flying off after the egg has landed.
     if (this.birdActive) this.updateBird(now - this.birdStart)
+  }
+
+  /** Whether the wearer can see what matters now (the hole, or the egg on its way up). */
+  private watched(): boolean {
+    if (this.phase !== Phase.Opening && this.phase !== Phase.Delivering) return true
+    if (this.phase === Phase.Delivering && this.eggDropped && this.egg !== null && !isNull(this.egg)) {
+      const e = this.egg.getTransform().getWorldPosition()
+      return Head.sees(e, WATCH_DEG) || Head.sees(this.spot, WATCH_DEG)
+    }
+    return Head.sees(this.spot, WATCH_DEG)
   }
 
   private birdPosition(t: number): vec3 {
@@ -295,7 +326,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
     if (this.egg === null || isNull(this.egg)) return
     const et = this.egg.getTransform()
     const t = now - this.birdStart
-    const dropAt = BIRD_RISE_SEC + BIRD_GLIDE_SEC
+    const dropAt = BIRD_RISE_SEC // right under the hole
     if (!this.eggDropped) {
       // Carried under the bird, swinging a little.
       const carry = this.birdActive ? this.adultBird.getTransform().getWorldPosition() : this.birdPosition(t)
