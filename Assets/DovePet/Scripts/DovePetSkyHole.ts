@@ -138,7 +138,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
     return this.phase >= Phase.Opening
   }
 
-  /** Spotlight at the spot. Can be called again to move it until the floor opens. */
+  /** Marks the spot (no light on SPECS). Can be called again to move it until the floor opens. */
   begin(spot: vec3, rotation: quat, viewer: Transform | null): void {
     if (this.isBusy()) return
     this.spot = spot
@@ -151,8 +151,10 @@ export class DovePetSkyHole extends BaseScriptComponent {
     if (this.phase !== Phase.Crack) {
       this.phase = Phase.Crack
       this.phaseStart = getTime()
-      this.spotlight!.enabled = true
-      this.lightPool!.enabled = true
+      // No spotlight: its cone from above is cut off at the edge of the view on SPECS, and its
+      // pool of light on the floor drew a milky disc over the sky in the hole.
+      this.spotlight!.enabled = false
+      this.lightPool!.enabled = false
     }
   }
 

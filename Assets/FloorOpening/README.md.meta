@@ -1,8 +1,8 @@
-- !<AssetImportMetadata/d6f919ae-8eda-47cc-834b-9decde2a268a>
+- !<AssetImportMetadata/fb78f231-6d6b-4b3e-b0a8-d8d2a589a85b>
   ImportedAssetIds:
-    MarkdownAsset: !<reference> 6f3e65d0-a795-4023-a557-624dd247f083
+    MarkdownAsset: !<reference> 6e780c9f-6dc5-4d8b-90ea-e50eac1616e3
   ImporterName: MarkdownAssetImporter
-  PrimaryAsset: !<reference> 6f3e65d0-a795-4023-a557-624dd247f083
+  PrimaryAsset: !<reference> 6e780c9f-6dc5-4d8b-90ea-e50eac1616e3
   PackageType: NotAPackage
   LegacyPackagePolicy: ~
   ExtraData:

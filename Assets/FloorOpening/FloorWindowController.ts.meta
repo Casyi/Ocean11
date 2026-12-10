@@ -50,6 +50,8 @@
     eyeHeight: false
     flapTrack1: false
     flapTrack2: false
+    foodStand: false
+    glass: false
     glassMaterial: false
     juvenileShare: false
     landTrack: false
@@ -74,6 +76,7 @@
     standAngle: false
     standGap: false
     standPrefab: false
+    startClosed: false
     youngestGrowth: false
   ScriptTypesHidden:
     {}
@@ -130,11 +133,14 @@
       eyeHeight: !<float> 150.000000
       autoPlace: true
       debugTimeScale: !<float> 1.000000
+      startClosed: false
+      glass: true
+      foodStand: true
   ScriptTypes:
     -
       {}
   InputLines:
-    - '// @input SceneObject camera {"hint":"Main camera (used to place the window on the floor in front of the viewer)"}'
+    - '// @input SceneObject camera {"hint":"Main camera (used to place the window on the floor in front of the viewer). Found at runtime when empty."}'
     - '// @input Asset.ObjectPrefab pigeonPrefab {"hint":"Pigeon prefab from the Bird Export package"}'
     - // @input Asset.RenderMesh crumbMesh
     - // @input Asset.Material crumbMaterial
@@ -184,3 +190,6 @@
     - '// @input float eyeHeight = 150 {"hint":"Assumed eye height above the floor (cm) when the real floor cannot be found"}'
     - '// @input bool autoPlace = true {"hint":"Place the window relative to the viewer at start. Turn off to keep the authored position."}'
     - '// @input float debugTimeScale = 1 {"hint":"Recording aid: below 1 the Lens only advances while the preview is being captured frame by frame. Leave at 1."}'
+    - '// @input bool startClosed {"hint":"Start with the floor whole: no hole, sky, glass, stand, sound or birds until reveal() is called (FloorBreakReveal does this)"}'
+    - '// @input bool glass = true {"hint":"Cover the hole with glass, its sheen and the ceiling lights mirrored in it. Off: an open hole, with no outline round it, thin cracks of sky light and a deeper sky, tuned for SPECS."}'
+    - '// @input bool foodStand = true {"hint":"Build the bread stand beside the hole. Off: no stand and no bread."}'
