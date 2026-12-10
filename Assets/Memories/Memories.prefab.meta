@@ -192,6 +192,8 @@
   Enabled: true
   ScriptAsset: !<reference> 671c81cb-7e22-429a-af11-7ee3df01103e
   ScriptInputsDefault:
+    splatObject: true
+    targetSizeCm: true
     cornerColor: true
     idleBrightness: true
     activeBrightness: true
@@ -204,6 +206,8 @@
         - !<reference> 7e6385a9-f1ce-48ec-4c74-fb6f68a9dd47
         - !<reference> f9695356-bb8a-4c79-41bd-af5c263e02de
         - !<reference> b9483c8d-021f-4c59-5445-b06d06690360
+      splatObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      targetSizeCm: !<float> 60.000000
       cornerColor: !<Vec4> {x: 0.750000, y: 0.950000, z: 1.000000, w: 1.000000}
       idleBrightness: 0.450000
       activeBrightness: !<float> 1.000000
