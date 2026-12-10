@@ -53,10 +53,11 @@ const SETTLE_TIME = 1.3 // seconds a new print and its crack are redrawn every f
 
 const CRACK_GROW = 0.5 // seconds a step's crack takes to run out to its full length
 const CRACK_EDGE = 6 // cm of a growing crack that is still opening
-const CRACK_REST = 0.6 // brightness of a settled crack; it flashes at 1 when the foot lands
+const CRACK_REST = 0.4 // brightness of a settled crack: fine and faint beside the print
+const CRACK_FLASH = 0.8 // and as the foot lands
+const CRACK_WIDTH = 0.8 // cm, half the width of a step crack's strip: a hairline, as on the sole
+const CRACK_LIGHT = 0.5 // of crackLight: the light standing up out of a step crack
 const CRACK_LINK = 140 // cm: a step farther than this from the last one is not joined to it
-const SOLE_X = 4.6 // cm from the middle of a print to the edge of its sole, sideways
-const SOLE_Z = 12 // and along the foot
 
 // Step detection from the head's rise and fall.
 const BOB_SLOW = 0.8 // seconds: average head height
@@ -73,8 +74,8 @@ const SWAY_MIN = 4 // cm/s of sideways body movement that is trusted to say whic
 // foot is the same quad mirrored.
 const QUAD_WIDTH = 22
 const QUAD_LENGTH = 40
-const TEX_WIDTH = 88
-const TEX_HEIGHT = 160
+const TEX_WIDTH = 176
+const TEX_HEIGHT = 320
 
 /** What other scripts get to know about one print. A snapshot: read it, do not keep it. */
 export type Footprint = {
@@ -96,6 +97,93 @@ export type FootprintGone = "faded" | "eaten" | "recycled"
 function smooth(t: number): number {
   const x = Math.min(Math.max(t, 0), 1)
   return x * x * (3 - 2 * x)
+}
+
+// ---- the sole, and the hairline cracks across it ----
+
+// Distance in cm from the outline of the left shoe print: negative inside,
+// positive outside. +Z is toward the toes. +X is the wearer's left, so the
+// inner side of the left foot, with the big toe, is at -X.
+function soleDistance(x: number, z: number): number {
+  const ellipse = (cx: number, cz: number, rx: number, rz: number) => {
+    const dx = (x - cx) / rx
+    const dz = (z - cz) / rz
+    return (Math.sqrt(dx * dx + dz * dz) - 1) * Math.min(rx, rz)
+  }
+  const join = (a: number, b: number, k: number) => {
+    const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k))
+    return b + (a - b) * h - k * h * (1 - h)
+  }
+  // The forefoot is wide at the ball and narrows to a toe that leans inward.
+  const ball = ellipse(0.7, 3.4, 5.2, 5.2)
+  const toe = ellipse(-0.5, 9.1, 3.9, 4.2)
+  const heel = ellipse(-0.1, -9.0, 3.7, 4.2)
+  return Math.min(join(ball, toe, 2.6), heel)
+}
+
+// Where a hairline reaches the edge of the sole, and which way it is going.
+// A crack in the floor carries on from here.
+type Exit = { x: number; z: number; heading: number }
+
+type SoleCracks = {
+  segments: number[][] // each x0, z0, x1, z1
+  exits: Exit[]
+}
+
+let madeSoleCracks: SoleCracks | null = null
+
+// A few hairline cracks cross the sole. They are drawn into the print's
+// texture, and the cracks in the floor start where they end, so print and
+// cracks are one break.
+function soleCracks(): SoleCracks {
+  if (madeSoleCracks) return madeSoleCracks
+  const segments: number[][] = []
+  const exits: Exit[] = []
+  // A hairline from one point to another with one small kink in it.
+  const kinked = (from: number[], to: number[], bend: number): number[] => {
+    const dx = to[0] - from[0]
+    const dz = to[1] - from[1]
+    const length = Math.sqrt(dx * dx + dz * dz)
+    const knee = [from[0] + dx * 0.55 + (dz / length) * bend, from[1] + dz * 0.55 - (dx / length) * bend]
+    segments.push([from[0], from[1], knee[0], knee[1]], [knee[0], knee[1], to[0], to[1]])
+    return knee
+  }
+  // A hairline from a point inside the sole out to its edge.
+  const toEdge = (from: number[], dx: number, dz: number, bend: number) => {
+    const length = Math.sqrt(dx * dx + dz * dz)
+    dx /= length
+    dz /= length
+    let near = 0
+    let far = 0.25
+    while (far < 30 && soleDistance(from[0] + dx * far, from[1] + dz * far) < 0) {
+      near = far
+      far += 0.25
+    }
+    for (let i = 0; i < 12; i++) {
+      const mid = (near + far) / 2
+      if (soleDistance(from[0] + dx * mid, from[1] + dz * mid) < 0) near = mid
+      else far = mid
+    }
+    const end = [from[0] + dx * near, from[1] + dz * near]
+    const knee = kinked(from, end, bend)
+    exits.push({ x: end[0], z: end[1], heading: Math.atan2(end[0] - knee[0], end[1] - knee[1]) })
+  }
+  const under = [0.4, 7.2] // under the toes
+  const ball = [0.9, 1.6]
+  const heel = [-0.2, -8.6]
+  const tip = [-0.5, 10.2]
+  toEdge(under, -1, 0.1, 0.3)
+  toEdge(under, 1, -0.3, -0.35)
+  toEdge(ball, -1, -0.25, -0.3)
+  toEdge(ball, 1, 0.2, 0.4)
+  toEdge(heel, -1, 0.25, 0.25)
+  toEdge(heel, 1, -0.15, -0.3)
+  kinked(under, ball, 0.7)
+  kinked(under, tip, -0.3)
+  toEdge(tip, -0.15, 1, 0.2)
+  toEdge(heel, 0.15, -1, -0.25)
+  madeSoleCracks = { segments: segments, exits: exits }
+  return madeSoleCracks
 }
 
 // The crack under one print. It is a child of the print's object, so it moves,
@@ -217,9 +305,8 @@ export class FootstepTrail extends BaseScriptComponent {
   private textured = false
   private crackTexture: Texture | null = null
   private crackMaterials: (Material | null)[] = []
-  private lastPrintX = 0
-  private lastPrintZ = 0
   private lastPrintAt = -1000
+  private lastEnds: number[] = [] // x, z of each hairline end of the last print, on the floor
 
   private prints: Print[] = []
   private nextId = 1
@@ -591,8 +678,6 @@ export class FootstepTrail extends BaseScriptComponent {
     this.setScale(entry, 1)
     this.setLevel(entry, 0) // dark for the first instant, then it lands
     this.crackUnder(entry, yaw, now)
-    this.lastPrintX = x
-    this.lastPrintZ = z
     this.lastPrintAt = now
 
     this.stepCount++
@@ -654,7 +739,7 @@ export class FootstepTrail extends BaseScriptComponent {
     const crack = p.crack
     if (crack && crack.lines) {
       // A flash as the floor gives, then a steady light that shimmers a little.
-      const flash = CRACK_REST + (1 - CRACK_REST) * (1 - smooth(age / 1.2))
+      const flash = CRACK_REST + (CRACK_FLASH - CRACK_REST) * (1 - smooth(age / 1.2))
       const shimmer = 0.87 + 0.13 * Math.sin(now * 1.9 + crack.phase)
       this.setCrackLevel(crack, Math.round(p.base * flash * shimmer * eaten * LEVELS))
     }
@@ -697,10 +782,10 @@ export class FootstepTrail extends BaseScriptComponent {
 
   // ---- cracks ----
 
-  // Breaks the floor under a new print: a few cracks running out from the
-  // foot, and one running back to the step before, so the steps join up into
-  // one broken line. The crack is drawn in the print's own space, where the
-  // toes point along +Z and a right foot is mirrored.
+  // Breaks the floor under a new print: a few fine cracks running on out of
+  // the sole's own hairlines, and one running back to the step before, so the
+  // steps join up into one broken line. The crack is drawn in the print's own
+  // space, where the toes point along +Z and a right foot is mirrored.
   private crackUnder(p: Print, yaw: number, now: number) {
     if (!this.stepCracks || !this.cracksEnabled || !this.crackTexture) {
       if (p.crack) {
@@ -718,30 +803,60 @@ export class FootstepTrail extends BaseScriptComponent {
     }
     const crack = p.crack
     const reach = Math.max(this.crackReach, 8)
-    const light = Math.max(this.crackLight, 0)
+    const light = Math.max(this.crackLight, 0) * CRACK_LIGHT
     const lines: Line[] = []
-
-    // Back to the last step, if it was just now and near.
-    let branches = 4
-    const dx = this.lastPrintX - p.x
-    const dz = this.lastPrintZ - p.z
-    const gap = Math.sqrt(dx * dx + dz * dz)
-    if (now - this.lastPrintAt < 4 && gap > 12 && gap < CRACK_LINK) {
-      let localX = dx * Math.cos(yaw) - dz * Math.sin(yaw)
-      const localZ = dx * Math.sin(yaw) + dz * Math.cos(yaw)
-      if (!p.left) localX = -localX
-      // From the edge of this sole to the edge of the last one.
-      const toward = Math.atan2(localX, localZ)
-      const near = 11 / gap
-      addLink(lines, Math.random, Math.sin(toward) * SOLE_X, Math.cos(toward) * SOLE_Z, localX * (1 - near), localZ * (1 - near), 1.8, light)
-      branches = 3
+    // Every crack starts where one of the sole's hairlines reaches its edge
+    // and carries on the way that hairline was going.
+    const exits = soleCracks().exits
+    const used: boolean[] = []
+    // Where those ends are on the floor, to join the next step to.
+    const cos = Math.cos(yaw)
+    const sin = Math.sin(yaw)
+    const ends: number[] = []
+    for (let i = 0; i < exits.length; i++) {
+      const lx = p.left ? exits[i].x : -exits[i].x
+      ends.push(p.x + lx * cos + exits[i].z * sin, p.z - lx * sin + exits[i].z * cos)
     }
-    // The cracks start at the edge of the sole and run out from it, so the
-    // print is what broke the floor and not something laid over a crack.
-    const first = Math.random() * Math.PI * 2
+
+    // One crack back to the last step, if it was just now and near: from the
+    // hairline end of this print to the hairline end of that one that lie
+    // closest together.
+    let branches = 3
+    const last = this.lastEnds
+    if (now - this.lastPrintAt < 4 && last.length > 0) {
+      let from = -1
+      let to = -1
+      let gap = CRACK_LINK
+      for (let i = 0; i < exits.length; i++) {
+        for (let k = 0; k < last.length; k += 2) {
+          const ex = last[k] - ends[i * 2]
+          const ez = last[k + 1] - ends[i * 2 + 1]
+          const between = Math.sqrt(ex * ex + ez * ez)
+          if (between < gap) {
+            gap = between
+            from = i
+            to = k
+          }
+        }
+      }
+      if (from >= 0 && gap > 8) {
+        const dx = last[to] - p.x
+        const dz = last[to + 1] - p.z
+        let localX = dx * cos - dz * sin
+        const localZ = dx * sin + dz * cos
+        if (!p.left) localX = -localX
+        used[from] = true
+        addLink(lines, Math.random, exits[from].x, exits[from].z, localX, localZ, CRACK_WIDTH, light)
+        branches = 2
+      }
+    }
+    this.lastEnds = ends
     for (let i = 0; i < branches; i++) {
-      const angle = first + (i + (Math.random() - 0.5) * 0.6) * ((Math.PI * 2) / branches)
-      addBranch(lines, Math.random, Math.sin(angle) * SOLE_X, Math.cos(angle) * SOLE_Z, angle, reach * (0.6 + 0.7 * Math.random()), 1.5, light)
+      let pick = Math.floor(Math.random() * exits.length) % exits.length
+      while (used[pick]) pick = (pick + 1) % exits.length
+      used[pick] = true
+      const exit = exits[pick]
+      addBranch(lines, Math.random, exit.x, exit.z, exit.heading + (Math.random() - 0.5) * 0.3, reach * (0.3 + 0.4 * Math.random()), CRACK_WIDTH, light)
     }
 
     crack.lines = new LineMesh(lines)
@@ -832,9 +947,10 @@ export class FootstepTrail extends BaseScriptComponent {
     }
   }
 
-  // Draws the left shoe print once: a sole with a bright rim, tread grooves,
-  // and a soft glow around it. White on black; the material tints it. Black
-  // adds nothing on an additive material, so the quad's edges never show.
+  // Draws the left shoe print once: a sole with a bright rim, broken into a
+  // few pieces by hairline cracks, and a soft glow around it. White on black;
+  // the material tints it. Black adds nothing on an additive material, so the
+  // quad's edges never show.
   private buildTexture(): Texture | null {
     try {
       const texture = ProceduralTextureProvider.createWithFormat(TEX_WIDTH, TEX_HEIGHT, TextureFormat.RGBA8Unorm)
@@ -858,35 +974,32 @@ export class FootstepTrail extends BaseScriptComponent {
   }
 
   // Brightness 0 to 1 of the left shoe print at a point, in cm from the
-  // middle of the print. +Z is toward the toes. +X is the wearer's left, so
-  // the inner side of the left foot, with the big toe, is at -X.
+  // middle of the print.
   private glowAt(x: number, z: number): number {
-    // Distance to the outline: negative inside, positive outside.
-    const ellipse = (cx: number, cz: number, rx: number, rz: number) => {
-      const dx = (x - cx) / rx
-      const dz = (z - cz) / rz
-      return (Math.sqrt(dx * dx + dz * dz) - 1) * Math.min(rx, rz)
-    }
-    const join = (a: number, b: number, k: number) => {
-      const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k))
-      return b + (a - b) * h - k * h * (1 - h)
-    }
-    // The forefoot is wide at the ball and narrows to a toe that leans inward.
-    const ball = ellipse(0.7, 3.4, 5.2, 5.2)
-    const toe = ellipse(-0.5, 9.1, 3.9, 4.2)
-    const heel = ellipse(-0.1, -9.0, 3.7, 4.2)
-    const d = Math.min(join(ball, toe, 2.6), heel)
-
+    const d = soleDistance(x, z)
     let value: number
     if (d < 0) {
-      // Inside: a bright rim, and soft-edged tread grooves across the sole.
-      const stripe = Math.abs((((z + 0.22 * Math.abs(x)) / 2.3) % 1 + 1) % 1 - 0.5) // 0 in a groove's middle
-      const fill = 0.44 * (0.3 + 0.7 * smooth((stripe - 0.07) / 0.1))
+      // Inside: a soft light, faint fine lines where the sole has cracked,
+      // and a bright rim.
+      const cracks = soleCracks()
+      let nearest = 100
+      for (let i = 0; i < cracks.segments.length; i++) {
+        const segment = cracks.segments[i]
+        const sx = segment[2] - segment[0]
+        const sz = segment[3] - segment[1]
+        const along = Math.max(0, Math.min(1, ((x - segment[0]) * sx + (z - segment[1]) * sz) / (sx * sx + sz * sz)))
+        const ox = x - segment[0] - sx * along
+        const oz = z - segment[1] - sz * along
+        nearest = Math.min(nearest, Math.sqrt(ox * ox + oz * oz))
+      }
+      const hairline = 0.2 * Math.exp(-(nearest / 0.16) * (nearest / 0.16)) + 0.05 * Math.exp(-nearest / 0.7)
+      const fill = 0.3 + hairline
       const rim = Math.exp(d / 0.8)
       value = fill + (1 - fill) * rim
     } else {
-      // Outside: glow that falls away quickly, then lingers faintly.
-      value = 0.6 * Math.exp(-d / 1.3) + 0.14 * Math.exp(-d / 3.6)
+      // Outside: glow that falls away quickly and is gone well inside the
+      // quad, so the quad's own shape never shows.
+      value = (0.6 * Math.exp(-d / 1.3) + 0.12 * Math.exp(-d / 2.6)) * smooth((5.5 - d) / 3.5)
     }
     // Reach true black before the edge of the quad.
     const edge = Math.min(QUAD_WIDTH / 2 - Math.abs(x), QUAD_LENGTH / 2 - Math.abs(z))

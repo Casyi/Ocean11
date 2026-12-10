@@ -96,6 +96,34 @@ export class DovePetHatchController extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("Animated pigeon (Pigeon_v2 prefab with PigeonGrowth). Spawned inside babyDove at start and used instead of its mesh: starts as a baby and grows into the adult form. Leave empty to keep the old mesh.")
+  pigeonPrefab: ObjectPrefab
+
+  @input
+  @hint("Size of the pigeon (its adult size; the baby is half of it)")
+  pigeonScale: number = 1
+
+  @input
+  @hint("Turns the pigeon around the vertical axis (degrees) so its beak points where the dove faces")
+  pigeonYawDeg: number = 0
+
+  @input
+  @allowUndefined
+  @hint("Optional: draw the pigeon with this material instead of its own (leave empty to keep its own shader)")
+  pigeonMaterial: Material
+
+  @input
+  @allowUndefined
+  @hint("Optional: texture for that material (only used with Pigeon Material)")
+  pigeonTexture: Texture
+
+  @input
+  @widget(new ColorWidget())
+  @hint("Tint of the newly hatched chick; it fades to the texture's own colours as it grows up")
+  chickTint: vec4 = new vec4(1.0, 0.92, 0.62, 1)
+
+  @input
+  @allowUndefined
   @hint("Optional dove material. If empty, the first RenderMeshVisual material under babyDove is used.")
   doveMaterial: Material
 
@@ -283,6 +311,15 @@ export class DovePetHatchController extends BaseScriptComponent {
   private feedLast: vec3 = vec3.zero()
   // After eating from the hand it does not hop straight back onto it: the palm must go away first.
   private perchBlocked = false
+  // The animated pigeon, when pigeonPrefab is set.
+  private pigeon: SceneObject | null = null
+  private pigeonAnim: AnimationPlayer | null = null
+  private pigeonGrowth: any = null
+  private pigeonClip = ""
+  private pigeonMat: Material | null = null
+  private growthFrom = 0
+  private growthTo = 0
+  private lastAnimPos: vec3 = vec3.zero()
 
   onAwake(): void {
     if (isNull(this.babyDove)) {
@@ -293,12 +330,13 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.doveTransform = this.babyDove.getTransform()
     this.doveBaseScale = this.doveTransform.getLocalScale()
     this.doveOrigScale = this.doveBaseScale
+    this.spawnPigeon()
     this.collectVisuals(this.babyDove)
     this.effects = new DovePetHatchEffects(
       this.getSceneObject(),
       isNull(this.effectMaterial) ? null : this.effectMaterial
     )
-    if (this.smile) {
+    if (this.smile && this.pigeon === null) {
       this.buildFace()
     }
     this.babyDove.enabled = false
@@ -358,6 +396,9 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.feedPhase = 0
     this.feedTarget = null
     this.perchBlocked = false
+    this.growthFrom = 0
+    this.growthTo = 0
+    this.setPigeonGrowth(0)
     this.growFrom = 1
     this.growTo = 1
     this.growStart = -10
@@ -533,10 +574,18 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   /** Grow to (1 + growthPerStage * stage) times the hatchling size, with a happy bounce. */
-  growUp(stage: number, growthPerStage: number): void {
+  growUp(stage: number, growthPerStage: number, maxStages: number = 0): void {
     if (!this.wired) return
-    this.growFrom = this.doveBaseScale.x / Math.max(0.0001, this.doveOrigScale.x)
-    this.growTo = 1 + growthPerStage * stage
+    if (this.pigeon !== null) {
+      // The pigeon changes shape, size and colour itself: 0 = baby, 1 = adult at the last stage.
+      this.growthFrom = this.currentGrowth()
+      this.growthTo = maxStages > 0 ? Math.min(1, stage / maxStages) : Math.min(1, stage * growthPerStage)
+      this.growFrom = 1
+      this.growTo = 1
+    } else {
+      this.growFrom = this.doveBaseScale.x / Math.max(0.0001, this.doveOrigScale.x)
+      this.growTo = 1 + growthPerStage * stage
+    }
     this.growStart = getTime()
     this.onChirpEvent.invoke()
     for (let i = 0; i < 5; i++) {
@@ -549,12 +598,14 @@ export class DovePetHatchController extends BaseScriptComponent {
   private updateGrowth(now: number): number {
     const t = now - this.growStart
     if (t < 0 || t > GROW_SEC) {
+      this.setPigeonGrowth(this.growthTo)
       const k = this.growTo
       this.doveBaseScale = this.doveOrigScale.uniformScale(k)
       return 0
     }
     const u = t / GROW_SEC
     const e = 1 - Math.pow(1 - u, 3)
+    this.setPigeonGrowth(this.growthFrom + (this.growthTo - this.growthFrom) * e)
     const k = this.growFrom + (this.growTo - this.growFrom) * e
     this.doveBaseScale = this.doveOrigScale.uniformScale(k)
     // A bounce on top: returns an extra lift in cm.
@@ -628,6 +679,11 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   private onUpdate(): void {
+    this.updateFrame()
+    this.updatePigeonAnim()
+  }
+
+  private updateFrame(): void {
     const dt = getDeltaTime()
     if (this.effects) {
       this.effects.update(dt, this.viewerPos())
@@ -1233,6 +1289,143 @@ export class DovePetHatchController extends BaseScriptComponent {
     }
   }
 
+  // --- Pigeon ----------------------------------------------------------------
+
+  /** Spawns the animated pigeon inside babyDove and hides the old mesh. */
+  private spawnPigeon(): void {
+    if (isNull(this.pigeonPrefab)) return
+    try {
+      const n = this.babyDove.getChildrenCount()
+      for (let i = 0; i < n; i++) this.babyDove.getChild(i).enabled = false
+      // A holder takes size and turn; the pigeon's own root is scaled by its growth script.
+      const holder = global.scene.createSceneObject("PigeonHolder")
+      holder.setParent(this.babyDove)
+      const ht = holder.getTransform()
+      ht.setLocalPosition(vec3.zero())
+      ht.setLocalRotation(quat.angleAxis(this.pigeonYawDeg * MathUtils.DegToRad, vec3.up()))
+      ht.setLocalScale(vec3.one().uniformScale(this.pigeonScale))
+      const inst = this.pigeonPrefab.instantiate(holder)
+      inst.getTransform().setLocalPosition(vec3.zero())
+      inst.getTransform().setLocalRotation(quat.quatIdentity())
+      this.pigeon = inst
+      this.pigeonAnim = this.findComponentBelow(inst, "Component.AnimationPlayer") as AnimationPlayer
+      this.applyPigeonMaterial(inst)
+      const scripts = inst.getComponents("Component.ScriptComponent") as any[]
+      for (const sc of scripts) {
+        if (sc && typeof sc.setGrowth === "function") this.pigeonGrowth = sc
+      }
+      this.setPigeonGrowth(0)
+      this.playPigeon("Idle")
+      print("[DovePetHatchController] Using the animated pigeon" +
+        (this.pigeonAnim ? "" : " (no AnimationPlayer found)") + (this.pigeonGrowth ? "" : " (no PigeonGrowth found)"))
+    } catch (e) {
+      print("[DovePetHatchController] Could not spawn the pigeon: " + e)
+      this.pigeon = null
+    }
+  }
+
+  private findComponentBelow(obj: SceneObject, type: string): Component | null {
+    const own = obj.getComponent(type as any) as Component
+    if (own) return own
+    const n = obj.getChildrenCount()
+    for (let i = 0; i < n; i++) {
+      const found = this.findComponentBelow(obj.getChild(i), type)
+      if (found) return found
+    }
+    return null
+  }
+
+  /** Swaps in a material that shows on the glasses, with the pigeon's texture. */
+  private applyPigeonMaterial(inst: SceneObject): void {
+    if (isNull(this.pigeonMaterial)) return
+    const rmv = this.findComponentBelow(inst, "Component.RenderMeshVisual") as RenderMeshVisual
+    if (!rmv) return
+    const mat = this.pigeonMaterial.clone()
+    const pass = mat.mainPass as any
+    if (!isNull(this.pigeonTexture)) {
+      // glTF materials call it baseColorTexture, Lens Studio's own ones baseTex.
+      try { pass.baseColorTexture = this.pigeonTexture } catch (e) { /* not a glTF material */ }
+      try { pass.baseTex = this.pigeonTexture } catch (e) { /* not a Lens Studio material */ }
+      // The borrowed material's metal/roughness map belongs to another model: keep the pigeon matte.
+      try { pass.metallicFactor = 0 } catch (e) { /* no such slot */ }
+      try { pass.roughnessFactor = 0.85 } catch (e) { /* no such slot */ }
+    }
+    this.pigeonMat = mat
+    rmv.mainMaterial = mat
+    this.tintPigeon(0)
+  }
+
+  /** Chick tint at 0, the texture's own colours at 1. */
+  private tintPigeon(g: number): void {
+    if (this.pigeonMat === null) return
+    const k = Math.min(1, g / 0.6)
+    const c = this.chickTint
+    const tint = new vec4(c.x + (1 - c.x) * k, c.y + (1 - c.y) * k, c.z + (1 - c.z) * k, 1)
+    const pass = this.pigeonMat.mainPass as any
+    try {
+      if (pass.baseColorFactor !== undefined) pass.baseColorFactor = tint
+      else pass.baseColor = tint
+    } catch (e) {
+      // No tint slot: keep the texture as it is.
+    }
+  }
+
+  private currentGrowth(): number {
+    return this.pigeonGrowth ? Number(this.pigeonGrowth.growth) || 0 : 0
+  }
+
+  private setPigeonGrowth(g: number): void {
+    const v = Math.max(0, Math.min(1, g))
+    if (this.pigeonGrowth) this.pigeonGrowth.setGrowth(v)
+    this.tintPigeon(v)
+  }
+
+  /** Plays one of the pigeon's clips (Idle, Walk, Hop, Flap), looping, and stops the others. */
+  private playPigeon(name: string): void {
+    const player = this.pigeonAnim
+    if (!player || this.pigeonClip === name) return
+    let target = ""
+    const clips = player.clips
+    for (let i = 0; i < clips.length; i++) {
+      if (clips[i].name.endsWith("_" + name) || clips[i].name.endsWith("|" + name) || clips[i].name === name) {
+        target = clips[i].name
+      }
+    }
+    if (target === "") return
+    for (let i = 0; i < clips.length; i++) {
+      const c = clips[i].name
+      if (c !== target) {
+        player.stopClip(c)
+        player.setClipEnabled(c, false)
+      }
+    }
+    player.setClipEnabled(target, true)
+    player.playClip(target)
+    this.pigeonClip = name
+  }
+
+  /** Picks the clip from what the dove is doing this frame. */
+  private updatePigeonAnim(): void {
+    if (this.pigeon === null || !this.wired || !this.babyDove.enabled) return
+    const dt = Math.max(1e-3, getDeltaTime())
+    const d = this.dovePos.sub(this.lastAnimPos)
+    this.lastAnimPos = this.dovePos
+    const flat = Math.sqrt(d.x * d.x + d.z * d.z) / dt
+    const up = Math.abs(d.y) / dt
+    let clip = "Idle"
+    if (this.feedPhase === 1 || this.feedPhase === 3 || this.perch === Perch.HopOn || this.perch === Perch.HopOff ||
+        this.stage === Stage.Pop) {
+      clip = "Flap"
+    } else if (up > 40 && flat < 20) {
+      clip = "Hop"
+    } else if (flat > 60) {
+      clip = "Hop"
+    } else if (flat > 6) {
+      clip = "Walk"
+    }
+    this.playPigeon(clip)
+  }
+
   // --- Face ------------------------------------------------------------------
 
   private buildFace(): void {
@@ -1349,6 +1542,7 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   private applyTint(element: EggElement): void {
+    if (this.pigeon !== null) return
     this.prepareMaterial()
     if (isNull(this.doveMat)) {
       return

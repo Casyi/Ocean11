@@ -33,6 +33,7 @@
     blush: false
     blushOffset: false
     blushSize: false
+    chickTint: false
     doveFrontIsPlusZ: false
     doveMaterial: false
     dropHeightCm: false
@@ -44,6 +45,11 @@
     heartsNearCm: false
     palmReachCm: false
     petRadiusCm: false
+    pigeonMaterial: false
+    pigeonPrefab: false
+    pigeonScale: false
+    pigeonTexture: false
+    pigeonYawDeg: false
     proceduralIdle: false
     smile: false
     smileOffset: false
@@ -61,6 +67,12 @@
     []
   DefaultScriptInputs:
     - babyDove: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      pigeonPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      pigeonScale: !<float> 1.000000
+      pigeonYawDeg: !<float> 0.000000
+      pigeonMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      pigeonTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      chickTint: !<Vec4> {x: 1.000000, y: 0.920000, z: 0.620000, w: 1.000000}
       doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       effectMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       grassTint: !<Vec4> {x: 0.620000, y: 0.900000, z: 0.550000, w: 1.000000}
@@ -87,6 +99,12 @@
       {}
   InputLines:
     - '// @input SceneObject babyDove {"hint":"Baby dove root (disabled until hatch). Its origin is at the feet."}'
+    - '// @input Asset.ObjectPrefab pigeonPrefab {"hint":"Animated pigeon (Pigeon_v2 prefab with PigeonGrowth). Spawned inside babyDove at start and used instead of its mesh: starts as a baby and grows into the adult form. Leave empty to keep the old mesh."}'
+    - '// @input float pigeonScale = 1 {"hint":"Size of the pigeon (its adult size; the baby is half of it)"}'
+    - '// @input float pigeonYawDeg {"hint":"Turns the pigeon around the vertical axis (degrees) so its beak points where the dove faces"}'
+    - "// @input Asset.Material pigeonMaterial {\"hint\":\"Material the pigeon is drawn with on Spectacles: a skinning glTF material, e.g. the old dove's geometry_0_baked. Its own shader comes out black, which is see-through on the glasses.\"}"
+    - "// @input Asset.Texture pigeonTexture {\"hint\":\"The pigeon's colour texture (Pigeon_BaseColor)\"}"
+    - "// @input vec4 chickTint = {1,0.92,0.62,1} {\"hint\":\"Tint of the newly hatched chick; it fades to the texture's own colours as it grows up\", \"widget\":\"color\"}"
     - '// @input Asset.Material doveMaterial {"hint":"Optional dove material. If empty, the first RenderMeshVisual material under babyDove is used."}'
     - "// @input Asset.Material effectMaterial {\"hint\":\"Optional material for sparkles, hearts and the smile (an Unlit material gives the brightest colours). If empty, the egg's material is cloned.\"}"
     - '// @input vec4 grassTint = {0.62,0.9,0.55,1} {"widget":"color"}'

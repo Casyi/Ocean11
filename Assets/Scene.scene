@@ -3434,6 +3434,7 @@
     []
   Components:
     - !<own> 1b8a9061-2559-4c53-937e-4871e81d5634
+- !<ScriptComponent/ae602f0b-d4f1-45a8-94f4-4f49da12c29a> ~
 - !<SceneObject/afc23f82-c7c1-4d33-a3f9-504eef3577ae>
   PrefabRemaps:
     []
