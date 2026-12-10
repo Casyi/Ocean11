@@ -112,7 +112,7 @@ export class CaptureFlow extends BaseScriptComponent {
 
   @input
   @hint("Catch point: forward / down / right of the head (cm)")
-  catchOffset: vec3 = new vec3(40, 22, 8)
+  catchOffset: vec3 = new vec3(45, 12, 6)
 
   @input
   @hint("Circle the returning bird flies: distance in front, radius (cm). Within arm's reach so it can be poked.")
@@ -143,18 +143,30 @@ export class CaptureFlow extends BaseScriptComponent {
   private headPos: vec3 = vec3.zero()
   private headFwd: vec3 = new vec3(0, 0, -1)
   private headRight: vec3 = vec3.right()
+  private ready = false
+  private demoMode = false
+  private returnNow = false
+  private photoCounter = 0
   private busUnsubs: (() => void)[] = []
   private hintTimer = 0
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    this.createEvent("OnDestroyEvent").bind(() => this.cleanup())
   }
 
-  onDestroy(): void {
+  private cleanup(): void {
     // CaptureBus is shared: drop our listeners so a re-spawned copy starts clean.
+    // If we die while the photo is away, tell D and E the loop ended.
+    if (this.phase >= Phase.FlyOff && this.phase <= Phase.Drop && this.photoId !== "") {
+      CaptureBus.onCourierCancelled.invoke({ photoId: this.photoId })
+    }
+    this.ready = false
+    const n = this.busUnsubs.length
     for (const u of this.busUnsubs) u()
     this.busUnsubs = []
+    print("[CaptureFlow] cleaned up (" + n + " bus listeners removed)")
   }
 
   private listen<T>(ev: { add(fn: (a: T) => void): (a: T) => void; remove(fn: (a: T) => void): void }, fn: (a: T) => void): void {
@@ -197,12 +209,17 @@ export class CaptureFlow extends BaseScriptComponent {
     this.listen<void>(CaptureBus.requestCapture, () => this.startCapture())
     this.listen<void>(CaptureBus.forceReturn, () => {
       if (this.phase === Phase.Waiting) this.waitLeft = 0
+      else this.returnNow = true // takes effect as soon as the courier is out of sight
     })
-    this.listen<void>(CaptureBus.demoStart, () => this.startCapture())
+    this.listen<void>(CaptureBus.demoStart, () => {
+      this.demoMode = true
+      this.startCapture()
+    })
 
     if (this.hintText) this.hintText.getSceneObject().enabled = this.showHints
     this.placeButton()
     this.setHint("Poke the blue button to take a photo")
+    this.ready = true
     print("[CaptureFlow] ready - poke the capture button")
   }
 
@@ -248,7 +265,7 @@ export class CaptureFlow extends BaseScriptComponent {
 
   private placeButton(): void {
     this.captureHead()
-    this.captureButton.getTransform().setWorldPosition(this.inFront(45, -12, 18))
+    this.captureButton.getTransform().setWorldPosition(this.inFront(50, 4, 17))
     this.captureButton.enabled = true
   }
 
@@ -269,9 +286,12 @@ export class CaptureFlow extends BaseScriptComponent {
     if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
     this.moves = []
     this.captureHead()
-    this.photoId = "photo_" + Date.now()
+    this.photoCounter++
+    this.photoId = "photo_" + Date.now() + "_" + this.photoCounter
+    this.returnNow = false
     const tex = this.demoPhoto
-    if (this.photoMaterial && tex) this.photoMaterial.mainPass.baseTex = tex
+    if (this.photoMaterial && this.photoMaterial.mainPass && tex) this.photoMaterial.mainPass.baseTex = tex
+    else if (tex) print("[CaptureFlow] WARNING: card photo material has no pass, photo not shown")
     this.captureButton.enabled = false
     this.returnBird.enabled = false
 
@@ -334,7 +354,8 @@ export class CaptureFlow extends BaseScriptComponent {
     const from = this.dove.getTransform().getWorldPosition()
     const to = this.inFront(this.flyOffDistance, 110, 30)
     const ctrl = this.inFront(this.flyOffDistance * 0.4, 20, -40)
-    const dur = Math.max(3, from.distance(to) / Math.max(5, this.flyOffSpeed))
+    const speed = Math.max(5, this.flyOffSpeed) * (this.demoMode ? 2 : 1)
+    const dur = Math.max(3, from.distance(to) / speed)
     this.sfx("dove_depart", this.dove)
     CaptureBus.onCourierDeparted.invoke({ photoId: this.photoId })
     this.addMove(this.dove, from, ctrl, to, dur, 1, 0.15, true, () => {
@@ -344,7 +365,8 @@ export class CaptureFlow extends BaseScriptComponent {
       if (this.trail) this.trail.stopTrail()
       this.phase = Phase.Waiting
       this.setHint("Wait... the dove is carrying your memory away")
-      this.waitLeft = Math.max(0, this.returnDelay)
+      const delay = this.demoMode ? Math.min(this.returnDelay, 2) : this.returnDelay
+      this.waitLeft = this.returnNow ? 0 : Math.max(0, delay)
     })
   }
 
@@ -408,6 +430,7 @@ export class CaptureFlow extends BaseScriptComponent {
   // ---------- per frame ----------
 
   private onUpdate(): void {
+    if (!this.ready) return
     const dt = getDeltaTime()
 
     // Run moves (copy: callbacks may add new moves).

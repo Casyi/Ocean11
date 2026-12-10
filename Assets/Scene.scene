@@ -1671,7 +1671,7 @@
       areaPrefabs: !<reference.ObjectPrefab[]>
         - !<reference> 00000000-0000-0000-0000-000000000000
         - !<reference> 00000000-0000-0000-0000-000000000000
-        - !<reference> 00000000-0000-0000-0000-000000000000
+        - !<reference> 943bcf6b-b214-4df1-bd90-546f6b9cb3f3
         - !<reference> 1a975d90-b41e-4c45-98a3-84587d27db34
         - !<reference> 00000000-0000-0000-0000-000000000000
       testMode: true

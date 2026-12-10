@@ -1,7 +1,7 @@
 // CaptureBus.ts
 // Owns: the shared events between area C (capture & courier) and the other areas.
 // Plain TS module, no component. Import it anywhere and add listeners.
-// Contract: Docs/AREA_C.md. Ask area C before changing a signature.
+// Contract: Docs/CONTRACT_C.md. Ask area C before changing a signature.
 
 /** Minimal event with add / remove / invoke. */
 export class BusEvent<T> {
@@ -72,6 +72,8 @@ class CaptureBusImpl {
   readonly onCourierReturned = new BusEvent<CourierReturnedArgs>()
   readonly onPhotoCaught = new BusEvent<PhotoCaughtArgs>()
   readonly onMemoryOpened = new BusEvent<MemoryOpenedArgs>()
+  /** The loop ended early (area C destroyed or restarted while the photo was away). */
+  readonly onCourierCancelled = new BusEvent<PhotoIdArgs>()
   readonly onSfx = new BusEvent<SfxArgs>()
 
   // ---- Listened to by area C ----

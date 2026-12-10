@@ -38,11 +38,6 @@ export class CourierTrail extends BaseScriptComponent {
   private rmv: RenderMeshVisual
   private meshObject: SceneObject
 
-  onDestroy(): void {
-    // The ribbon lives at the scene root (world-space vertices): remove it with us.
-    if (this.meshObject && !isNull(this.meshObject)) this.meshObject.destroy()
-  }
-
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.build())
     this.createEvent("UpdateEvent").bind(() => this.tick())
@@ -72,11 +67,16 @@ export class CourierTrail extends BaseScriptComponent {
     if (!this.cameraObject || isNull(this.cameraObject)) {
       for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
         const obj = global.scene.getRootObject(i)
-        if (obj.getComponent("Component.Camera")) this.cameraObject = obj
+        if (obj.getComponent("Component.Camera")) {
+          this.cameraObject = obj
+          break
+        }
       }
     }
-    // Lives at the world origin so its vertices are world positions.
+    // Child of this object, so it is destroyed with the prefab. Vertices are written in its
+    // local space (world points times the inverse world transform), so moving the area is fine.
     this.meshObject = global.scene.createSceneObject("CourierTrailMesh")
+    this.meshObject.setParent(this.getSceneObject())
     this.rmv = this.meshObject.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     this.builder = new MeshBuilder([
       { name: "position", components: 3 },
@@ -130,6 +130,7 @@ export class CourierTrail extends BaseScriptComponent {
     }
 
     const cam = this.cameraObject ? this.cameraObject.getTransform().getWorldPosition() : vec3.zero()
+    const toLocal = this.meshObject.getTransform().getInvertedWorldTransform()
     for (let i = 0; i < n; i++) {
       const p = this.history[i]
       const next = i < n - 1 ? this.history[i + 1] : p
@@ -141,8 +142,8 @@ export class CourierTrail extends BaseScriptComponent {
       if (side.length < 0.0001) side = vec3.right()
       const taper = 1 - i / (n - 1)
       side = side.normalize().uniformScale((this.width || 3) * 0.5 * taper)
-      const a = p.add(side)
-      const b = p.sub(side)
+      const a = toLocal.multiplyPoint(p.add(side))
+      const b = toLocal.multiplyPoint(p.sub(side))
       const u = i / (n - 1)
       this.builder.setVertexInterleaved(i * 2, [a.x, a.y, a.z, u, 0])
       this.builder.setVertexInterleaved(i * 2 + 1, [b.x, b.y, b.z, u, 1])

@@ -55,7 +55,7 @@
       {}
   InputLines:
     - '// @input SceneObject target {"hint":"Object the trail follows (the dove)"}'
-    - '// @input SceneObject cameraObject {"hint":"Camera object, so the ribbon faces the viewer"}'
+    - '// @input SceneObject cameraObject {"hint":"Camera object, so the ribbon faces the viewer. Found automatically when empty."}'
     - '// @input Asset.Material material {"hint":"Bright unlit material for the ribbon"}'
     - '// @input float points = 28 {"hint":"Number of points along the ribbon"}'
     - '// @input float width = 3 {"hint":"Ribbon width at the head (cm)"}'
