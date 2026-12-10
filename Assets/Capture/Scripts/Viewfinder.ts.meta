@@ -1,0 +1,56 @@
+- !<AssetImportMetadata/831af92a-818c-4703-9695-204d045e9aa2>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 8e5e1a59-1e62-49d7-bdfc-577177ba638c
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 8e5e1a59-1e62-49d7-bdfc-577177ba638c
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 5a0978a8-dfc1-4fc7-a630-f2ede42e40e8
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/5a0978a8-dfc1-4fc7-a630-f2ede42e40e8>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 413f681b-a08b-4a18-9cd2-d8ae8f5bb068
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    baseMaterial: false
+    color: false
+    maskTexture: false
+    thickness: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - baseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      maskTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      color: !<Vec4> {x: 1.000000, y: 0.900000, z: 0.550000, w: 1.000000}
+      thickness: 0.500000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material baseMaterial {"hint":"Unlit material to copy (MagritteBird.mat)"}'
+    - '// @input Asset.Texture maskTexture {"hint":"Plain white texture (WhiteMask)"}'
+    - '// @input vec4 color = {1,0.9,0.55,1} {"hint":"Bracket colour (added as light: keep it bright)"}'
+    - '// @input float thickness = 0.5 {"hint":"Bracket thickness, cm"}'
