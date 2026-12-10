@@ -581,20 +581,23 @@
       cameraStandIn: !<reference.SceneObject> 7ba3bf7a-b01e-48f1-bb20-dbca3c6eb435
       statusText: !<reference.Text> 538fe5d1-7f39-4524-9cb2-0f63009e6000
       placeNames: !<string[]>
-        - Magritte Museum
+        - Le Greenwich
         - La Fleur en Papier Doré
+        - Magritte Museum
         - Monument to the Pigeon Soldier
       placeLatitudes: !<string[]>
-        - 50.84194
+        - 50.84889
         - 50.84278
+        - 50.84194
         - 50.85390
       placeLongitudes: !<string[]>
-        - 4.35861
+        - 4.34722
         - 4.35083
+        - 4.35861
         - 4.34640
-      arriveWithinMetres: !<float> 25.000000
+      arriveWithinMetres: !<float> 40.000000
       startPlace: 0
-      nextPlaceAfterSeconds: !<float> 8.000000
+      nextPlaceAfterSeconds: !<float> 0.000000
       findingText: Finding the sky…
       arrivedText: "You're here. Take a picture."
       lastPlaceText: That was the last place.
