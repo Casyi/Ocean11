@@ -39,6 +39,9 @@
     hatchedTextTemplate: false
     hatchingHint: false
     hatchingTitle: false
+    onHandHint: false
+    onHandTitle: false
+    palmUpHint: false
     pickHint: false
     pickTitle: false
     picker: false
@@ -74,6 +77,9 @@
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
       hatchedHint: Tap Start Over to try another egg
+      onHandTitle: "It's on your hand!"
+      onHandHint: Turn your hand over and it hops back down
+      palmUpHint: "Turn your palm up, so it can climb on"
   ScriptTypes:
     -
       {}
@@ -89,10 +95,13 @@
     - '// @input float eggRowBehindSpotCm = 14 {"hint":"How far (cm) behind the chosen spot the egg row stands, as seen from the user"}'
     - '// @input float eggLabelHeightCm = 11 {"hint":"Height (cm) of the egg labels above the table"}'
     - '// @input string pickTitle = "Pick an egg"'
-    - '// @input string pickHint = "Walk up to an egg and pinch it to pick it up"'
-    - '// @input string surfaceTitle = "Find a table"'
-    - '// @input string surfaceHint = "Look at a table, then pinch or keep looking to choose the spot"'
+    - '// @input string pickHint = "Pinch an egg to choose it."'
+    - '// @input string surfaceTitle = "Find a floor or table"'
+    - '// @input string surfaceHint = "Look at it until a ring appears, then pinch." {"hint":"First step: what to look at and how to go on"}'
     - '// @input string hatchingTitle = "Hatching..."'
     - '// @input string hatchingHint = "Watch closely!"'
     - '// @input string hatchedTextTemplate = "Your {element} dove has hatched!" {"hint":"{element} is replaced with grass / fire / water"}'
-    - '// @input string hatchedHint = "Tap Start Over to hatch another egg here"'
+    - '// @input string hatchedHint = "Hold out your hand, palm up."'
+    - "// @input string onHandTitle = \"It's on your hand!\""
+    - '// @input string onHandHint = "Turn your hand over to let it down."'
+    - '// @input string palmUpHint = "Turn your palm up." {"hint":"Shown when the user touches the dove with the palm facing down"}'

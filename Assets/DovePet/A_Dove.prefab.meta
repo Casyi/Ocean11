@@ -123,6 +123,9 @@
     hatchingHint: true
     hatchedTextTemplate: true
     hatchedHint: true
+    onHandTitle: true
+    onHandHint: true
+    palmUpHint: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -145,6 +148,9 @@
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
       hatchedHint: Tap Start Over to try another egg
+      onHandTitle: "It's on your hand!"
+      onHandHint: Turn your hand over and it hops back down
+      palmUpHint: "Turn your palm up, so it can climb on"
   ScriptTypes:
     "":
       {}
@@ -330,6 +336,9 @@
     hatchPopTrack: true
     hatchSparkleTrack: true
     hatchChirpTrack: true
+    ambienceTrack: true
+    ambienceVolume: true
+    spatialSfx: true
     sfxVolume: true
   ScriptTypesDefault:
     {}
@@ -341,6 +350,9 @@
       hatchPopTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       hatchSparkleTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       hatchChirpTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      ambienceTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      ambienceVolume: 0.350000
+      spatialSfx: true
       sfxVolume: 0.800000
   ScriptTypes:
     "":
@@ -506,6 +518,9 @@
     blushOffset: true
     blushSize: true
     heartsNearCm: true
+    petRadiusCm: true
+    elementAura: true
+    palmReachCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -529,6 +544,9 @@
       blushOffset: !<Vec3> {x: 0.190000, y: 0.200000, z: 0.360000}
       blushSize: 0.050000
       heartsNearCm: !<float> 45.000000
+      petRadiusCm: !<float> 8.000000
+      elementAura: true
+      palmReachCm: !<float> 30.000000
   ScriptTypes:
     "":
       {}

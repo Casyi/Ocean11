@@ -1,0 +1,56 @@
+- !<AssetImportMetadata/ce9098d3-6121-4040-ab7a-01446f462bea>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 66eefbc7-d68c-4b18-8b04-0ca3e79ee85b
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 66eefbc7-d68c-4b18-8b04-0ca3e79ee85b
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 59da0dc6-c4f5-4b34-b85f-4e482b02da19
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/59da0dc6-c4f5-4b34-b85f-4e482b02da19>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: fb1f72b6-488a-4ead-9188-98351657cf4f
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    buttonRoot: false
+    handle: false
+    testPhoto: false
+    testPhotoFovDeg: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - handle: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      buttonRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      testPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      testPhotoFovDeg: 44.799999
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 handle {"hint":"The MemoryHandle on MemoryGrab, which shows the new memory"}'
+    - '// @input SceneObject buttonRoot {"hint":"Host object for the button, placed where the wearer can reach it"}'
+    - '// @input Asset.Texture testPhoto {"hint":"Photo sent when there is no camera (the Lens Studio Preview)"}'
+    - '// @input float testPhotoFovDeg = 44.8 {"hint":"Horizontal field of view of the test photo, in degrees"}'

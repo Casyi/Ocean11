@@ -72,6 +72,28 @@ Send the photo's horizontal field of view (`fov_deg`) from the glasses: a JPEG m
 
 **Measured on 10 December** (RTX 4070 laptop, Lens Studio open): first photo after start-up 25.6 s on the server, later photos about 36 s; through the tunnel from upload to downloaded memory 35 s. The server works on one photo at a time and accepts up to 6 waiting; more get "busy, try again in a minute".
 
+## The Lens side
+
+| Script (`Assets/Memories/Scripts/`) | What it does |
+| --- | --- |
+| `MemoryClient.ts` | One call for any area: `new MemoryClient(this).makeMemory(texture, fovDeg, onUpdate)` encodes the photo, uploads it, waits, downloads and decodes the memory, and resolves with `{asset, bounds, splats, seconds}`. Rejects on any failure or after 180 s, so the caller keeps its prepared memory. |
+| `MemorySplatDecoder.ts` | Turns MSP1 into the four buffers of `GaussianSplattingAsset.createFromBuffers`, 4 ms per frame so the Lens never stalls. |
+| `MemoryPhoto.ts` | Takes a still photo with the SPECS camera (capture session) and reports the camera's field of view. Device only. |
+| `MemoryHandle.showMemory(asset, bounds)` | Shows a new memory on `MemoryGrab`: centred, 60 cm on its longest side, with the grab box and corners fitted to it. |
+| `MemoryLoopTester.ts` | The **Make a memory** button in the Memories test area, low on the wearer's front-left. On SPECS it takes a photo; in the Preview it sends `cherry_photo`. Its label follows each step. |
+
+The Lens only talks to **https**: Lens Studio refuses `http://` addresses ("URL is not secure"), even in the Preview, so always use the tunnel address.
+
+**On the machine that sends the Lens to SPECS**, with the server and tunnel running on Justin's laptop:
+
+1. Create `Assets/Local/memory-server.json`: `{"url": "https://<the tunnel address>", "key": "<the key from MemoriesServer/local/server-key.txt on Justin's laptop>"}`. Git ignores `Assets/Local/`. Pass the key in person or another private way, never in a chat or a commit.
+2. Send to SPECS, pick **D Memories**, and pinch **Make a memory**. The first time, SPECS asks to allow the camera with internet; allow it.
+3. When the tunnel restarts its address changes: update the file and send again.
+
+Without the file the log says "MemoryClient: no Assets/Local/memory-server.json" (and Lens Studio logs "Failed to resolve dependency ../../Local/memory-server.json"); the button then reads "Server not set up" and the prepared memory stays.
+
+**Tested on 10 December in the Preview** (cherry photo, through the tunnel): 26.9 s from the button to the new memory showing, of which 22.6 s on the server; the memory came out 40 × 17 × 60 cm and looked like the imported one. Not yet tested on SPECS: the camera photo, its field of view, and the venue Wi-Fi.
+
 **Privacy and counting.** The photo and the 66 MB raw splats are deleted as soon as the memory is made; finished memories after an hour. `local/stats.jsonl` counts every photo received, converted and failed (no images, no personal data); read it at `GET /stats`.
 
 ## Tools already on this laptop

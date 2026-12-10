@@ -105,13 +105,10 @@
     cameraObject: true
     repositionEggsOnRestart: true
     pickTitle: true
-    pickHint: true
-    surfaceTitle: true
-    surfaceHint: true
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
-    hatchedHint: true
+    onHandTitle: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -127,13 +124,16 @@
       eggRowBehindSpotCm: !<float> 22.000000
       eggLabelHeightCm: !<float> 25.000000
       pickTitle: Pick an egg
-      pickHint: "Choose grass, fire or water"
-      surfaceTitle: Find a table
-      surfaceHint: Aim at a table and pinch where your egg should hatch
+      pickHint: Pinch an egg to choose it.
+      surfaceTitle: Find a floor or table
+      surfaceHint: "Look at it until a ring appears, then pinch."
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
-      hatchedHint: Tap Start Over to try another egg
+      hatchedHint: "Hold out your hand, palm up."
+      onHandTitle: "It's on your hand!"
+      onHandHint: Turn your hand over to let it down.
+      palmUpHint: Turn your palm up.
   ScriptTypes:
     "":
       {}
@@ -364,6 +364,8 @@
   Enabled: true
   ScriptAsset: !<reference> 4b9ed067-44a9-4bf3-937d-45ceb7ffe974
   ScriptInputsDefault:
+    ambienceVolume: true
+    spatialSfx: true
     sfxVolume: true
   ScriptTypesDefault:
     {}
@@ -375,6 +377,9 @@
       hatchPopTrack: !<reference.AudioTrackAsset> e233fad8-414b-4176-87b9-d6db5f741800
       hatchSparkleTrack: !<reference.AudioTrackAsset> a530aa14-82d8-494f-bfb4-bc289d14676e
       hatchChirpTrack: !<reference.AudioTrackAsset> 5735b56b-6096-480d-a2e6-d4b8d0b329be
+      ambienceTrack: !<reference.AudioTrackAsset> 48cd32d6-1cf2-4a1c-9c66-c130081fda60
+      ambienceVolume: 0.350000
+      spatialSfx: true
       sfxVolume: 0.800000
   ScriptTypes:
     "":
@@ -523,9 +528,6 @@
   ScriptAsset: !<reference> c4f62a3b-35ee-4384-8937-a66b8432ca8b
   ScriptInputsDefault:
     doveMaterial: true
-    grassTint: true
-    fireTint: true
-    waterTint: true
     wobbleCount: true
     hatchDelaySec: true
     dropHeightCm: true
@@ -539,6 +541,9 @@
     blushOffset: true
     blushSize: true
     heartsNearCm: true
+    petRadiusCm: true
+    elementAura: true
+    palmReachCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -546,9 +551,9 @@
       babyDove: !<reference.SceneObject> 27ff17de-6ac1-468f-af60-d9a066eb2c01
       doveMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       effectMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
-      grassTint: !<Vec4> {x: 0.620000, y: 0.900000, z: 0.550000, w: 1.000000}
-      fireTint: !<Vec4> {x: 1.000000, y: 0.620000, z: 0.420000, w: 1.000000}
-      waterTint: !<Vec4> {x: 0.550000, y: 0.820000, z: 1.000000, w: 1.000000}
+      grassTint: !<Vec4> {x: 0.500000, y: 0.880000, z: 0.420000, w: 1.000000}
+      fireTint: !<Vec4> {x: 1.000000, y: 0.420000, z: 0.180000, w: 1.000000}
+      waterTint: !<Vec4> {x: 0.450000, y: 0.720000, z: 1.000000, w: 1.000000}
       wobbleCount: !<float> 3.000000
       hatchDelaySec: 2.500000
       dropHeightCm: !<float> 15.000000
@@ -562,6 +567,9 @@
       blushOffset: !<Vec3> {x: 0.190000, y: 0.200000, z: 0.360000}
       blushSize: 0.050000
       heartsNearCm: !<float> 45.000000
+      petRadiusCm: !<float> 8.000000
+      elementAura: true
+      palmReachCm: !<float> 30.000000
   ScriptTypes:
     "":
       {}

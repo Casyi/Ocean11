@@ -37,10 +37,13 @@
     doveMaterial: false
     dropHeightCm: false
     effectMaterial: false
+    elementAura: false
     fireTint: false
     grassTint: false
     hatchDelaySec: false
     heartsNearCm: false
+    palmReachCm: false
+    petRadiusCm: false
     proceduralIdle: false
     smile: false
     smileOffset: false
@@ -76,6 +79,9 @@
       blushOffset: !<Vec3> {x: 0.190000, y: 0.200000, z: 0.360000}
       blushSize: 0.050000
       heartsNearCm: !<float> 45.000000
+      petRadiusCm: !<float> 8.000000
+      elementAura: true
+      palmReachCm: !<float> 30.000000
   ScriptTypes:
     -
       {}
@@ -99,3 +105,6 @@
     - '// @input vec3 blushOffset = {0.19,0.2,0.36} {"hint":"Right cheek position in mesh units (the left one is mirrored)"}'
     - '// @input float blushSize = 0.05 {"hint":"Cheek radius in mesh units"}'
     - '// @input float heartsNearCm = 45 {"hint":"Hearts float up while the user is closer than this (cm) to the dove (0 = only at hatch)"}'
+    - "// @input float petRadiusCm = 8 {\"hint\":\"A hand (fingertips or palm) closer than this (cm) to the dove's body pets it\"}"
+    - '// @input bool elementAura = true {"hint":"Flames (fire), bubbles (water) or leaves (grass) around the hatched dove"}'
+    - '// @input float palmReachCm = 30 {"hint":"Hold a hand palm up this close (cm, measured along the table) and the dove hops onto it"}'

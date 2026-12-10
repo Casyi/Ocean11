@@ -56,19 +56,29 @@ export class DovePetMain extends BaseScriptComponent {
   eggLabelHeightCm: number = 11
 
   @input pickTitle: string = "Pick an egg"
-  @input pickHint: string = "Walk up to an egg and pinch it to pick it up"
-  @input surfaceTitle: string = "Find a table"
-  @input surfaceHint: string = "Look at a table, then pinch or keep looking to choose the spot"
+  @input pickHint: string = "Pinch an egg to choose it."
+  @input surfaceTitle: string = "Find a floor or table"
+  @input
+  @hint("First step: what to look at and how to go on")
+  surfaceHint: string = "Look at it until a ring appears, then pinch."
   @input hatchingTitle: string = "Hatching..."
   @input hatchingHint: string = "Watch closely!"
   @input
   @hint("{element} is replaced with grass / fire / water")
   hatchedTextTemplate: string = "Your {element} dove has hatched!"
-  @input hatchedHint: string = "Tap Start Over to hatch another egg here"
+  @input hatchedHint: string = "Hold out your hand, palm up."
+  @input onHandTitle: string = "It's on your hand!"
+  @input onHandHint: string = "Turn your hand over to let it down."
+  @input
+  @hint("Shown when the user touches the dove with the palm facing down")
+  palmUpHint: string = "Turn your palm up."
 
   private state = new DovePetState()
   private started = false
   private wired = false
+  // Set when another area (B Behaviour's walk-to-the-circle) chooses the hatch spot.
+  private externalSpot = false
+  private pendingSpot: PlacementResult | null = null
 
   onAwake(): void {
     // Own-component work only: siblings have not awoken yet.
@@ -101,6 +111,8 @@ export class DovePetMain extends BaseScriptComponent {
       print("[DovePetMain] No camera found - gaze aiming and facing the user are off.")
     }
     this.placer.setCamera(cameraTransform)
+    this.audio.setListener(isNull(this.cameraObject) ? null : this.cameraObject)
+    this.audio.setSourcePosition(() => this.hatch.getSoundPosition())
     this.hatch.setViewer(cameraTransform)
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
@@ -109,11 +121,50 @@ export class DovePetMain extends BaseScriptComponent {
     this.hatch.onCrack.add(() => this.audio.playCrack())
     this.hatch.onBurst.add(() => this.audio.playHatch())
     this.hatch.onChirp.add(() => this.audio.playChirp())
+    this.hatch.onPetted.add(() => this.audio.playChirp())
+    this.hatch.onPerchChanged.add((onHand) => this.handlePerchChanged(onHand))
+    this.hatch.onAskPalmUp.add(() => this.handleAskPalmUp())
     this.hatch.onHatched.add(() => this.handleHatched())
     this.ui.onRestart.add(() => this.handleRestart())
 
     this.started = true
     this.applyPhase(this.state.phase)
+    if (this.pendingSpot !== null) {
+      const spot = this.pendingSpot
+      this.pendingSpot = null
+      this.placeEggsAt(spot.position, spot.rotation)
+    }
+  }
+
+  // --- For other areas ---------------------------------------------------------
+
+  /**
+   * Another area will choose the hatch spot: the table search and its prompt are switched off
+   * and the eggs stay hidden until placeEggsAt is called. Without this call nothing changes.
+   */
+  useExternalSpot(): void {
+    if (this.externalSpot) return
+    this.externalSpot = true
+    if (this.started && this.state.phase === DovePetPhase.Surface) {
+      this.applyPhase(DovePetPhase.Surface)
+    }
+  }
+
+  /**
+   * Stands the egg row at this spot (world space, cm), as if the wearer had chosen it. Can be
+   * called again to move the row while the wearer is still picking; ignored once an egg hatches.
+   */
+  placeEggsAt(position: vec3, rotation: quat): void {
+    this.externalSpot = true
+    if (!this.started) {
+      this.pendingSpot = { position: position, rotation: rotation }
+      return
+    }
+    if (this.state.phase === DovePetPhase.Pick) {
+      this.state.reset()
+    }
+    if (this.state.phase !== DovePetPhase.Surface) return
+    this.state.chooseSurface({ position: position, rotation: rotation })
   }
 
   // --- Event handlers ---------------------------------------------------------
@@ -142,6 +193,27 @@ export class DovePetMain extends BaseScriptComponent {
     this.state.completeHatch()
   }
 
+  /** The dove hopped onto the user's palm (true) or back down (false). */
+  private handlePerchChanged(onHand: boolean): void {
+    if (!this.started || this.state.phase !== DovePetPhase.Hatched) return
+    if (onHand) {
+      this.ui.setPrompt(this.onHandTitle, this.onHandHint, "none")
+    } else {
+      this.ui.setPrompt(this.hatchedTitle(), this.hatchedHint, "none")
+    }
+  }
+
+  private handleAskPalmUp(): void {
+    if (!this.started || this.state.phase !== DovePetPhase.Hatched) return
+    this.ui.setPrompt(this.hatchedTitle(), this.palmUpHint, "none")
+  }
+
+  private hatchedTitle(): string {
+    const element = this.state.selectedElement
+    const name = element !== null ? ELEMENT_DISPLAY_NAMES[element] : ""
+    return this.hatchedTextTemplate.replace("{element}", name)
+  }
+
   private handleRestart(): void {
     if (!this.started) return
     this.placer.stopPlacement()
@@ -160,6 +232,14 @@ export class DovePetMain extends BaseScriptComponent {
       case DovePetPhase.Surface:
         this.picker.setPickingEnabled(false)
         this.picker.hideAll()
+        if (this.externalSpot) {
+          // Another area places the eggs: no table search and no prompt for it.
+          this.placer.stopPlacement()
+          this.ui.hidePromptPanel()
+          this.ui.hideEggLabels()
+          this.ui.hideRestartButton()
+          break
+        }
         this.ui.showPromptPanel()
         this.ui.setPrompt(this.surfaceTitle, this.surfaceHint, "touch_app")
         this.ui.hideEggLabels()
@@ -168,7 +248,7 @@ export class DovePetMain extends BaseScriptComponent {
         break
       case DovePetPhase.Pick:
         // Keep the ring on the chosen spot so the user sees where the egg will hatch.
-        this.placer.stopPlacement(true)
+        this.placer.stopPlacement(!this.externalSpot)
         this.placeEggRowOnSurface()
         this.picker.showAll()
         this.picker.setPickingEnabled(true)
@@ -188,8 +268,7 @@ export class DovePetMain extends BaseScriptComponent {
         this.ui.setPrompt(this.hatchingTitle, this.hatchingHint, "none")
         break
       case DovePetPhase.Hatched: {
-        const name = element !== null ? ELEMENT_DISPLAY_NAMES[element] : ""
-        this.ui.setPrompt(this.hatchedTextTemplate.replace("{element}", name), this.hatchedHint, "none")
+        this.ui.setPrompt(this.hatchedTitle(), this.hatchedHint, "none")
         this.ui.showRestartButton()
         break
       }
