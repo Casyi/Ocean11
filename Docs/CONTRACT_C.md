@@ -33,9 +33,11 @@ CaptureBus.memoryReady.invoke({ photoId: "..." })
 | `onPhotoCaught` | `photoId`, `handPosition: vec3` | E |
 | `onMemoryOpened` | `photoId`, `worldPosition: vec3`, `worldRotation: quat` | D: show the splat here |
 | `onCourierCancelled` | `photoId` | D and E: the loop ended early (area C was destroyed or restarted while the photo was away). Stop waiting for this photo. |
-| `onSfx` | `name: string`, `position: vec3` | E: plays the sound. Area C has no sounds of its own yet. |
+| `onSfx` | `name: string`, `position: vec3` | E: may play its own sound. Until then area C plays placeholders (see below). |
 
-Sound names: `shutter`, `card_appear`, `card_to_hand`, `dove_arrive`, `dove_steal`, `dove_flap`, `dove_depart`, `flock_return`, `card_shine`, `card_drop`, `card_catch`, `memory_open`.
+Sound names sent today: `shutter`, `card_appear`, `card_to_hand`, `dove_arrive`, `dove_steal`, `dove_depart`, `flock_return`, `card_drop`, `card_catch`, `memory_open`.
+
+**Placeholder sounds:** the `CaptureSounds` component on `C_Capture` plays a sound for each name above (files in `Assets/Capture/Audio/`). When E plays these sounds itself, untick **Play Sounds** on `CaptureSounds` so nothing plays twice.
 
 ### Events area C listens to
 
