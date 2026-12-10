@@ -2,16 +2,12 @@
 
 Specs Hack project for SPECS, built in Lens Studio.
 
-## Starting point
+## What's in it
 
-Based on SPECS' [Base Template With Examples](https://github.com/specs-devs/samples/tree/main/Base%20Template%20With%20Examples) (MIT, see `LICENSE.md`). It includes:
+- **Walking demo** (`Assets/Dove/`, `Footsteps` in the scene): footprints follow you on the real floor, between two anchor markers. Uses SPECS surface detection to find the floor.
+- **Interaction Kit, UI Kit, Icons, Motion, SnapDecorators and Utilities** packages, from SPECS' [Base Template With Examples](https://github.com/specs-devs/samples/tree/main/Base%20Template%20With%20Examples) (MIT, see `LICENSE.md`). The template's example content was removed.
 
-- Interaction Kit (SIK) and Interaction Kit Examples
-- UI Kit, Icons and Motion
-- SnapDecorators and Utilities helper packages
-- SpecsSans font family
-
-The original template docs are in `README-Template.md`, with more in `Docs/`.
+The 3-egg hatch prototype lives on the `three-eggs-hatch` branch.
 
 ## Setup
 
