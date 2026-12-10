@@ -1,0 +1,370 @@
+- !<AssetImportMetadata/c0e04447-1582-482d-aff1-27e7f2403c99>
+  ImportedAssetIds:
+    .hidden/ConcreteRubble: !<reference> 91c86c9f-84f2-423f-83ac-42358f90b0fe
+    17db9d152ca46cdb: !<reference> 73138c2f-5011-48be-8956-1d4067f27eae
+    1b2228216f0cf8ae: !<reference> cbfb160c-39f5-43e8-93a7-bc905485219b
+    26ba073d67b9d0dd: !<reference> 7b04b941-75ed-4933-8354-94d5df52d8d9
+    312933fc7f000a97: !<reference> d32446c4-4a49-40dc-8c18-7985a2176f0f
+    31372ed67f41348f: !<reference> b56f3c0a-422e-41a6-8008-ca79ff5825b3
+    320471d37abf81ba: !<reference> 71142697-9c4f-4677-8802-38abd7eaeba5
+    407b16cbe84c8572: !<reference> c97ac8e3-0b31-463a-a957-4caa4f763a2c
+    478369ab1de795ee: !<reference> f9d7cc66-2306-44f7-a943-36f898ef94a6
+    4a99dad136b98806: !<reference> ae93a949-02e5-47d0-bf84-5abb31bb2122
+    657c264db4d38ac9: !<reference> b428a685-5e61-4b43-b9d1-18a1aa3af939
+    763a3ac41dc1f524: !<reference> 671e6c91-335d-44d1-9abe-575083e4dd55
+    88ab437fd121cc69: !<reference> 0654f1a7-5c1f-4ad4-9c45-7632c580f6de
+    96005b56f3463027: !<reference> 3652261f-ee50-4e79-ac86-8777eab50a00
+    Materials/ConcreteRubble: !<reference> ea75f869-30fd-42b7-ae5c-117ff71804fc
+    Materials/ConcreteRubble|ConcreteRubble|GraphPassInfo: !<reference> 5d42f928-0f81-4b9d-ae76-8f8889dcd625
+    Meshes/Rubble_01: !<reference> 9eeface3-f2b3-4d96-8d81-139a90799ad5
+    Meshes/Rubble_02: !<reference> a293e8b3-2804-4762-a364-e8e1f7f79a4f
+    Meshes/Rubble_03: !<reference> 699d36a4-1686-4e0c-8f4f-f0b5dbd06d26
+    Meshes/Rubble_04: !<reference> 548def2c-94b4-4b32-aead-bcccc62dfa6f
+    Meshes/Rubble_05: !<reference> 41ef8b2d-07b6-44e9-b1be-424580c20d5c
+    Meshes/Rubble_06: !<reference> c65db464-439b-4254-bd58-be94fc689fef
+    Meshes/Rubble_07: !<reference> 2c71db66-c1f9-4bd7-8b5c-8d39c051debe
+    Scene: !<reference> 5f730e93-b6e9-4341-ada2-4951e38670de
+    Textures/rubble_base: !<reference> 46ff8618-51da-4fde-bde5-5f418d936d98
+    Textures/rubble_normal: !<reference> 35783804-7dd5-4400-86b4-f5558c3aabd7
+    Textures/rubble_orm: !<reference> 3a0acd4d-0392-4694-b661-bcd6d4623513
+    a04a568426360568: !<reference> 10f5e2f8-1757-4134-b6f6-3cbcd961ce40
+    c23b78275436f9c7: !<reference> 2f0f25e4-ea6a-40ac-89e0-9ad6f2e9465b
+    cfbcfeef4e25fc47: !<reference> 47764bef-f1fd-481d-b54f-92ed90844a2c
+    e9eb13d555e9eecd: !<reference> c02114f9-f557-4bdd-b22e-e7835adc589a
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 5f730e93-b6e9-4341-ada2-4951e38670de
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> d2490653-8b7a-440e-983d-fad14d02fde7
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      png: Performance Compression
+      jpg: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/0654f1a7-5c1f-4ad4-63ba-89cd3a7f0921>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b428a685-5e61-4b43-462e-e75e55c506c6
+  Components:
+    []
+- !<SceneObject/10f5e2f8-1757-4134-4909-c343269e31bf>
+  PrefabRemaps:
+    []
+  Name: Rubble_01
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.061846, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 671e6c91-335d-44d1-6541-a8af7c1b22aa
+- !<SceneObject/2f0f25e4-ea6a-40ac-761f-65290d16b9a4>
+  PrefabRemaps:
+    []
+  Name: Rubble_06
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.643726, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> cbfb160c-39f5-43e8-6c58-436fab7ade64
+- !<SceneObject/3652261f-ee50-4e79-5379-7888154af5ff>
+  PrefabRemaps:
+    []
+  Name: Rubble_02
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.214875, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> f9d7cc66-2306-44f7-56bc-c90767106b59
+- !<SceneObject/47764bef-f1fd-481d-4ab0-6d126f7bb5d3>
+  PrefabRemaps:
+    []
+  Name: Rubble_03
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.348811, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c02114f9-f557-4bdd-4dd1-187ca523a765
+- !<RenderMeshVisual/671e6c91-335d-44d1-6541-a8af7c1b22aa>
+  PrefabRemaps:
+    []
+  Name: Rubble_01
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ea75f869-30fd-42b7-ae5c-117ff71804fc
+  Mesh: !<reference> 9eeface3-f2b3-4d96-8d81-139a90799ad5
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/71142697-9c4f-4677-77fd-c7542815145a>
+  PrefabRemaps:
+    []
+  Name: Rubble_04
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.463178, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c97ac8e3-0b31-463a-56a8-b355b089c5d3
+- !<RenderMeshVisual/73138c2f-5011-48be-76a9-e2bf980d8151>
+  PrefabRemaps:
+    []
+  Name: Rubble_05
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ea75f869-30fd-42b7-ae5c-117ff71804fc
+  Mesh: !<reference> 41ef8b2d-07b6-44e9-b1be-424580c20d5c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/7b04b941-75ed-4933-7cab-6b2a20ad2726>
+  PrefabRemaps:
+    []
+  Name: concrete_rubble
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 0654f1a7-5c1f-4ad4-63ba-89cd3a7f0921
+  Components:
+    []
+- !<RenderMeshVisual/ae93a949-02e5-47d0-407b-a544ce44dedd>
+  PrefabRemaps:
+    []
+  Name: Rubble_07
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ea75f869-30fd-42b7-ae5c-117ff71804fc
+  Mesh: !<reference> 2c71db66-c1f9-4bd7-8b5c-8d39c051debe
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/b428a685-5e61-4b43-462e-e75e55c506c6>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 10f5e2f8-1757-4134-4909-c343269e31bf
+    - !<own> 3652261f-ee50-4e79-5379-7888154af5ff
+    - !<own> 47764bef-f1fd-481d-4ab0-6d126f7bb5d3
+    - !<own> 71142697-9c4f-4677-77fd-c7542815145a
+    - !<own> d32446c4-4a49-40dc-73e7-867a5de890f0
+    - !<own> 2f0f25e4-ea6a-40ac-761f-65290d16b9a4
+    - !<own> b56f3c0a-422e-41a6-7ff7-358600a7da4c
+  Components:
+    []
+- !<SceneObject/b56f3c0a-422e-41a6-7ff7-358600a7da4c>
+  PrefabRemaps:
+    []
+  Name: Rubble_07
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.713213, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ae93a949-02e5-47d0-407b-a544ce44dedd
+- !<RenderMeshVisual/c02114f9-f557-4bdd-4dd1-187ca523a765>
+  PrefabRemaps:
+    []
+  Name: Rubble_03
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ea75f869-30fd-42b7-ae5c-117ff71804fc
+  Mesh: !<reference> 699d36a4-1686-4e0c-8f4f-f0b5dbd06d26
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/c97ac8e3-0b31-463a-56a8-b355b089c5d3>
+  PrefabRemaps:
+    []
+  Name: Rubble_04
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ea75f869-30fd-42b7-ae5c-117ff71804fc
+  Mesh: !<reference> 548def2c-94b4-4b32-aead-bcccc62dfa6f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/cbfb160c-39f5-43e8-6c58-436fab7ade64>
+  PrefabRemaps:
+    []
+  Name: Rubble_06
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ea75f869-30fd-42b7-ae5c-117ff71804fc
+  Mesh: !<reference> c65db464-439b-4254-bd58-be94fc689fef
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/d2490653-8b7a-440e-983d-fad14d02fde7>
+  Prototype: !<ObjectOwner/065ef7ba-749e-45af-a305-faabf96697f5>
+    PackagePath: ""
+    objects:
+      - !<own> 7b04b941-75ed-4933-7cab-6b2a20ad2726
+- !<SceneObject/d32446c4-4a49-40dc-73e7-867a5de890f0>
+  PrefabRemaps:
+    []
+  Name: Rubble_05
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.560564, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 73138c2f-5011-48be-76a9-e2bf980d8151
+- !<RenderMeshVisual/f9d7cc66-2306-44f7-56bc-c90767106b59>
+  PrefabRemaps:
+    []
+  Name: Rubble_02
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ea75f869-30fd-42b7-ae5c-117ff71804fc
+  Mesh: !<reference> a293e8b3-2804-4762-a364-e8e1f7f79a4f
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}

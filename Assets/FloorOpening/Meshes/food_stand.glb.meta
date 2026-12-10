@@ -1,0 +1,220 @@
+- !<AssetImportMetadata/30412cf1-a915-4d85-957f-8bec900eaa51>
+  ImportedAssetIds:
+    .hidden/DishCeramic: !<reference> 7d4ff811-f5c3-426f-9623-63c4bc83a9ac
+    0ff6b30a156d72f6: !<reference> 670cdb48-e32b-4afa-b896-ad2c07ee9388
+    1bd3f89bf3214ad8: !<reference> d972d833-a962-43c3-a6ba-a64eddc52edf
+    26ba073d67b9d0dd: !<reference> bf7766cf-4d2a-4af3-b2a5-ff4e80017d0c
+    48205636e89be67a: !<reference> adac5db3-2bc9-4839-99f5-50fa75790c8f
+    657c264db4d38ac9: !<reference> 3bd0ee54-b6ad-4c77-9f45-8313d28caf22
+    8877d1b026d60259: !<reference> 0f98e18e-ac9f-4c79-9ca2-93e78024429a
+    88ab437fd121cc69: !<reference> 6accd1b1-e4a5-436a-a3f8-3e52fee6e3c5
+    8e4d08ae6b791682: !<reference> 3acfef89-bba9-43b7-bbb8-adefeff097f0
+    Materials/DishCeramic: !<reference> 063d2783-db5f-4fd9-9445-59b833059b1e
+    Materials/DishCeramic|DishCeramic|GraphPassInfo: !<reference> 8c2d43dc-204e-4df5-a730-684a3e3e1bca
+    Materials/SignCardPaper: !<reference> e752cd6b-17b4-4223-a68b-9aab860f8843
+    Materials/SignCardPaper|SignCardPaper|GraphPassInfo: !<reference> 985b6f2e-3a3e-4f0c-8333-b8e4d53f4318
+    Materials/StandPaintedWood: !<reference> ef67c6c8-f715-4800-8120-550de56611d0
+    Materials/StandPaintedWood|StandPaintedWood|GraphPassInfo: !<reference> 95db1914-adc3-4da9-aa29-8926a239478b
+    Meshes/Dish: !<reference> 2a9546ac-b4b7-4357-99a5-61ef92caea9d
+    Meshes/SignCard: !<reference> 36262d98-b114-4016-99a6-97126114e855
+    Meshes/Stand: !<reference> 1db82cf1-dd0c-470b-8d02-4e1cbc4b9df7
+    Scene: !<reference> b85a2d77-a3b9-4f4f-a5bd-1dc7e2231a2d
+    Textures/card_base: !<reference> 119eaa27-bd89-4360-bc2a-4d5f56ed035e
+    Textures/dish_base: !<reference> 7e7fbd0a-6d6c-4573-ade2-86e1aac03d37
+    Textures/dish_orm: !<reference> be73ffe2-d2e7-4ace-9d71-ef0a2e44d8dd
+    Textures/stand_base: !<reference> 93bbe237-fec7-47d5-a59b-b4145436e1f1
+    Textures/stand_normal: !<reference> 093bad1a-6e8d-4da8-acd3-8232f66f6c90
+    Textures/stand_orm: !<reference> 129466cb-886e-4e39-a660-1c1fbd30da5e
+    abccb892badad51d: !<reference> 09a69a8d-9f7d-4271-806b-aee8b55c3872
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> b85a2d77-a3b9-4f4f-a5bd-1dc7e2231a2d
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> ec5ccf67-7098-4246-88a5-0195fcd63b31
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      jpg: Performance Compression
+      png: Performance Compression
+    Overrides:
+      {}
+- !<SceneObject/09a69a8d-9f7d-4271-7f94-51174aa3c78d>
+  PrefabRemaps:
+    []
+  Name: Stand
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3acfef89-bba9-43b7-4447-5210100f680f
+    - !<own> 0f98e18e-ac9f-4c79-635d-6c187fdbbd65
+  Components:
+    - !<own> 670cdb48-e32b-4afa-4769-52d3f8116c77
+- !<SceneObject/0f98e18e-ac9f-4c79-635d-6c187fdbbd65>
+  PrefabRemaps:
+    []
+  Name: SignCard
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.982513, z: 0.129288}
+    Rotation: {x: -50.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> adac5db3-2bc9-4839-660a-af058a86f370
+- !<SceneObject/3acfef89-bba9-43b7-4447-5210100f680f>
+  PrefabRemaps:
+    []
+  Name: Dish
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.950000, z: -0.025000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d972d833-a962-43c3-5945-59b1223ad120
+- !<SceneObject/3bd0ee54-b6ad-4c77-60ba-7cec2d7350dd>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 09a69a8d-9f7d-4271-7f94-51174aa3c78d
+  Components:
+    []
+- !<RenderMeshVisual/670cdb48-e32b-4afa-4769-52d3f8116c77>
+  PrefabRemaps:
+    []
+  Name: Stand
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> ef67c6c8-f715-4800-8120-550de56611d0
+  Mesh: !<reference> 1db82cf1-dd0c-470b-8d02-4e1cbc4b9df7
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/6accd1b1-e4a5-436a-5c07-c1ad01191c3a>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 3bd0ee54-b6ad-4c77-60ba-7cec2d7350dd
+  Components:
+    []
+- !<RenderMeshVisual/adac5db3-2bc9-4839-660a-af058a86f370>
+  PrefabRemaps:
+    []
+  Name: SignCard
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> e752cd6b-17b4-4223-a68b-9aab860f8843
+  Mesh: !<reference> 36262d98-b114-4016-99a6-97126114e855
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<SceneObject/bf7766cf-4d2a-4af3-4d5a-00b17ffe82f3>
+  PrefabRemaps:
+    []
+  Name: food_stand
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 6accd1b1-e4a5-436a-5c07-c1ad01191c3a
+  Components:
+    []
+- !<RenderMeshVisual/d972d833-a962-43c3-5945-59b1223ad120>
+  PrefabRemaps:
+    []
+  Name: Dish
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 063d2783-db5f-4fd9-9445-59b833059b1e
+  Mesh: !<reference> 2a9546ac-b4b7-4357-99a5-61ef92caea9d
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/ec5ccf67-7098-4246-88a5-0195fcd63b31>
+  Prototype: !<ObjectOwner/b617972d-1846-431b-92b1-ec03da6dedbb>
+    PackagePath: ""
+    objects:
+      - !<own> bf7766cf-4d2a-4af3-4d5a-00b17ffe82f3

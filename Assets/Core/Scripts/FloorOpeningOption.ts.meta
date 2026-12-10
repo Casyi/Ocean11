@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/5533ec0d-b274-4b36-ae76-83142b49d5b8>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> ad048b8a-df36-4969-8f66-1b3c67929cfd
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> ad048b8a-df36-4969-8f66-1b3c67929cfd
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ad7113f2-103b-4b16-a4de-8b8ba35e5e7e
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ad7113f2-103b-4b16-a4de-8b8ba35e5e7e>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 567e1769-8cd1-4fbd-ad4f-2d91910d7d3f
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    anchorName: false
+    floorCrack: false
+    hideCrackLook: false
+    opening: false
+    useFloorOpening: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - useFloorOpening: false
+      opening: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      floorCrack: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      hideCrackLook: true
+      anchorName: HatchAnchor
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - "// @input bool useFloorOpening {\"hint\":\"Use Scobel's floor opening at the hatch spot (off: the old cracked floor only)\"}"
+    - '// @input SceneObject opening {"hint":"The FloorOpening object (kept switched off in the scene)"}'
+    - '// @input SceneObject floorCrack {"hint":"The FloorCrack object, whose meshes are hidden when Hide Crack Look is on"}'
+    - "// @input bool hideCrackLook = true {\"hint\":\"Hide the old crack's meshes while the opening is used\"}"
+    - '// @input string anchorName = "HatchAnchor" {"hint":"Name of the hatch spot object (SpaceAnchors)"}'
