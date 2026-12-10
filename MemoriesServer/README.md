@@ -4,6 +4,27 @@ Owner: Justin. Branch: `justin-memories`.
 
 Area D turns a photo into a Gaussian splat (a 3D scene made of soft coloured blobs), sends it to the glasses and shows it in the air.
 
+## Two local files, never in git
+
+On a fresh pull, Lens Studio logs `Failed to resolve dependency ../../Local/memory-server.json` and `../../Local/rsg-token.json`. These two files hold secrets, so git ignores the whole `Assets/Local/` folder: each machine has its own copy, or none. The Lens runs fine without them; only the live memory loop and the 3D Spatial Image need the real ones.
+
+| File | Holds | Who needs the real one |
+| --- | --- | --- |
+| `Assets/Local/memory-server.json` | `{"url": "<tunnel address>", "key": "<access key>"}` for the memories server | Whoever tests **Make a memory** on SPECS. Get it from Justin once, offline (see "The Lens side" below). |
+| `Assets/Local/rsg-token.json` | `{"snapToken": "<your Snap token>"}` | Whoever wants **D Spatial Image** in 3D. Generate your own: Window > Remote Service Gateway Token. |
+
+**Everyone else: create placeholders** so the red errors go away. Close Lens Studio, then in the project folder run one of:
+
+    # macOS / Linux
+    mkdir -p Assets/Local && echo '{}' > Assets/Local/memory-server.json && echo '{}' > Assets/Local/rsg-token.json
+
+    # Windows PowerShell
+    New-Item -ItemType Directory -Force Assets\Local; Set-Content Assets\Local\memory-server.json '{}'; Set-Content Assets\Local\rsg-token.json '{}'
+
+Reopen Lens Studio. The log then says the files are placeholders, and the Lens keeps its prepared memory and the flat photo. To use the real thing later, replace a placeholder's content; the file stays out of git either way.
+
+**About `.meta` files.** Lens Studio rewrites some `.meta` files in `Assets/Memories/` (and elsewhere) when a project is opened on a different computer or Lens Studio build. A fresh clone opened and saved on Justin's Windows laptop stays clean, so it comes from the machine, not the project. Don't commit `.meta` changes for files you didn't edit; before committing, `git restore Assets/Memories` puts them back.
+
 ## Where things live
 
 | Path | What | Who edits it |
