@@ -14,6 +14,7 @@ import { CourierTrail } from "./CourierTrail"
 import { CaptureResult, ImageRect, PhotoCapture } from "./PhotoCapture"
 import { GestureShot, PhotoGestureDetector } from "./PhotoGestureDetector"
 import { MagritteFlock } from "./MagritteFlock"
+import { MemoryParticles } from "./MemoryParticles"
 import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
 
 enum Phase {
@@ -122,8 +123,28 @@ export class CaptureFlow extends BaseScriptComponent {
 
   @input
   @hint("After the catch: pinch the photo to see it big, or it just stays in the hand")
-  @widget(new ComboBoxWidget([new ComboBoxItem("Pull it big", "pull"), new ComboBoxItem("Stay in hand", "stay")]))
+  @widget(
+    new ComboBoxWidget([
+      new ComboBoxItem("Pull it big", "pull"),
+      new ComboBoxItem("Stay in hand", "stay"),
+      new ComboBoxItem("Magic particles", "particles")
+    ])
+  )
   revealMode: string = "pull"
+
+  @input
+  @allowUndefined
+  @hint("Magic particles: the MemoryParticles component")
+  particles: MemoryParticles
+
+  @input
+  @hint("Magic particles: where the memory lands when you let go")
+  @widget(new ComboBoxWidget([new ComboBoxItem("Floor where you drop", "floor"), new ComboBoxItem("In your hand", "hand")]))
+  landing: string = "floor"
+
+  @input
+  @hint("Magic particles: floor height below the eyes (cm), used when no floor is known")
+  floorBelowHead: number = 150
 
   @input
   @hint("Size of the opened photo, times the card size")
@@ -221,6 +242,14 @@ export class CaptureFlow extends BaseScriptComponent {
   private countLeft = 0
   private countShown = -1
   private reviewRoot: SceneObject | null = null
+  private pullHand: any = null
+  private pulling = false
+  private notPinchingFor = 0
+  private cardInteractor: any = null
+  private cardReleased = false
+  private memoryAnchor: SceneObject | null = null
+  private anchorFollowsHand = false
+  private particlesLanded = false
   private reviewPending: GestureShot | null = null
   private memoryClient: MemoryClient | null = null
   private memoryState: "none" | "working" | "ready" | "failed" = "none"
@@ -301,9 +330,15 @@ export class CaptureFlow extends BaseScriptComponent {
       })
     }
     this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
-    this.makeInteractable(this.card, 9, () => this.onCardTouched())
+    const cardInter = this.makeInteractable(this.card, 9, () => this.onCardTouched())
+    cardInter.onTriggerEnd.add(() => this.onCardReleased())
+    cardInter.onTriggerCanceled.add(() => this.onCardReleased())
     this.listen<{ photoId: string }>(CaptureBus.memoryReady, (a) => {
-      if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "ready"
+      if (a && a.photoId === this.photoId && this.memoryState !== "ready") {
+        this.memoryState = "ready"
+        // The splat is on its way: let the landed particles hand over to it.
+        if (this.particlesLanded && this.particles) this.particles.fadeOut(1.5, 2.5)
+      }
     })
     this.listen<{ photoId: string; reason: string }>(CaptureBus.memoryFailed, (a) => {
       if (a && a.photoId === this.photoId && this.memoryState !== "ready") this.memoryState = "failed"
@@ -340,7 +375,7 @@ export class CaptureFlow extends BaseScriptComponent {
     print("[CaptureFlow] ready - poke the capture button")
   }
 
-  private makeInteractable(obj: SceneObject, radius: number, onTrigger: () => void): void {
+  private makeInteractable(obj: SceneObject, radius: number, onTrigger: () => void): Interactable {
     const collider = obj.createComponent("Physics.ColliderComponent") as ColliderComponent
     const shape = Shape.createSphereShape()
     // Radius is in world cm: undo the object's own scale.
@@ -353,8 +388,10 @@ export class CaptureFlow extends BaseScriptComponent {
     inter.onTriggerStart.add((e) => {
       const it = e && e.interactor ? e.interactor : null
       print("[CaptureFlow] " + obj.name + " triggered by " + (it ? it.inputType + " / " + it.activeTargetingMode : "unknown"))
+      if (obj === this.card) this.cardInteractor = it
       onTrigger()
     })
+    return inter
   }
 
   // ---------- head helpers ----------
@@ -465,6 +502,16 @@ export class CaptureFlow extends BaseScriptComponent {
     this.requestShot(null)
   }
 
+  private handPalmOf(hand: any): vec3 | null {
+    try {
+      if (!hand || !hand.isTracked()) return null
+      const palm = hand.getPalmCenter()
+      return palm ? palm.add(new vec3(0, 6, 0)) : null
+    } catch (e) {
+      return null
+    }
+  }
+
   /** Button, gesture or bus: start the countdown (if any), then the photo. */
   private requestShot(shot: GestureShot | null): void {
     if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
@@ -554,6 +601,12 @@ export class CaptureFlow extends BaseScriptComponent {
     if (this.flock) this.flock.hideAll()
     this.photoTex = null
     this.photoFov = null
+    this.pulling = false
+    this.particlesLanded = false
+    this.cardReleased = false
+    this.anchorFollowsHand = false
+    this.setCardVisible(true)
+    if (this.particles) this.particles.hide()
     this.memoryState = "none"
     this.memoryNote = ""
     this.revealed = false
@@ -785,7 +838,13 @@ export class CaptureFlow extends BaseScriptComponent {
     const ctrl = new vec3((from.x + to.x) / 2, Math.max(from.y, to.y) + 5, (from.z + to.z) / 2)
     this.addMove(this.card, from, ctrl, to, 0.9, 0.6, 1, false, () => {
       this.phase = Phase.Caught
-      this.setHint(this.revealMode === "pull" ? "You caught your memory!\nPinch it to see it big" : "You caught your memory!")
+      this.setHint(
+        this.revealMode === "pull"
+          ? "You caught your memory!\nPinch it to see it big"
+          : this.revealMode === "particles"
+            ? "You caught your memory!\nPinch it and pull the magic out"
+            : "You caught your memory!"
+      )
       this.hintTimer = 4
       this.faceCamera(this.card)
       this.sfx("card_catch", this.card)
@@ -841,6 +900,10 @@ export class CaptureFlow extends BaseScriptComponent {
       this.onBirdTouched()
       return
     }
+    if (this.phase === Phase.Caught && this.revealMode === "particles") {
+      this.startPull()
+      return
+    }
     if (this.phase !== Phase.Caught || this.revealMode !== "pull") return
     for (let i = 0; i < this.moves.length; i++) if (this.moves[i].obj === this.card) return
     this.captureHead()
@@ -875,12 +938,151 @@ export class CaptureFlow extends BaseScriptComponent {
     }
   }
 
+  // ---------- magic particles ----------
+
+  /** Midpoint of thumb and index tip, or null. */
+  private pinchPoint(hand: any): vec3 | null {
+    try {
+      if (!hand || !hand.isTracked()) return null
+      return hand.thumbTip.position.add(hand.indexTip.position).uniformScale(0.5)
+    } catch (e) {
+      return null
+    }
+  }
+
+  /** The pinching hand closest to the card. */
+  private findPullHand(): any {
+    const cardPos = this.card.getTransform().getWorldPosition()
+    let best: any = null
+    let bestD = 1e9
+    const names = ["left", "right"]
+    for (let i = 0; i < names.length; i++) {
+      try {
+        const h = IK.HandInputData.getHand(names[i] as any)
+        if (!h || !h.isTracked() || !h.isPinching()) continue
+        const p = this.pinchPoint(h)
+        if (!p) continue
+        const d = p.distance(cardPos)
+        if (d < bestD) {
+          bestD = d
+          best = h
+        }
+      } catch (e) {}
+    }
+    return best
+  }
+
+  private startPull(): void {
+    if (!this.particles || this.pulling) return
+    if (!this.cardPhoto) return
+    this.captureHead()
+    this.pulling = true
+    this.revealed = true
+    this.notPinchingFor = 0
+    this.pullHand = this.findPullHand()
+    this.captureButton.enabled = false
+    if (this.gestureDetector) this.gestureDetector.setEnabled(false)
+    this.cardReleased = false
+    this.particles.pullFrom(this.card, this.cardPhoto, this.photoTex ? this.photoTex : this.demoPhoto, this.cameraObject)
+    // Keep the card (its collider holds the pinch) but hide its picture: the photo is now particles.
+    this.setCardVisible(false)
+    this.sfx("memory_pull", this.card)
+    this.hintTimer = 0
+    this.setHint(this.landing === "hand" ? "Hold your memory\nand let go" : "Carry your memory\nand let go where it should live")
+    print("[CaptureFlow] pulling particles with " + (this.pullHand ? "a tracked hand" : "no tracked hand"))
+  }
+
+  private onCardReleased(): void {
+    if (this.pulling) this.cardReleased = true
+  }
+
+  /** Where the pinch is: the tracked pinching hand, else the interactor's end point. */
+  private currentPullPoint(): vec3 | null {
+    const p = this.pinchPoint(this.pullHand)
+    if (p) return p
+    try {
+      const it = this.cardInteractor
+      if (it && it.endPoint) return it.endPoint as vec3
+    } catch (e) {}
+    return null
+  }
+
+  private setCardVisible(on: boolean): void {
+    const walk = (o: SceneObject) => {
+      const comps = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+      for (let i = 0; i < comps.length; i++) comps[i].enabled = on
+      for (let i = 0; i < o.getChildrenCount(); i++) walk(o.getChild(i))
+    }
+    walk(this.card)
+  }
+
+  private updatePull(dt: number): void {
+    if (!this.pullHand) this.pullHand = this.findPullHand()
+    const p = this.currentPullPoint()
+    if (p) {
+      this.particles.setTarget(p)
+      this.card.getTransform().setWorldPosition(p)
+    }
+    // Released: the card's pinch ended, or the tracked hand stopped pinching (short grace).
+    let pinching = true
+    try {
+      if (this.pullHand) pinching = this.pullHand.isPinching()
+    } catch (e) {}
+    this.notPinchingFor = pinching ? 0 : this.notPinchingFor + dt
+    if (!this.cardReleased && this.notPinchingFor < 0.15) return
+    this.pulling = false
+    this.card.enabled = false
+    this.setCardVisible(true)
+    const at = p ? p : this.card.getTransform().getWorldPosition()
+    const floorY = this.headPos.y - Math.max(20, this.floorBelowHead)
+    const mode = this.landing === "hand" ? "hand" : "floor"
+    this.setHint(mode === "hand" ? "Your memory is in your hand" : "Your memory lands here")
+    this.hintTimer = 3
+    this.anchorFollowsHand = mode === "hand"
+    this.particles.release(mode, at, floorY, (spot: vec3) => this.onParticlesLanded(spot, mode))
+  }
+
+  private onParticlesLanded(spot: vec3, mode: string): void {
+    if (!this.memoryAnchor) {
+      this.memoryAnchor = global.scene.createSceneObject("MemoryAnchor")
+      this.memoryAnchor.setParent(this.getSceneObject())
+    }
+    const t = this.memoryAnchor.getTransform()
+    t.setWorldPosition(spot)
+    // Face the user, upright.
+    const toUser = this.headPos.sub(spot)
+    let flat = new vec3(toUser.x, 0, toUser.z)
+    if (flat.length < 0.01) flat = new vec3(0, 0, 1)
+    t.setWorldRotation(quat.lookAt(flat.normalize(), vec3.up()))
+    this.sfx("memory_land", this.memoryAnchor)
+    this.particlesLanded = true
+    // With a real memory the splat replaces the particles; without one they stay as a soft glow.
+    if (this.memoryState === "ready" && this.particles) this.particles.fadeOut(1.5, 2.5)
+    print("[CaptureFlow] memory landed (" + mode + ") at " + spot.x.toFixed(0) + " " + spot.y.toFixed(0) + " " + spot.z.toFixed(0))
+    CaptureBus.onMemoryOpened.invoke({
+      photoId: this.photoId,
+      worldPosition: spot,
+      worldRotation: t.getWorldRotation(),
+      anchor: this.memoryAnchor,
+      landing: mode
+    })
+    this.placeButton()
+  }
+
   // ---------- per frame ----------
 
   private onUpdate(): void {
     if (!this.ready) return
     const dt = getDeltaTime()
     if (this.phase === Phase.Countdown) this.updateCountdown(dt)
+    if (this.pulling && this.particles) this.updatePull(dt)
+    if (this.anchorFollowsHand && this.particles) {
+      const palm = this.handPalmOf(this.pullHand)
+      if (palm) {
+        this.particles.setAnchor(palm)
+        if (this.memoryAnchor) this.memoryAnchor.getTransform().setWorldPosition(palm)
+      }
+    }
 
     // Caught on a hand: the photo rests on the palm and follows it (not while opened big).
     if (this.phase === Phase.Caught && !this.revealed && (this.catchAt === "left" || this.catchAt === "right")) {

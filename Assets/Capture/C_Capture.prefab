@@ -251,6 +251,7 @@
     - !<own> be918207-95c4-442c-8948-deacec511045
     - !<own> 15bb4144-0990-48ba-a754-364b862ca23a
     - !<own> 9c108247-1141-4443-94ea-46a4b0ba7e42
+    - !<own> b646c105-9b71-4642-9652-38b44067425a
 - !<SceneObject/4ade5a21-8ddf-4e33-aba9-b31dd889ac10>
   PrefabRemaps:
     []
@@ -313,7 +314,8 @@
     showHints: true
     hintOffset: true
     stealFrom: true
-    revealMode: true
+    landing: true
+    floorBelowHead: true
     revealScale: true
     returnDelay: true
     returnMode: true
@@ -347,7 +349,10 @@
       showHints: true
       hintOffset: !<Vec3> {x: 60.000000, y: 14.000000, z: 0.000000}
       stealFrom: hand
-      revealMode: pull
+      revealMode: particles
+      particles: !<MappingBased.AssignableType_5> b646c105-9b71-4642-9652-38b44067425a
+      landing: floor
+      floorBelowHead: !<float> 150.000000
       revealScale: 2.600000
       returnDelay: !<float> 6.000000
       returnMode: delay
@@ -463,6 +468,8 @@
       cardCatch: !<reference.AudioTrackAsset> c86ce76b-6012-491e-b8c5-d3f58d9d6ab2
       memoryOpen: !<reference.AudioTrackAsset> c1bcc43c-fff6-4d95-957d-df48052667c8
       countdownTick: !<reference.AudioTrackAsset> e0733595-f713-487e-b00e-49fb2de0c89f
+      memoryPull: !<reference.AudioTrackAsset> 6bc1dc45-4106-496f-8104-323c951dbc5a
+      memoryLand: !<reference.AudioTrackAsset> 39eea03d-4c2b-4bc4-9128-c1f1f1b06469
   ScriptTypes:
     "":
       {}
@@ -504,6 +511,30 @@
       maxSize: !<float> 512.000000
       cropMode: framed
       demoMode: false
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/b646c105-9b71-4642-9652-38b44067425a>
+  PrefabRemaps:
+    []
+  Name: MemoryParticles
+  Enabled: true
+  ScriptAsset: !<reference> 049336f2-ca80-42cb-a13f-fb36bff3589b
+  ScriptInputsDefault:
+    columns: true
+    particleSize: true
+    cloudRadius: true
+    floorRadius: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 518389c9-1ccc-4cd8-a9b4-7119e9d457aa
+      maskTexture: !<reference.Texture> b3b584ca-81e7-4ff5-b966-cbb5decbd379
+      columns: !<float> 22.000000
+      particleSize: 1.300000
+      cloudRadius: !<float> 6.000000
+      floorRadius: !<float> 30.000000
   ScriptTypes:
     "":
       {}

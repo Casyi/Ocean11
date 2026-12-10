@@ -38,7 +38,9 @@
     doveDepart: false
     doveSteal: false
     flockReturn: false
+    memoryLand: false
     memoryOpen: false
+    memoryPull: false
     playSounds: false
     shutter: false
     volume: false
@@ -64,6 +66,8 @@
       cardCatch: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       memoryOpen: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       countdownTick: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      memoryPull: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      memoryLand: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -81,3 +85,5 @@
     - // @input Asset.AudioTrackAsset cardCatch
     - // @input Asset.AudioTrackAsset memoryOpen
     - // @input Asset.AudioTrackAsset countdownTick
+    - // @input Asset.AudioTrackAsset memoryPull
+    - // @input Asset.AudioTrackAsset memoryLand

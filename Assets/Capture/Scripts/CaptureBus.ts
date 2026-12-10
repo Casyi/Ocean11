@@ -49,6 +49,11 @@ export interface MemoryOpenedArgs {
   photoId: string
   worldPosition: vec3
   worldRotation: quat
+  /** Particle mode: an object C keeps at the memory's spot (on the floor, or following the hand).
+   *  Parent the splat under it to move with the hand. */
+  anchor?: SceneObject
+  /** "floor" or "hand" in particle mode; absent in the older reveal modes. */
+  landing?: string
 }
 /**
  * memoryReady: `memory` is set when area C made the memory itself with D's MemoryClient

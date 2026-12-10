@@ -279,6 +279,9 @@
     hintOffset: true
     stealFrom: true
     revealMode: true
+    particles: true
+    landing: true
+    floorBelowHead: true
     revealScale: true
     returnDelay: true
     returnMode: true
@@ -314,6 +317,9 @@
       hintOffset: !<Vec3> {x: 60.000000, y: 14.000000, z: 0.000000}
       stealFrom: hand
       revealMode: pull
+      particles: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      landing: floor
+      floorBelowHead: !<float> 150.000000
       revealScale: 2.600000
       returnDelay: !<float> 6.000000
       returnMode: delay

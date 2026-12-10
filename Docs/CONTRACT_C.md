@@ -49,7 +49,12 @@ Sound names sent today: `shutter`, `card_appear`, `card_to_hand`, `dove_arrive`,
 | CaptureFlow → Catch At | **In front**, Left hand, Right hand (rests on the palm and follows it) |
 | MagritteFlock → Bird Look | **Photo on the wings**, or Plain white doves |
 | CaptureFlow → Return Mode | **Fixed delay**, or When memory is ready (below) |
-| CaptureFlow → Reveal Mode | **Pull it big**, or Stay in hand |
+| CaptureFlow → Reveal Mode | **Magic particles** (pinch the caught photo, carry the glowing particles, let go), Pull it big, or Stay in hand |
+| CaptureFlow → Landing (particles) | **Floor where you drop** (rain down onto the floor, `floorBelowHead` 150 cm), or In your hand (swirl follows the palm) |
+
+### Magic particles: where the splat goes (for D)
+
+When the particles land, C sends `onMemoryOpened` with `worldPosition` (the landing spot), `worldRotation` (upright, facing the user), `landing` ("floor" or "hand") and `anchor`: a SceneObject that C keeps at the spot. In hand mode C moves the anchor with the palm, so **parent the splat under `anchor`** and it follows the hand. Show the splat when you have both this and `memoryReady` (in "When memory is ready" mode, `memoryReady.memory` is the finished memory).
 
 ### Return mode: fixed delay or "when memory is ready"
 
