@@ -1,0 +1,96 @@
+// CaptureBus.ts
+// Owns: the shared events between area C (capture & courier) and the other areas.
+// Plain TS module, no component. Import it anywhere and add listeners.
+// Contract: Docs/AREA_C.md. Ask area C before changing a signature.
+
+/** Minimal event with add / remove / invoke. */
+export class BusEvent<T> {
+  private listeners: ((arg: T) => void)[] = []
+  add(fn: (arg: T) => void): (arg: T) => void {
+    this.listeners.push(fn)
+    return fn
+  }
+  remove(fn: (arg: T) => void): void {
+    this.listeners = this.listeners.filter((l) => l !== fn)
+  }
+  hasListeners(): boolean {
+    return this.listeners.length > 0
+  }
+  invoke(arg: T): void {
+    const copy = this.listeners.slice()
+    for (let i = 0; i < copy.length; i++) {
+      try {
+        copy[i](arg)
+      } catch (e) {
+        print("[CaptureBus] listener error: " + e)
+      }
+    }
+  }
+}
+
+export interface PhotoTakenArgs {
+  photoId: string
+  texture: Texture
+  width: number
+  height: number
+}
+export interface PhotoIdArgs {
+  photoId: string
+}
+export interface CourierReturnedArgs {
+  photoId: string
+  birdCount: number
+}
+export interface PhotoCaughtArgs {
+  photoId: string
+  handPosition: vec3
+}
+export interface MemoryOpenedArgs {
+  photoId: string
+  worldPosition: vec3
+  worldRotation: quat
+}
+export interface MemoryFailedArgs {
+  photoId: string
+  reason: string
+}
+export interface SfxArgs {
+  name: string
+  position: vec3
+}
+
+/** Area B registers one of these so area C can borrow the pet dove. */
+export interface DoveProvider {
+  borrow(): SceneObject | null
+  release(dove: SceneObject): void
+}
+
+class CaptureBusImpl {
+  // ---- Sent by area C ----
+  readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()
+  readonly onCourierDeparted = new BusEvent<PhotoIdArgs>()
+  readonly onCourierReturned = new BusEvent<CourierReturnedArgs>()
+  readonly onPhotoCaught = new BusEvent<PhotoCaughtArgs>()
+  readonly onMemoryOpened = new BusEvent<MemoryOpenedArgs>()
+  readonly onSfx = new BusEvent<SfxArgs>()
+
+  // ---- Listened to by area C ----
+  readonly memoryStarted = new BusEvent<PhotoIdArgs>() // from D
+  readonly memoryReady = new BusEvent<PhotoIdArgs>() // from D
+  readonly memoryFailed = new BusEvent<MemoryFailedArgs>() // from D
+  readonly demoStart = new BusEvent<void>() // from E
+  readonly forceReturn = new BusEvent<void>() // from E
+  /** Starts a photo as if the user made the gesture (E's demo mode, test buttons). */
+  readonly requestCapture = new BusEvent<void>()
+
+  // ---- Dove borrowing (B) ----
+  private provider: DoveProvider | null = null
+  setDoveProvider(p: DoveProvider | null): void {
+    this.provider = p
+  }
+  get doveProvider(): DoveProvider | null {
+    return this.provider
+  }
+}
+
+export const CaptureBus = new CaptureBusImpl()

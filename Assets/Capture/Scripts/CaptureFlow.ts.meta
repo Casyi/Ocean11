@@ -1,0 +1,99 @@
+- !<AssetImportMetadata/a20eba68-032d-4d96-8168-1b56d939fd07>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> b4f0dc2d-bbb7-4e9e-ae2c-94a7ce344671
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> b4f0dc2d-bbb7-4e9e-ae2c-94a7ce344671
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> a074d845-ba19-45a8-b684-2e3798dd15af
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/a074d845-ba19-45a8-b684-2e3798dd15af>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 638afefb-f853-4094-af1b-6ee51edd3444
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cameraObject: false
+    captureButton: false
+    card: false
+    cardDistance: false
+    cardPhoto: false
+    catchOffset: false
+    circleDistance: false
+    circleRadius: false
+    demoPhoto: false
+    dove: false
+    flyOffDistance: false
+    flyOffSpeed: false
+    modelYawOffset: false
+    returnBird: false
+    returnDelay: false
+    stealFrom: false
+    trail: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      card: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      cardPhoto: !<reference.RenderMeshVisual> 00000000-0000-0000-0000-000000000000
+      dove: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      returnBird: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      captureButton: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      trail: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      demoPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      stealFrom: hand
+      returnDelay: !<float> 6.000000
+      flyOffSpeed: !<float> 45.000000
+      flyOffDistance: !<float> 400.000000
+      cardDistance: !<float> 50.000000
+      catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
+      circleDistance: !<float> 110.000000
+      circleRadius: !<float> 35.000000
+      modelYawOffset: !<float> 0.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"group_start", "label":"Scene"}'
+    - "// @input SceneObject cameraObject {\"hint\":\"The camera (the user's head)\"}"
+    - '// @input SceneObject card {"hint":"Photo card root (the frame box)"}'
+    - '// @input Component.RenderMeshVisual cardPhoto {"hint":"Mesh on the card that shows the photo"}'
+    - "// @input SceneObject dove {\"hint\":\"Courier dove that steals the card (stand-in until B's dove)\"}"
+    - '// @input SceneObject returnBird {"hint":"Bird that comes back carrying the card"}'
+    - '// @input SceneObject captureButton {"hint":"3D button that takes the photo (poke or pinch it)"}'
+    - // @input AssignableType_1 trail
+    - '// @input Asset.Texture demoPhoto {"hint":"Photo used until real capture exists (M2), and in demo mode"}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Behaviour"}'
+    - '// @input string stealFrom = "hand" {"widget":"combobox", "values":[{"label":"From hand", "value":"hand"}, {"label":"In the air", "value":"air"}]}'
+    - '// @input float returnDelay = 6 {"hint":"Seconds the courier is away before birds return (fixed-delay mode)"}'
+    - '// @input float flyOffSpeed = 45 {"hint":"Courier flight speed when leaving (cm/s). Slower = user may follow it"}'
+    - '// @input float flyOffDistance = 400 {"hint":"How far forward the courier flies before it vanishes (cm)"}'
+    - '// @input float cardDistance = 50 {"hint":"Card distance in front when it appears (cm)"}'
+    - '// @input vec3 catchOffset = {40,22,8} {"hint":"Catch point: forward / down / right of the head (cm)"}'
+    - '// @input float circleDistance = 110 {"hint":"Circle the returning bird flies: distance in front, radius (cm)"}'
+    - // @input float circleRadius = 35
+    - '// @input float modelYawOffset {"hint":"Extra yaw (deg) if the bird model faces the wrong way"}'
+    - '// @ui {"widget":"group_end"}'

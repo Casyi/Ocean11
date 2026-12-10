@@ -1,0 +1,540 @@
+// CaptureFlow.ts
+// Owns: the area C loop (M1 basic version).
+//   button -> card appears in front -> card glides to the catch point -> dove steals it ->
+//   dove flies off forward with a light trail -> wait -> a bird returns carrying the shining card ->
+//   user pokes / pinches the bird -> card drops to the catch point -> caught.
+// @inputs: camera, card, card photo face, dove, return bird, capture button, trail, demo photo, tuning.
+// Talks to other areas only through CaptureBus (Docs/CONTRACT_C.md).
+// Must NOT: find other areas' objects by name.
+
+import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { CaptureBus } from "./CaptureBus"
+import { CourierTrail } from "./CourierTrail"
+
+enum Phase {
+  Idle,
+  CardAppear,
+  CardToHand,
+  DoveApproach,
+  FlyOff,
+  Waiting,
+  ReturnIn,
+  Circling,
+  Drop,
+  Caught
+}
+
+interface Move {
+  obj: SceneObject
+  from: vec3
+  ctrl: vec3
+  to: vec3
+  dur: number
+  t: number
+  scaleFrom: number
+  scaleTo: number
+  faceMotion: boolean
+  onDone: () => void
+}
+
+@component
+export class CaptureFlow extends BaseScriptComponent {
+  @ui.group_start("Scene")
+  @input
+  @allowUndefined
+  @hint("The camera (the user's head). Found automatically when empty.")
+  cameraObject: SceneObject
+
+  @input
+  @hint("Photo card root (the frame box)")
+  card: SceneObject
+
+  @input
+  @hint("Mesh on the card that shows the photo")
+  cardPhoto: RenderMeshVisual
+
+  @input
+  @hint("Courier dove that steals the card (stand-in until B's dove)")
+  dove: SceneObject
+
+  @input
+  @hint("Bird that comes back carrying the card")
+  returnBird: SceneObject
+
+  @input
+  @hint("3D button that takes the photo (poke or pinch it)")
+  captureButton: SceneObject
+
+  @input
+  @allowUndefined
+  trail: CourierTrail
+
+  @input
+  @hint("Photo used until real capture exists (M2), and in demo mode")
+  demoPhoto: Texture
+
+  @input
+  @allowUndefined
+  @hint("Text that tells the user what to do next")
+  hintText: Text
+  @ui.group_end
+
+  @ui.group_start("Hints")
+  @input
+  @hint("Show guidance texts. Switch off when E's onboarding takes over.")
+  showHints: boolean = true
+
+  @input
+  @hint("Hint position: forward / up / right of the head (cm)")
+  hintOffset: vec3 = new vec3(60, 14, 0)
+  @ui.group_end
+
+  @ui.group_start("Behaviour")
+  @input
+  @widget(new ComboBoxWidget([new ComboBoxItem("From hand", "hand"), new ComboBoxItem("In the air", "air")]))
+  stealFrom: string = "hand"
+
+  @input
+  @hint("Seconds the courier is away before birds return (fixed-delay mode)")
+  returnDelay: number = 6
+
+  @input
+  @hint("Courier flight speed when leaving (cm/s). Slower = user may follow it")
+  flyOffSpeed: number = 45
+
+  @input
+  @hint("How far forward the courier flies before it vanishes (cm)")
+  flyOffDistance: number = 400
+
+  @input
+  @hint("Card distance in front when it appears (cm)")
+  cardDistance: number = 50
+
+  @input
+  @hint("Catch point: forward / down / right of the head (cm)")
+  catchOffset: vec3 = new vec3(40, 22, 8)
+
+  @input
+  @hint("Circle the returning bird flies: distance in front, radius (cm). Within arm's reach so it can be poked.")
+  circleDistance: number = 65
+
+  @input
+  circleRadius: number = 25
+
+  @input
+  @hint("Circling speed (radians per second)")
+  circleSpeed: number = 0.4
+
+  @input
+  @hint("Extra yaw (deg) if the bird model faces the wrong way")
+  modelYawOffset: number = 0
+  @ui.group_end
+
+  private phase: Phase = Phase.Idle
+  private moves: Move[] = []
+  private photoId = ""
+  private waitLeft = 0
+  private circleAngle = 0
+  private carrier: SceneObject | null = null
+  private cardBaseScale: vec3 = vec3.one()
+  private doveBaseScale: vec3 = vec3.one()
+  private birdBaseScale: vec3 = vec3.one()
+  private photoMaterial: Material | null = null
+  private headPos: vec3 = vec3.zero()
+  private headFwd: vec3 = new vec3(0, 0, -1)
+  private headRight: vec3 = vec3.right()
+  private busUnsubs: (() => void)[] = []
+  private hintTimer = 0
+
+  onAwake(): void {
+    this.createEvent("OnStartEvent").bind(() => this.onStart())
+    this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+  }
+
+  onDestroy(): void {
+    // CaptureBus is shared: drop our listeners so a re-spawned copy starts clean.
+    for (const u of this.busUnsubs) u()
+    this.busUnsubs = []
+  }
+
+  private listen<T>(ev: { add(fn: (a: T) => void): (a: T) => void; remove(fn: (a: T) => void): void }, fn: (a: T) => void): void {
+    ev.add(fn)
+    this.busUnsubs.push(() => ev.remove(fn))
+  }
+
+  private resolveCamera(): SceneObject | null {
+    if (this.cameraObject && !isNull(this.cameraObject)) return this.cameraObject
+    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
+      const obj = global.scene.getRootObject(i)
+      if (obj.getComponent("Component.Camera")) return obj
+    }
+    return null
+  }
+
+  // ---------- setup ----------
+
+  private onStart(): void {
+    const cam = this.resolveCamera()
+    if (cam) this.cameraObject = cam
+    if (!this.cameraObject || !this.card || !this.dove || !this.returnBird || !this.captureButton) {
+      print("[CaptureFlow] ERROR: missing scene inputs")
+      return
+    }
+    this.cardBaseScale = this.card.getTransform().getLocalScale()
+    this.doveBaseScale = this.dove.getTransform().getLocalScale()
+    this.birdBaseScale = this.returnBird.getTransform().getLocalScale()
+    if (this.cardPhoto) {
+      this.photoMaterial = this.cardPhoto.mainMaterial.clone()
+      this.cardPhoto.mainMaterial = this.photoMaterial
+    }
+    this.card.enabled = false
+    this.dove.enabled = false
+    this.returnBird.enabled = false
+
+    this.makeInteractable(this.captureButton, 6, () => this.startCapture())
+    this.makeInteractable(this.returnBird, 10, () => this.onBirdTouched())
+
+    this.listen<void>(CaptureBus.requestCapture, () => this.startCapture())
+    this.listen<void>(CaptureBus.forceReturn, () => {
+      if (this.phase === Phase.Waiting) this.waitLeft = 0
+    })
+    this.listen<void>(CaptureBus.demoStart, () => this.startCapture())
+
+    if (this.hintText) this.hintText.getSceneObject().enabled = this.showHints
+    this.placeButton()
+    this.setHint("Poke the blue button to take a photo")
+    print("[CaptureFlow] ready - poke the capture button")
+  }
+
+  private makeInteractable(obj: SceneObject, radius: number, onTrigger: () => void): void {
+    const collider = obj.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const shape = Shape.createSphereShape()
+    // Radius is in world cm: undo the object's own scale.
+    const sc = obj.getTransform().getWorldScale()
+    shape.radius = radius / Math.max(0.0001, Math.max(sc.x, sc.y, sc.z))
+    collider.shape = shape
+    const inter = obj.createComponent(Interactable.getTypeName()) as Interactable
+    inter.targetingMode = 7 // direct, indirect and poke
+    inter.colliders = [collider]
+    inter.onTriggerStart.add((e) => {
+      const it = e && e.interactor ? e.interactor : null
+      print("[CaptureFlow] " + obj.name + " triggered by " + (it ? it.inputType + " / " + it.activeTargetingMode : "unknown"))
+      onTrigger()
+    })
+  }
+
+  // ---------- head helpers ----------
+
+  private captureHead(): void {
+    const t = this.cameraObject.getTransform()
+    this.headPos = t.getWorldPosition()
+    const look = t.getWorldRotation().multiplyVec3(new vec3(0, 0, -1))
+    let flat = new vec3(look.x, 0, look.z)
+    if (flat.length < 0.01) flat = new vec3(0, 0, -1)
+    this.headFwd = flat.normalize()
+    this.headRight = this.headFwd.cross(vec3.up()).normalize()
+  }
+
+  private inFront(forward: number, up: number, right: number): vec3 {
+    return this.headPos
+      .add(this.headFwd.uniformScale(forward))
+      .add(vec3.up().uniformScale(up))
+      .add(this.headRight.uniformScale(right))
+  }
+
+  private catchPoint(): vec3 {
+    return this.inFront(this.catchOffset.x, -this.catchOffset.y, this.catchOffset.z)
+  }
+
+  private placeButton(): void {
+    this.captureHead()
+    this.captureButton.getTransform().setWorldPosition(this.inFront(45, -12, 18))
+    this.captureButton.enabled = true
+  }
+
+  private faceCamera(obj: SceneObject): void {
+    const p = obj.getTransform().getWorldPosition()
+    const toCam = this.cameraObject.getTransform().getWorldPosition().sub(p)
+    if (toCam.length < 0.01) return
+    obj.getTransform().setWorldRotation(quat.lookAt(toCam.normalize(), vec3.up()))
+  }
+
+  private sfx(name: string, at: SceneObject): void {
+    CaptureBus.onSfx.invoke({ name, position: at.getTransform().getWorldPosition() })
+  }
+
+  // ---------- the loop ----------
+
+  private startCapture(): void {
+    if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
+    this.moves = []
+    this.captureHead()
+    this.photoId = "photo_" + Date.now()
+    const tex = this.demoPhoto
+    if (this.photoMaterial && tex) this.photoMaterial.mainPass.baseTex = tex
+    this.captureButton.enabled = false
+    this.returnBird.enabled = false
+
+    // Card pops up in front of the user.
+    const p = this.inFront(this.cardDistance, -3, 0)
+    this.card.enabled = true
+    this.card.getTransform().setWorldPosition(p)
+    this.faceCamera(this.card)
+    this.phase = Phase.CardAppear
+    this.sfx("shutter", this.card)
+    this.sfx("card_appear", this.card)
+    if (tex) {
+      CaptureBus.onPhotoTaken.invoke({
+        photoId: this.photoId,
+        texture: tex,
+        width: tex.getWidth(),
+        height: tex.getHeight()
+      })
+    }
+    this.addMove(this.card, p, p, p, 0.5, 0.01, 1, false, () => {
+      if (this.stealFrom === "air") {
+        this.doveSteal()
+      } else {
+        this.cardToHand()
+      }
+    })
+  }
+
+  private cardToHand(): void {
+    this.phase = Phase.CardToHand
+    this.setHint("Your photo! Hold out your hand")
+    const from = this.card.getTransform().getWorldPosition()
+    const to = this.catchPoint()
+    const ctrl = vec3.lerp(from, to, 0.5).add(new vec3(0, 6, 0))
+    this.sfx("card_to_hand", this.card)
+    this.addMove(this.card, from, ctrl, to, 1.2, 1, 0.85, false, () => this.doveSteal())
+  }
+
+  private doveSteal(): void {
+    this.phase = Phase.DoveApproach
+    this.setHint("Look, a dove is coming!")
+    const target = this.card.getTransform().getWorldPosition()
+    const start = this.inFront(260, 70, -90)
+    const ctrl = this.inFront(120, 50, 40)
+    this.dove.enabled = true
+    this.dove.getTransform().setWorldPosition(start)
+    this.sfx("dove_arrive", this.dove)
+    if (this.trail) this.trail.startTrail(this.dove)
+    this.addMove(this.dove, start, ctrl, target.add(new vec3(0, 6, 0)), 2.6, 0.6, 1, true, () => {
+      this.carrier = this.dove
+      this.sfx("dove_steal", this.dove)
+      this.flyOff()
+    })
+  }
+
+  private flyOff(): void {
+    this.phase = Phase.FlyOff
+    this.setHint("The dove took your photo! Follow it with your eyes")
+    this.captureHead()
+    const from = this.dove.getTransform().getWorldPosition()
+    const to = this.inFront(this.flyOffDistance, 110, 30)
+    const ctrl = this.inFront(this.flyOffDistance * 0.4, 20, -40)
+    const dur = Math.max(3, from.distance(to) / Math.max(5, this.flyOffSpeed))
+    this.sfx("dove_depart", this.dove)
+    CaptureBus.onCourierDeparted.invoke({ photoId: this.photoId })
+    this.addMove(this.dove, from, ctrl, to, dur, 1, 0.15, true, () => {
+      this.dove.enabled = false
+      this.card.enabled = false
+      this.carrier = null
+      if (this.trail) this.trail.stopTrail()
+      this.phase = Phase.Waiting
+      this.setHint("Wait... the dove is carrying your memory away")
+      this.waitLeft = Math.max(0, this.returnDelay)
+    })
+  }
+
+  private birdReturn(): void {
+    this.phase = Phase.ReturnIn
+    this.setHint("A bird is bringing your photo back")
+    this.captureHead()
+    const start = this.inFront(350, 120, 60)
+    this.circleAngle = 0
+    const circleStart = this.circlePoint(this.circleAngle)
+    this.returnBird.enabled = true
+    this.returnBird.getTransform().setWorldPosition(start)
+    this.card.enabled = true
+    this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.6))
+    this.carrier = this.returnBird
+    this.sfx("flock_return", this.returnBird)
+    CaptureBus.onCourierReturned.invoke({ photoId: this.photoId, birdCount: 1 })
+    const ctrl = this.inFront(200, 60, -60)
+    this.addMove(this.returnBird, start, ctrl, circleStart, 3.5, 0.3, 1, true, () => {
+      this.phase = Phase.Circling
+      this.setHint("Poke the bird to get your photo back")
+    })
+  }
+
+  private circlePoint(angle: number): vec3 {
+    const c = this.inFront(this.circleDistance, 5, 0)
+    return c
+      .add(this.headRight.uniformScale(Math.cos(angle) * this.circleRadius))
+      .add(vec3.up().uniformScale(Math.sin(angle * 2) * 8))
+      .add(this.headFwd.uniformScale(Math.sin(angle) * this.circleRadius * 0.5))
+  }
+
+  private onBirdTouched(): void {
+    if (this.phase !== Phase.Circling && this.phase !== Phase.ReturnIn) return
+    this.moves = this.moves.filter((m) => m.obj !== this.returnBird)
+    this.phase = Phase.Drop
+    this.setHint("Catch it!")
+    this.carrier = null
+    this.sfx("card_drop", this.card)
+    this.captureHead()
+    const from = this.card.getTransform().getWorldPosition()
+    const to = this.catchPoint()
+    const ctrl = new vec3((from.x + to.x) / 2, Math.max(from.y, to.y) + 5, (from.z + to.z) / 2)
+    this.addMove(this.card, from, ctrl, to, 0.9, 0.6, 1, false, () => {
+      this.phase = Phase.Caught
+      this.setHint("You caught your memory!")
+      this.hintTimer = 4
+      this.faceCamera(this.card)
+      this.sfx("card_catch", this.card)
+      CaptureBus.onPhotoCaught.invoke({ photoId: this.photoId, handPosition: to })
+      this.placeButton()
+    })
+    // The bird leaves.
+    const bFrom = this.returnBird.getTransform().getWorldPosition()
+    const bTo = this.inFront(380, 140, -120)
+    this.addMove(this.returnBird, bFrom, bFrom.add(new vec3(0, 40, 0)), bTo, 4, 1, 0.2, true, () => {
+      this.returnBird.enabled = false
+    })
+  }
+
+  // ---------- per frame ----------
+
+  private onUpdate(): void {
+    const dt = getDeltaTime()
+
+    // Run moves (copy: callbacks may add new moves).
+    const active = this.moves.slice()
+    for (let i = 0; i < active.length; i++) {
+      const m = active[i]
+      if (this.moves.indexOf(m) < 0) continue
+      m.t = Math.min(1, m.t + dt / m.dur)
+      const e = m.t < 0.5 ? 2 * m.t * m.t : 1 - Math.pow(-2 * m.t + 2, 2) / 2
+      const pos = this.bezier(m.from, m.ctrl, m.to, e)
+      const tr = m.obj.getTransform()
+      if (m.faceMotion) {
+        const ahead = this.bezier(m.from, m.ctrl, m.to, Math.min(1, e + 0.02))
+        this.faceAlong(m.obj, ahead.sub(pos))
+      }
+      tr.setWorldPosition(pos)
+      const base = m.obj === this.card ? this.cardBaseScale : m.obj === this.dove ? this.doveBaseScale : this.birdBaseScale
+      const s = m.scaleFrom + (m.scaleTo - m.scaleFrom) * e
+      tr.setLocalScale(base.uniformScale(s))
+      if (m.t >= 1) {
+        this.moves.splice(this.moves.indexOf(m), 1)
+        m.onDone()
+      }
+    }
+
+    // Waiting for the memory (M1: fixed delay).
+    if (this.phase === Phase.Waiting) {
+      this.waitLeft -= dt
+      if (this.waitLeft <= 0) this.birdReturn()
+    }
+
+    // Returning bird circles in front of the user.
+    if (this.phase === Phase.Circling) {
+      this.circleAngle += dt * this.circleSpeed
+      const p = this.circlePoint(this.circleAngle)
+      const prev = this.returnBird.getTransform().getWorldPosition()
+      this.faceAlong(this.returnBird, p.sub(prev))
+      this.returnBird.getTransform().setWorldPosition(p)
+    }
+
+    // The carried card hangs under its carrier and shines.
+    if (this.carrier && this.card.enabled) {
+      const c = this.carrier.getTransform().getWorldPosition()
+      this.card.getTransform().setWorldPosition(c.add(new vec3(0, -9, 0)))
+      this.faceCamera(this.card)
+      if (this.carrier === this.returnBird) {
+        const pulse = 0.6 + 0.06 * Math.sin(getTime() * 6)
+        this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(pulse))
+      } else {
+        // Shrink with the courier as it flies away.
+        const k = this.dove.getTransform().getLocalScale().x / Math.max(0.0001, this.doveBaseScale.x)
+        this.card.getTransform().setLocalScale(this.cardBaseScale.uniformScale(0.85 * k))
+      }
+    }
+
+    this.updateHint(dt)
+
+    // Wing flap stand-in: a small bob on flying birds.
+    this.flap(this.dove)
+    this.flap(this.returnBird)
+  }
+
+  private setHint(text: string): void {
+    this.hintTimer = 0
+    if (!this.hintText) return
+    this.hintText.text = text
+    this.hintText.getSceneObject().enabled = this.showHints
+  }
+
+  private updateHint(dt: number): void {
+    if (!this.hintText || !this.showHints) return
+    if (this.hintTimer > 0) {
+      this.hintTimer -= dt
+      if (this.hintTimer <= 0 && this.phase === Phase.Caught) this.setHint("Poke the blue button to take another photo")
+    }
+    // Lazy follow: glide toward a spot in front of the eyes, facing the user.
+    const camT = this.cameraObject.getTransform()
+    const look = camT.getWorldRotation().multiplyVec3(new vec3(0, 0, -1))
+    let flat = new vec3(look.x, 0, look.z)
+    if (flat.length < 0.01) flat = new vec3(0, 0, -1)
+    flat = flat.normalize()
+    const right = flat.cross(vec3.up()).normalize()
+    const target = camT
+      .getWorldPosition()
+      .add(flat.uniformScale(this.hintOffset.x))
+      .add(vec3.up().uniformScale(this.hintOffset.y))
+      .add(right.uniformScale(this.hintOffset.z))
+    const t = this.hintText.getSceneObject().getTransform()
+    const k = 1 - Math.exp(-dt * 3)
+    t.setWorldPosition(vec3.lerp(t.getWorldPosition(), target, k))
+    this.faceCamera(this.hintText.getSceneObject())
+  }
+
+  private flap(bird: SceneObject): void {
+    if (!bird.enabled) return
+    const tr = bird.getTransform()
+    const s = tr.getLocalScale()
+    const k = 1 + 0.08 * Math.sin(getTime() * 18)
+    tr.setLocalScale(new vec3(s.x, s.x * k, s.z))
+  }
+
+  private faceAlong(obj: SceneObject, dir: vec3): void {
+    if (dir.length < 0.001) return
+    let rot = quat.lookAt(dir.normalize(), vec3.up())
+    if (this.modelYawOffset !== 0) {
+      rot = rot.multiply(quat.angleAxis(this.modelYawOffset * MathUtils.DegToRad, vec3.up()))
+    }
+    obj.getTransform().setWorldRotation(rot)
+  }
+
+  private bezier(a: vec3, b: vec3, c: vec3, t: number): vec3 {
+    const u = 1 - t
+    return a.uniformScale(u * u).add(b.uniformScale(2 * u * t)).add(c.uniformScale(t * t))
+  }
+
+  private addMove(
+    obj: SceneObject,
+    from: vec3,
+    ctrl: vec3,
+    to: vec3,
+    dur: number,
+    scaleFrom: number,
+    scaleTo: number,
+    faceMotion: boolean,
+    onDone: () => void
+  ): void {
+    this.moves = this.moves.filter((m) => m.obj !== obj)
+    this.moves.push({ obj, from, ctrl, to, dur: Math.max(0.05, dur), t: 0, scaleFrom, scaleTo, faceMotion, onDone })
+  }
+}
