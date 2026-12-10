@@ -39,6 +39,18 @@ Sound names sent today: `shutter`, `card_appear`, `card_to_hand`, `dove_arrive`,
 
 **Placeholder sounds:** the `CaptureSounds` component on `C_Capture` plays a sound for each name above (files in `Assets/Capture/Audio/`). When E plays these sounds itself, untick **Play Sounds** on `CaptureSounds` so nothing plays twice.
 
+### Capture options (Inspector, on `C_Capture`)
+
+| Option | Choices (default first) |
+|---|---|
+| CaptureFlow → Photo Check | **Keep / Retake** buttons after the shot, or No check |
+| CaptureFlow → Countdown Seconds | **3** ("Hands down! Photo in 3..2..1", so hands leave the picture); 0 = off |
+| CaptureFlow → Card On Birds | **Birds carry the card**, or Card appears on poke (pops out of the touched bird) |
+| CaptureFlow → Catch At | **In front**, Left hand, Right hand (rests on the palm and follows it) |
+| MagritteFlock → Bird Look | **Photo on the wings**, or Plain white doves |
+| CaptureFlow → Return Mode | **Fixed delay**, or When memory is ready (below) |
+| CaptureFlow → Reveal Mode | **Pull it big**, or Stay in hand |
+
 ### Return mode: fixed delay or "when memory is ready"
 
 `CaptureFlow` → **Return Mode** in the Inspector:

@@ -27,7 +27,8 @@ enum Phase {
   Circling,
   Drop,
   Caught,
-  Countdown
+  Countdown,
+  Review
 }
 
 interface Move {
@@ -158,6 +159,11 @@ export class CaptureFlow extends BaseScriptComponent {
   catchOffset: vec3 = new vec3(45, 12, 6)
 
   @input
+  @hint("After the shot: ask Keep / Retake before the dove takes the photo, or go straight on")
+  @widget(new ComboBoxWidget([new ComboBoxItem("Keep / Retake", "ask"), new ComboBoxItem("No check", "none")]))
+  photoCheck: string = "ask"
+
+  @input
   @hint("Countdown before the photo (s), so the hands are out of the picture. 0 = no countdown.")
   countdownSeconds: number = 3
 
@@ -214,6 +220,8 @@ export class CaptureFlow extends BaseScriptComponent {
   private pendingShot: GestureShot | null = null
   private countLeft = 0
   private countShown = -1
+  private reviewRoot: SceneObject | null = null
+  private reviewPending: GestureShot | null = null
   private memoryClient: MemoryClient | null = null
   private memoryState: "none" | "working" | "ready" | "failed" = "none"
   private memoryNote = ""
@@ -278,6 +286,7 @@ export class CaptureFlow extends BaseScriptComponent {
     this.dove.enabled = false
     this.returnBird.enabled = false
 
+    this.buildReviewButtons() // before the capture button gets its collider, so the copies stay plain
     this.makeInteractable(this.captureButton, 6, () => this.requestShot(null))
     if (this.gestureDetector) {
       const onShot = (shot: GestureShot) => this.requestShot(shot)
@@ -384,6 +393,76 @@ export class CaptureFlow extends BaseScriptComponent {
     } catch (e) {
       return null
     }
+  }
+
+  // ---------- keep / retake ----------
+
+  /** Two round buttons (copies of the capture button's look) with labels, under the card. */
+  private buildReviewButtons(): void {
+    try {
+      const parent = this.captureButton.getParent()
+      const root = global.scene.createSceneObject("CaptureReview")
+      if (parent) root.setParent(parent)
+      const make = (name: string, label: string, color: vec4, x: number, onTrigger: () => void) => {
+        const disc = root.copySceneObject(this.captureButton)
+        disc.name = name
+        disc.getTransform().setLocalPosition(new vec3(x, 0, 0))
+        disc.getTransform().setLocalRotation(quat.quatIdentity())
+        const rmv = disc.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+        if (rmv && rmv.mainMaterial) {
+          const m = rmv.mainMaterial.clone()
+          try {
+            m.mainPass.baseColor = color
+          } catch (e) {}
+          rmv.mainMaterial = m
+        }
+        if (this.hintText) {
+          const t = root.copySceneObject(this.hintText.getSceneObject())
+          t.name = name + "Label"
+          t.getTransform().setLocalPosition(new vec3(x, -6, 0))
+          t.getTransform().setLocalRotation(quat.quatIdentity())
+          const txt = t.getComponent("Component.Text") as Text
+          if (txt) txt.text = label
+          t.enabled = true
+        }
+        this.makeInteractable(disc, 5, onTrigger)
+      }
+      make("KeepButton", "Keep", new vec4(0.45, 1.0, 0.55, 1), -9, () => this.onReviewChoice(true))
+      make("RetakeButton", "Retake", new vec4(1.0, 0.7, 0.35, 1), 9, () => this.onReviewChoice(false))
+      root.enabled = false
+      this.reviewRoot = root
+    } catch (e) {
+      print("[CaptureFlow] keep/retake buttons not built: " + e)
+      this.reviewRoot = null
+    }
+  }
+
+  private showReview(): void {
+    if (!this.reviewRoot) {
+      this.cardToHand()
+      return
+    }
+    this.phase = Phase.Review
+    this.hintTimer = 0
+    this.setHint("Keep this photo?")
+    const t = this.reviewRoot.getTransform()
+    t.setWorldPosition(this.inFront(this.cardDistance - 3, -14, 0))
+    this.reviewRoot.enabled = true
+    this.faceCamera(this.reviewRoot)
+  }
+
+  private onReviewChoice(keep: boolean): void {
+    if (this.phase !== Phase.Review) return
+    if (this.reviewRoot) this.reviewRoot.enabled = false
+    print("[CaptureFlow] photo " + (keep ? "kept" : "retake"))
+    if (keep) {
+      if (this.stealFrom === "air") this.doveSteal()
+      else this.cardToHand()
+      return
+    }
+    this.card.enabled = false
+    this.phase = Phase.Idle
+    this.requestShot(null)
   }
 
   /** Button, gesture or bus: start the countdown (if any), then the photo. */
@@ -515,7 +594,9 @@ export class CaptureFlow extends BaseScriptComponent {
     this.sfx("shutter", this.card)
     this.sfx("card_appear", this.card)
     this.addMove(this.card, p, p, p, 0.5, 0.01, 1, false, () => {
-      if (this.stealFrom === "air") {
+      if (this.photoCheck !== "none" && !this.demoMode) {
+        this.showReview()
+      } else if (this.stealFrom === "air") {
         this.doveSteal()
       } else {
         this.cardToHand()

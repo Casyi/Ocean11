@@ -321,6 +321,7 @@
     flyOffSpeed: true
     flyOffDistance: true
     cardDistance: true
+    photoCheck: true
     countdownSeconds: true
     catchAt: true
     cardOnBirds: true
@@ -355,6 +356,7 @@
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
+      photoCheck: ask
       countdownSeconds: !<float> 3.000000
       catchAt: front
       cardOnBirds: carry

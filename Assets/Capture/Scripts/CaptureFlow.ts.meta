@@ -52,6 +52,7 @@
     maxMemoryWait: false
     modelYawOffset: false
     photoCapture: false
+    photoCheck: false
     returnBird: false
     returnDelay: false
     returnMode: false
@@ -95,6 +96,7 @@
       flyOffDistance: !<float> 400.000000
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
+      photoCheck: ask
       countdownSeconds: !<float> 3.000000
       catchAt: front
       cardOnBirds: carry
@@ -136,6 +138,7 @@
     - '// @input float flyOffDistance = 400 {"hint":"How far forward the courier flies before it vanishes (cm)"}'
     - '// @input float cardDistance = 50 {"hint":"Card distance in front when it appears (cm)"}'
     - '// @input vec3 catchOffset = {45,12,6} {"hint":"Catch point: forward / down / right of the head (cm)"}'
+    - '// @input string photoCheck = "ask" {"hint":"After the shot: ask Keep / Retake before the dove takes the photo, or go straight on", "widget":"combobox", "values":[{"label":"Keep / Retake", "value":"ask"}, {"label":"No check", "value":"none"}]}'
     - '// @input float countdownSeconds = 3 {"hint":"Countdown before the photo (s), so the hands are out of the picture. 0 = no countdown."}'
     - '// @input string catchAt = "front" {"hint":"Where the dropped photo lands: in front of you, or on your tracked left/right hand (follows it)", "widget":"combobox", "values":[{"label":"In front", "value":"front"}, {"label":"Left hand", "value":"left"}, {"label":"Right hand", "value":"right"}]}'
     - '// @input string cardOnBirds = "carry" {"hint":"Returning birds carry the photo card, or the card only appears when you poke a bird", "widget":"combobox", "values":[{"label":"Birds carry the card", "value":"carry"}, {"label":"Card appears on poke", "value":"hidden"}]}'
