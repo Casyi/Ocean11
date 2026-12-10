@@ -17,6 +17,7 @@ import { MagritteFlock } from "./MagritteFlock"
 import { MemoryParticles } from "./MemoryParticles"
 import { Viewfinder } from "./Viewfinder"
 import { MemorySplatDrop } from "./MemorySplatDrop"
+import { MemoryCourier } from "./MemoryCourier"
 import { MemoryClient, MemoryUpdate } from "../../Memories/Scripts/MemoryClient"
 
 enum Phase {
@@ -195,6 +196,21 @@ export class CaptureFlow extends BaseScriptComponent {
   @hint("After the shot: ask Keep / Retake before the dove takes the photo, or go straight on")
   @widget(new ComboBoxWidget([new ComboBoxItem("Keep / Retake", "ask"), new ComboBoxItem("No check", "none")]))
   photoCheck: string = "ask"
+
+  @input
+  @widget(
+    new ComboBoxWidget([
+      new ComboBoxItem("Palette: one 3D bird per photo, photos on the left hand", "palette"),
+      new ComboBoxItem("Classic: one photo at a time, flock returns", "classic")
+    ])
+  )
+  @hint("Which flow runs after the dove takes the photo")
+  flowMode: string = "palette"
+
+  @input
+  @allowUndefined
+  @hint("Palette flow: birds, left-hand palette and memories (MemoryCourier)")
+  courier: MemoryCourier
 
   @input
   @allowUndefined
@@ -381,12 +397,21 @@ export class CaptureFlow extends BaseScriptComponent {
       // In Waiting: return now. Earlier: takes effect as soon as the courier is out of sight.
       if (this.phase === Phase.Waiting) this.waitLeft = 0
       this.returnNow = true
+      if (this.paletteFlow()) this.courier.returnAllNow()
     })
     this.listen<void>(CaptureBus.demoStart, () => {
       this.demoMode = true
       if (this.photoCapture) this.photoCapture.demoMode = true
       this.startCapture(null)
     })
+
+    if (this.paletteFlow()) {
+      this.courier.hint = (text: string, seconds: number) => {
+        if (this.phase === Phase.Countdown || this.phase === Phase.Review) return
+        this.setHint(text)
+        this.hintTimer = seconds
+      }
+    }
 
     if (this.hintText) this.hintText.getSceneObject().enabled = this.showHints
     this.placeButton()
@@ -484,8 +509,9 @@ export class CaptureFlow extends BaseScriptComponent {
         }
         this.makeInteractable(disc, 5, onTrigger)
       }
-      make("KeepButton", "Keep", new vec4(0.45, 1.0, 0.55, 1), -9, () => this.onReviewChoice(true))
-      make("RetakeButton", "Retake", new vec4(1.0, 0.7, 0.35, 1), 9, () => this.onReviewChoice(false))
+      make("KeepButton", "Keep", new vec4(0.45, 1.0, 0.55, 1), -13, () => this.onReviewChoice("keep"))
+      make("CancelButton", "Cancel", new vec4(1.0, 0.4, 0.4, 1), 0, () => this.onReviewChoice("cancel"))
+      make("RetakeButton", "Retry", new vec4(1.0, 0.7, 0.35, 1), 13, () => this.onReviewChoice("retry"))
       root.enabled = false
       this.reviewRoot = root
     } catch (e) {
@@ -508,17 +534,25 @@ export class CaptureFlow extends BaseScriptComponent {
     this.faceCamera(this.reviewRoot)
   }
 
-  private onReviewChoice(keep: boolean): void {
+  /** Keep: the dove takes it. Cancel: throw it away, back to idle. Retry: countdown, new photo. */
+  private onReviewChoice(choice: string): void {
     if (this.phase !== Phase.Review) return
     if (this.reviewRoot) this.reviewRoot.enabled = false
-    print("[CaptureFlow] photo " + (keep ? "kept" : "retake"))
-    if (keep) {
+    print("[CaptureFlow] photo " + (choice === "keep" ? "kept" : choice === "cancel" ? "cancelled" : "retry"))
+    if (choice === "keep") {
       if (this.stealFrom === "air") this.doveSteal()
       else this.cardToHand()
       return
     }
     this.card.enabled = false
     this.phase = Phase.Idle
+    if (choice === "cancel") {
+      CaptureBus.onCourierCancelled.invoke({ photoId: this.photoId })
+      this.photoId = ""
+      this.placeButton()
+      this.setHint(this.idleHint(false))
+      return
+    }
     this.requestShot(null)
   }
 
@@ -535,6 +569,11 @@ export class CaptureFlow extends BaseScriptComponent {
   /** Button, gesture or bus: start the countdown (if any), then the photo. */
   private requestShot(shot: GestureShot | null): void {
     if (this.phase !== Phase.Idle && this.phase !== Phase.Caught) return
+    if (this.paletteFlow() && !this.courier.canTakePhoto()) {
+      this.setHint("Your doves are busy.\nWait for a bird to come back")
+      this.hintTimer = 3
+      return
+    }
     const n = this.demoMode ? 0 : Math.round(this.countdownSeconds)
     if (n <= 0) {
       this.startCapture(shot)
@@ -658,17 +697,18 @@ export class CaptureFlow extends BaseScriptComponent {
     const id = this.photoId
     this.returnNow = false
     if (this.gestureDetector) this.gestureDetector.setEnabled(false)
-    if (this.flock) this.flock.hideAll()
+    const palette = this.paletteFlow()
+    if (this.flock && !palette) this.flock.hideAll()
     this.photoTex = null
     this.photoFov = null
     this.pulling = false
     this.particlesLanded = false
     this.memoryAsset = null
-    if (this.splatDrop) this.splatDrop.clear() // a new photo replaces the old memory
+    if (this.splatDrop && !palette) this.splatDrop.clear() // classic: a new photo replaces the old memory
     this.cardReleased = false
     this.anchorFollowsHand = false
     this.setCardVisible(true)
-    if (this.particles) this.particles.hide()
+    if (this.particles && !palette) this.particles.hide()
     this.memoryState = "none"
     this.memoryNote = ""
     this.revealed = false
@@ -744,6 +784,11 @@ export class CaptureFlow extends BaseScriptComponent {
     return { min: new vec2(Math.max(0, minX), Math.max(0, minY)), max: new vec2(Math.min(1, maxX), Math.min(1, maxY)) }
   }
 
+  /** The palette flow is on (and its courier is wired). */
+  private paletteFlow(): boolean {
+    return this.flowMode !== "classic" && !!this.courier
+  }
+
   private cardToHand(): void {
     this.phase = Phase.CardToHand
     this.setHint("Your photo! Hold out your hand")
@@ -782,12 +827,23 @@ export class CaptureFlow extends BaseScriptComponent {
     const dur = Math.max(3, from.distance(to) / speed)
     this.sfx("dove_depart", this.dove)
     CaptureBus.onCourierDeparted.invoke({ photoId: this.photoId })
-    if (this.returnMode === "memory") this.startMemory()
+    const palette = this.paletteFlow()
+    if (this.returnMode === "memory" && !palette) this.startMemory()
     this.addMove(this.dove, from, ctrl, to, dur, 1, 0.15, true, () => {
       this.dove.enabled = false
       this.card.enabled = false
       this.carrier = null
       if (this.trail) this.trail.stopTrail()
+      if (palette) {
+        // The courier takes it from here; the user can take the next photo right away.
+        this.courier.addPhoto(this.photoId, this.photoTex ? this.photoTex : this.demoPhoto, this.photoFov)
+        if (this.returnNow || this.demoMode) this.courier.returnAllNow()
+        this.phase = Phase.Idle
+        this.placeButton()
+        this.setHint("The dove is turning your photo into a memory.\nA bird will bring it back")
+        this.hintTimer = 4
+        return
+      }
       this.phase = Phase.Waiting
       this.setHint("Wait... the dove is carrying your memory away")
       const delay = this.demoMode ? Math.min(this.returnDelay, 2) : this.returnDelay
@@ -1273,7 +1329,9 @@ export class CaptureFlow extends BaseScriptComponent {
     if (!this.hintText || !this.showHints) return
     if (this.hintTimer > 0) {
       this.hintTimer -= dt
-      if (this.hintTimer <= 0 && this.phase === Phase.Caught) {
+      if (this.hintTimer <= 0 && this.phase === Phase.Idle && this.paletteFlow()) {
+        this.setHint(this.idleHint(true))
+      } else if (this.hintTimer <= 0 && this.phase === Phase.Caught) {
         if (this.revealed) this.hintText.getSceneObject().enabled = false // keep the open photo clear
         else this.setHint(this.idleHint(true))
       }

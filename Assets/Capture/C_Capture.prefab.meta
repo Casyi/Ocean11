@@ -293,6 +293,8 @@
     cardDistance: true
     catchOffset: true
     photoCheck: true
+    flowMode: true
+    courier: true
     viewfinder: true
     countdownSeconds: true
     catchAt: true
@@ -334,7 +336,9 @@
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
       photoCheck: ask
-      viewfinder: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      flowMode: palette
+      courier: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      viewfinder: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
       countdownSeconds: !<float> 3.000000
       catchAt: front
       cardOnBirds: carry
