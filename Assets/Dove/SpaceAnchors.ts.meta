@@ -1,0 +1,57 @@
+- !<AssetImportMetadata/d9a9816b-b58f-45b6-bfa4-17295bfbec80>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> ec892e53-aa4a-4a31-becf-6502598705e8
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> ec892e53-aa4a-4a31-becf-6502598705e8
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 5b91a1d0-63ee-4acb-ae68-609dc7d4a48d
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/5b91a1d0-63ee-4acb-ae68-609dc7d4a48d>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 00000000-0000-0000-0000-000000000000
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    {}
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    -
+      {}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 trail {"hint":"Optional. Its floor estimate is used so there is one source for floor height."}'
+    - '// @input Asset.Material material {"hint":"Material with a baseColor, cloned and tinted for the markers"}'
+    - '// @input float hatchForward = 60 {"hint":"HatchAnchor: cm ahead of the starting head position"}'
+    - '// @input float hatchHeight = 75 {"hint":"HatchAnchor: cm above the floor (table height)"}'
+    - '// @input float artForward = 200 {"hint":"ArtArea centre: cm ahead of the starting head position"}'
+    - '// @input float artLeft = 150 {"hint":"ArtArea centre: cm to the left of the starting head position"}'
+    - '// @input float artRadius = 100 {"hint":"ArtArea radius in cm"}'
+    - '// @input float eyeHeight = 160 {"hint":"Assumed head height in cm above the floor, used when there is no trail"}'
+    - // @input bool showMarkers = true
+    - // @input bool debug = true

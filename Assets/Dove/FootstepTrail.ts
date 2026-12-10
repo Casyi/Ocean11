@@ -17,6 +17,8 @@ type Print = {
   object: SceneObject
   transform: Transform
   bornAt: number
+  order: number // step number, so the oldest print can be found
+  eaten: boolean // hidden and waiting to be reused
 }
 
 @component
@@ -56,7 +58,6 @@ export class FootstepTrail extends BaseScriptComponent {
   private footMesh: RenderMesh | null = null
 
   private prints: Print[] = []
-  private nextReuse = 0
   private leftFootNext = true
 
   private anchor: vec3 | null = null // head position (flattened) at the last print
@@ -78,10 +79,38 @@ export class FootstepTrail extends BaseScriptComponent {
     this.stepListeners.push(listener)
   }
 
-  /** Floor positions of the prints that currently exist, oldest first. */
+  /** Floor positions of the prints that currently exist (not eaten), oldest first. */
   getPrintPositions(): vec3[] {
-    const ordered = this.prints.slice().sort((a, b) => a.bornAt - b.bornAt)
+    const ordered = this.prints.filter((p) => !p.eaten).sort((a, b) => a.order - b.order)
     return ordered.map((p) => p.transform.getWorldPosition())
+  }
+
+  /** Position of the oldest print that has not been eaten, or null if there is none. */
+  peekOldestPrint(): vec3 | null {
+    const oldest = this.oldestUneaten()
+    return oldest ? oldest.transform.getWorldPosition() : null
+  }
+
+  /**
+   * Eats the oldest print: it disappears and its position is returned. Each
+   * print is handed out once. Its object is reused for a later step.
+   */
+  eatOldestPrint(): vec3 | null {
+    const oldest = this.oldestUneaten()
+    if (!oldest) return null
+    oldest.eaten = true
+    oldest.object.enabled = false
+    return oldest.transform.getWorldPosition()
+  }
+
+  /** Floor height in world space: detected if possible, otherwise the eyeHeight guess. Null before the first frame. */
+  getFloorY(): number | null {
+    return this.floorFallbackSet ? this.floorY : null
+  }
+
+  /** True once World Query has found the real floor. */
+  isFloorDetected(): boolean {
+    return this.floorDetected
   }
 
   private onStart() {
@@ -160,13 +189,24 @@ export class FootstepTrail extends BaseScriptComponent {
       const visual = object.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
       visual.mesh = this.footMesh
       visual.mainMaterial = this.material
-      entry = { object: object, transform: object.getTransform(), bornAt: now }
+      entry = { object: object, transform: object.getTransform(), bornAt: now, order: 0, eaten: false }
       this.prints.push(entry)
     } else {
-      entry = this.prints[this.nextReuse]
-      this.nextReuse = (this.nextReuse + 1) % this.prints.length
-      entry.bornAt = now
+      // Reuse an eaten print if there is one, otherwise the oldest one.
+      entry = this.prints[0]
+      for (let i = 0; i < this.prints.length; i++) {
+        const p = this.prints[i]
+        if (p.eaten) {
+          entry = p
+          break
+        }
+        if (p.order < entry.order) entry = p
+      }
+      entry.object.enabled = true
     }
+    entry.bornAt = now
+    entry.order = this.stepCount + 1
+    entry.eaten = false
 
     entry.transform.setWorldPosition(position)
     entry.transform.setWorldRotation(rotation)
@@ -184,6 +224,7 @@ export class FootstepTrail extends BaseScriptComponent {
     const duration = 0.3
     for (let i = 0; i < this.prints.length; i++) {
       const p = this.prints[i]
+      if (p.eaten) continue
       const age = now - p.bornAt
       if (age > duration + 0.1) continue
       const t = Math.min(age / duration, 1)
@@ -235,6 +276,16 @@ export class FootstepTrail extends BaseScriptComponent {
   }
 
   // ---- helpers ----
+
+  private oldestUneaten(): Print | null {
+    let oldest: Print | null = null
+    for (let i = 0; i < this.prints.length; i++) {
+      const p = this.prints[i]
+      if (p.eaten) continue
+      if (!oldest || p.order < oldest.order) oldest = p
+    }
+    return oldest
+  }
 
   private findCameraObject(): SceneObject | null {
     const count = global.scene.getRootObjectsCount()

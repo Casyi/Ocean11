@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/474de8ff-a2fc-49f4-b494-f8ea4c4e80cb>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> baecd5c7-8a44-4931-a601-c2a3d3db9f26
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> baecd5c7-8a44-4931-a601-c2a3d3db9f26
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> d465edd9-eafa-4fbb-bfa4-d19bc9b25a6a
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/d465edd9-eafa-4fbb-bfa4-d19bc9b25a6a>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 00000000-0000-0000-0000-000000000000
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    {}
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    -
+      {}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 trail {"hint":"The trail whose prints are followed and eaten"}'
+    - '// @input AssignableType_2 anchors {"hint":"Optional. The target starts at its HatchAnchor."}'
+    - '// @input SceneObject target {"hint":"Optional. The object that follows. Empty builds a small bright sphere."}'
+    - '// @input Asset.Material material {"hint":"Material with a baseColor, used for the placeholder sphere"}'
+    - '// @input float speed = 60 {"hint":"Travel speed in cm per second"}'
+    - // @input bool debug = true
