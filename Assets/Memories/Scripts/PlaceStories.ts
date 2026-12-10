@@ -25,6 +25,15 @@ const BOUNDS: {[assetName: string]: number[]} = {
   place_pigeon_soldier_50k: [7609.3, 6861.7, -17401.8, 17407.7, 14690.5, 33264.8],
 }
 
+// The same recordings as WAV, in the order of the Inspector lists. SPECS did not play the first
+// MP3 versions, so if a story's MP3 is not playing one second after its start, its WAV plays instead.
+const WAV_STORIES: AudioTrackAsset[] = [
+  requireAsset("../Stories/story_magritte_museum.wav") as AudioTrackAsset,
+  requireAsset("../Stories/story_fleur_en_papier_dore.wav") as AudioTrackAsset,
+  requireAsset("../Stories/story_greenwich.wav") as AudioTrackAsset,
+  requireAsset("../Stories/story_pigeon_soldier.wav") as AudioTrackAsset,
+]
+
 @component
 export class PlaceStories extends BaseScriptComponent {
   @ui.label('<span style="color: #60A5FA;">PlaceStories – a place splat and its spoken story</span>')
@@ -63,17 +72,20 @@ export class PlaceStories extends BaseScriptComponent {
   showTestButtons: boolean = true
   @ui.group_end
 
-  private audio: AudioComponent
+  // One player per story, with its track set at start, like the sounds in Core/Sounds.ts.
+  private players: (AudioComponent | null)[] = []
+  private wavPlayers: (AudioComponent | null)[] = []
+  private onWav = false
   private delay: DelayedCallbackEvent
+  private check: DelayedCallbackEvent
   private pending = -1
   private playing = -1
 
   onAwake(): void {
-    this.audio = this.sceneObject.createComponent("Component.AudioComponent") as AudioComponent
-    this.audio.volume = this.storyVolume
-    this.audio.setOnFinish(() => this.onStoryFinished())
     this.delay = this.createEvent("DelayedCallbackEvent")
     this.delay.bind(() => this.startStory())
+    this.check = this.createEvent("DelayedCallbackEvent")
+    this.check.bind(() => this.reportStory())
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("OnDestroyEvent").bind(() => this.stopStory())
   }
@@ -83,12 +95,10 @@ export class PlaceStories extends BaseScriptComponent {
       print("PlaceStories: wire Handle.")
       return
     }
+    this.buildPlayers()
     if (this.showTestButtons) this.buildTestButtons()
     // Area C's sky dove asks for a place when the wearer takes its picture (storyboard 14).
     const onPlace = (e: PlaceRequestedArgs) => {
-      // An AudioComponent with no track throws on isPlaying() ("Audio player is not enabled"),
-      // which stopStory() calls first, so give it a track before the first place opens.
-      if (this.audio && !this.audio.audioTrack && this.stories[0]) this.audio.audioTrack = this.stories[0]
       if (!this.openPlaceByName(e.place)) print(`PlaceStories: no place called ${e.place}.`)
     }
     GameBus.placeRequested.add(onPlace)
@@ -134,19 +144,86 @@ export class PlaceStories extends BaseScriptComponent {
   public stopStory(): void {
     this.pending = -1
     this.playing = -1
-    if (this.audio && (this.audio.isPlaying() || this.audio.isPaused())) this.audio.stop(false)
+    for (const player of this.players.concat(this.wavPlayers)) {
+      try {
+        if (player && (player.isPlaying() || player.isPaused())) player.stop(false)
+      } catch (e) {
+        // a player that never started has nothing to stop
+      }
+    }
+  }
+
+  private buildPlayers(): void {
+    for (let i = 0; i < this.stories.length; i++) {
+      this.players.push(this.makePlayer(`Story_${i}`, this.stories[i]))
+      this.wavPlayers.push(this.makePlayer(`StoryWav_${i}`, WAV_STORIES[i]))
+    }
+    print(`PlaceStories: ${this.players.filter((p) => p !== null).length} story players ready.`)
+  }
+
+  private makePlayer(name: string, track: AudioTrackAsset): AudioComponent | null {
+    if (!track || isNull(track)) return null
+    const host = global.scene.createSceneObject(name)
+    host.setParent(this.sceneObject)
+    const player = host.createComponent("Component.AudioComponent") as AudioComponent
+    player.audioTrack = track
+    player.volume = this.storyVolume
+    try {
+      player.playbackMode = Audio.PlaybackMode.LowLatency
+    } catch (e) {
+      print("PlaceStories: low-latency mode not available: " + e)
+    }
+    player.setOnFinish(() => this.onStoryFinished())
+    return player
+  }
+
+  /** One second after a story starts: says whether the voice is really playing; if not, plays the WAV. */
+  private reportStory(): void {
+    const index = this.playing
+    if (index < 0) return
+    const player = this.onWav ? this.wavPlayers[index] : this.players[index]
+    if (!player) return
+    let playing = false
+    try {
+      playing = player.isPlaying()
+      print(
+        `PlaceStories: voice check for ${this.nameOf(index)} (${this.onWav ? "wav" : "mp3"}): playing=${playing}, ` +
+          `at ${player.position.toFixed(1)}s of ${player.duration.toFixed(1)}s, volume ${player.volume}.`
+      )
+    } catch (e) {
+      print("PlaceStories: voice check failed: " + e)
+    }
+    if (playing || this.onWav) return
+    const wav = this.wavPlayers[index]
+    if (!wav) return
+    try {
+      wav.volume = this.storyVolume
+      wav.play(1)
+      this.onWav = true
+      this.check.reset(1)
+      print(`PlaceStories: the mp3 is not playing, so the wav of ${this.nameOf(index)} plays instead.`)
+    } catch (e) {
+      print(`PlaceStories: the wav of ${this.nameOf(index)} could not start: ${e}`)
+    }
   }
 
   private startStory(): void {
     // A DelayedCallbackEvent cannot be cancelled, so a stopped or replaced story leaves pending at -1.
     const index = this.pending
     this.pending = -1
-    if (index < 0 || !this.stories[index]) return
-    this.audio.audioTrack = this.stories[index]
-    this.audio.volume = this.storyVolume
-    this.audio.play(1)
+    const player = this.players[index]
+    if (index < 0 || !player) return
+    try {
+      player.volume = this.storyVolume
+      player.play(1)
+    } catch (e) {
+      print(`PlaceStories: the story of ${this.nameOf(index)} could not start: ${e}`)
+      return
+    }
     this.playing = index
+    this.onWav = false
     this.count("story_started", index)
+    this.check.reset(1)
     print(`PlaceStories: telling the story of ${this.nameOf(index)}.`)
   }
 
