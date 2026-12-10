@@ -506,6 +506,8 @@
     blushOffset: true
     blushSize: true
     heartsNearCm: true
+    petRadiusCm: true
+    elementAura: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -529,6 +531,8 @@
       blushOffset: !<Vec3> {x: 0.190000, y: 0.200000, z: 0.360000}
       blushSize: 0.050000
       heartsNearCm: !<float> 45.000000
+      petRadiusCm: !<float> 8.000000
+      elementAura: true
   ScriptTypes:
     "":
       {}

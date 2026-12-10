@@ -22,6 +22,7 @@
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { EggElement } from "./DovePetSceneContracts"
 import { DovePetHatchEffects, easeOutBack } from "./DovePetHatchEffects"
+import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData"
 
 const enum Stage {
   Idle = 0,
@@ -36,7 +37,8 @@ const enum Move {
   Rest = 0,
   Hop = 1,
   Waddle = 2,
-  Tilt = 3
+  Tilt = 3,
+  Pet = 4
 }
 
 const DROP_SEC = 0.55
@@ -59,6 +61,9 @@ const WADDLE_SEC = 1.0
 const TILT_SEC = 0.9
 const TURN_SPEED = 5 // how fast the dove turns toward the user (1/s)
 const HEART_EVERY_SEC = 1.4
+const PET_SEC = 0.9 // one happy reaction to a touch
+const PET_HEART_EVERY_SEC = 0.45 // hearts while the hand stays on the dove
+const DOVE_CENTER_CM = 4.5 // the dove's body centre above its feet
 
 @component
 export class DovePetHatchController extends BaseScriptComponent {
@@ -140,6 +145,14 @@ export class DovePetHatchController extends BaseScriptComponent {
   @hint("Hearts float up while the user is closer than this (cm) to the dove (0 = only at hatch)")
   heartsNearCm: number = 45
 
+  @input
+  @hint("A hand (fingertips or palm) closer than this (cm) to the dove's body pets it")
+  petRadiusCm: number = 8
+
+  @input
+  @hint("Flames (fire), bubbles (water) or leaves (grass) around the hatched dove")
+  elementAura: boolean = true
+
   private onEggLandedEvent = new Event<void>()
   readonly onEggLanded: PublicApi<void> = this.onEggLandedEvent.publicApi()
 
@@ -152,6 +165,10 @@ export class DovePetHatchController extends BaseScriptComponent {
 
   private onHatchedEvent = new Event<EggElement>()
   readonly onHatched: PublicApi<EggElement> = this.onHatchedEvent.publicApi()
+
+  private onPettedEvent = new Event<void>()
+  /** A hand touched the dove (play a happy sound here). */
+  readonly onPetted: PublicApi<void> = this.onPettedEvent.publicApi()
 
   private onChirpEvent = new Event<void>()
   /** The hatched dove chirps now and then (after some hops). */
@@ -194,6 +211,10 @@ export class DovePetHatchController extends BaseScriptComponent {
   private tiltSide = 1
   private hopsSinceChirp = 0
   private lastHeartTime = 0
+  private touching = false
+  private lastPetTime = -10
+  private lastPetHeartTime = 0
+  private auraTimer = 0
 
   onAwake(): void {
     if (isNull(this.babyDove)) {
@@ -539,6 +560,9 @@ export class DovePetHatchController extends BaseScriptComponent {
         this.moveDuration = TILT_SEC
         this.tiltSide = Math.random() < 0.5 ? -1 : 1
         break
+      case Move.Pet:
+        this.moveDuration = PET_SEC
+        break
       default:
         this.moveDuration = 0.6 + Math.random() * 0.9
     }
@@ -552,6 +576,8 @@ export class DovePetHatchController extends BaseScriptComponent {
 
   /** Lively idle: hops, waddles, head tilts and rests, always turning to face the user. */
   private updateIdle(now: number, dt: number): void {
+    this.updatePetting(now)
+    this.updateAura(dt)
     const t = now - this.moveStart
     const u = Math.min(1, t / this.moveDuration)
     const b = this.doveBaseScale
@@ -594,6 +620,16 @@ export class DovePetHatchController extends BaseScriptComponent {
         roll = 14 * this.tiltSide * Math.sin(u * Math.PI)
         break
       }
+      case Move.Pet: {
+        // Happy wiggle: squish down into the hand, a little bounce, a shake from side to side.
+        const k = Math.sin(u * Math.PI)
+        sx = 1 + 0.12 * k * (0.6 + 0.4 * Math.sin(u * Math.PI * 6))
+        sy = 1 - 0.14 * k * (0.6 + 0.4 * Math.sin(u * Math.PI * 6))
+        lift = 1.2 * Math.abs(Math.sin(u * Math.PI * 3)) * k
+        roll = 12 * Math.sin(u * Math.PI * 5) * k
+        pitch = -10 * k
+        break
+      }
       default: {
         // Breathing.
         sy = 1 + 0.03 * Math.sin(t * 3)
@@ -617,7 +653,8 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.doveTransform.setWorldPosition(this.dovePos.add(new vec3(0, lift, 0)))
     this.doveTransform.setLocalScale(new vec3(b.x * sx, b.y * sy, b.z * sx))
     // Big smile on every hop.
-    this.setSmile(this.move === Move.Hop ? 1 + 0.25 * Math.sin(u * Math.PI) : 1)
+    this.setSmile(this.move === Move.Hop ? 1 + 0.25 * Math.sin(u * Math.PI)
+      : this.move === Move.Pet ? 1 + 0.4 * Math.sin(u * Math.PI) : 1)
 
     // Hearts while the user is close.
     if (viewer !== null && this.heartsNearCm > 0 && viewer.distance(this.dovePos) < this.heartsNearCm &&
@@ -635,6 +672,71 @@ export class DovePetHatchController extends BaseScriptComponent {
         }
       }
       this.pickNextMove(now)
+    }
+  }
+
+  // --- Petting ---------------------------------------------------------------
+
+  /** Is a tracked hand (fingertips or palm) touching the dove's body? */
+  private handTouchesDove(): boolean {
+    let hands: HandInputData
+    try {
+      hands = HandInputData.getInstance()
+    } catch (e) {
+      return false
+    }
+    if (!hands) return false
+    const center = this.dovePos.add(new vec3(0, DOVE_CENTER_CM, 0))
+    const types: ("left" | "right")[] = ["left", "right"]
+    for (let i = 0; i < types.length; i++) {
+      const hand = hands.getHand(types[i])
+      if (!hand || !hand.isTracked()) continue
+      const points: (vec3 | null)[] = [
+        hand.indexTip ? hand.indexTip.position : null,
+        hand.middleTip ? hand.middleTip.position : null,
+        hand.thumbTip ? hand.thumbTip.position : null,
+        hand.getPalmCenter()
+      ]
+      for (let k = 0; k < points.length; k++) {
+        const pt = points[k]
+        if (pt && pt.distance(center) < this.petRadiusCm) return true
+      }
+    }
+    return false
+  }
+
+  /** A new touch starts a happy reaction; a hand that stays keeps hearts coming. */
+  private updatePetting(now: number): void {
+    const touching = this.handTouchesDove()
+    if (touching && !this.touching && now - this.lastPetTime > PET_SEC * 0.6) {
+      this.lastPetTime = now
+      this.lastPetHeartTime = now
+      this.startMove(Move.Pet, now)
+      const top = this.dovePos.add(new vec3(0, 9, 0))
+      for (let i = 0; i < 3; i++) {
+        this.effects.spawnHeart(top.add(new vec3(0, i * 1.5, 0)), 1.5 - i * 0.2)
+      }
+      this.effects.burstSparkles(this.dovePos.add(new vec3(0, DOVE_CENTER_CM, 0)), this.splashColorFor(this.element), 8)
+      print("[DovePetHatchController] Petted")
+      this.onPettedEvent.invoke()
+    } else if (touching && now - this.lastPetHeartTime > PET_HEART_EVERY_SEC) {
+      this.lastPetHeartTime = now
+      this.effects.spawnHeart(this.dovePos.add(new vec3(0, 9, 0)), 1.3)
+      if (this.move !== Move.Pet) this.startMove(Move.Pet, now)
+    }
+    this.touching = touching
+  }
+
+  // --- Element aura ------------------------------------------------------------
+
+  private updateAura(dt: number): void {
+    if (!this.elementAura) return
+    // Flames flicker densely; bubbles and leaves come more gently.
+    const every = this.element === "fire" ? 0.045 : this.element === "water" ? 0.14 : 0.2
+    this.auraTimer += dt
+    while (this.auraTimer >= every) {
+      this.auraTimer -= every
+      this.effects.spawnAura(this.element, this.dovePos)
     }
   }
 
@@ -759,7 +861,14 @@ export class DovePetHatchController extends BaseScriptComponent {
       return
     }
     try {
-      this.doveMat.mainPass.baseColor = this.tintFor(element)
+      // Materials imported from glTF (BabyDove.glb) colour with baseColorFactor; others use baseColor.
+      const pass = this.doveMat.mainPass as any
+      const tint = this.tintFor(element)
+      if (pass.baseColorFactor !== undefined) {
+        pass.baseColorFactor = tint
+      } else {
+        pass.baseColor = tint
+      }
     } catch (e) {
       if (!this.tintWarned) {
         this.tintWarned = true
