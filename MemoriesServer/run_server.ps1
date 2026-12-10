@@ -5,13 +5,13 @@
 # The address changes every time the tunnel restarts, so keep this window open during the demo.
 #
 # Usage, from this folder:   .\run_server.ps1
-# Options:                   -MlSharp "C:\path\to\ml-sharp"   -Port 8787   -NoTunnel   -Count 150000   -Grow 0.65
-# Restart only the server (the tunnel and its address stay):   .\run_server.ps1 -NoTunnel -Count 100000
+# Options:                   -MlSharp "C:\path\to\ml-sharp"   -Port 8787   -NoTunnel   -Count 100000   -Grow 0.65
+# Restart only the server (the tunnel and its address stay):   .\run_server.ps1 -NoTunnel -Count 75000
 
 param(
   [string]$MlSharp = "$env:USERPROFILE\Documents\TOOLS_vibecode\SPECS\ml-sharp",
   [int]$Port = 8787,
-  [int]$Count = 150000,
+  [int]$Count = 100000,
   [double]$Grow = 0.65,
   [switch]$NoTunnel
 )

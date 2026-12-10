@@ -38,7 +38,7 @@ The scene holds no copy of `Memories.prefab`: the test menu (`Assets/TestMenu/`)
 
 `Assets/Memories/Splats/test_cherry_50k.ply` is a stand-in made on 9 December from a public-domain photo. Replace it with a memory made at the event before the demo.
 
-**Budget: at most 3 MB per memory.** A thinned `.ply` stores 56 bytes per splat, so a memory bundled in the Lens has at most 50,000 splats (2.8 MB). The server sends MSP1, 17 bytes per splat, so a live memory has 150,000 splats in 2.55 MB: three times the detail in the same budget.
+**Budget: at most 3 MB per memory.** A thinned `.ply` stores 56 bytes per splat, so a memory bundled in the Lens has at most 50,000 splats (2.8 MB). The server sends MSP1, 17 bytes per splat, so a live memory has 100,000 splats in 1.70 MB (150,000 fit in 2.55 MB but lagged on SPECS).
 
 ## Moving and resizing a memory
 
@@ -67,7 +67,7 @@ Up close, a memory fills the view with many layers of see-through splats, and th
 1. Area C hands over the photo the dove took.
 2. The Lens uploads it over https (`InternetModule.fetch`; plain http forces Experimental mode).
 3. A Cloudflare tunnel forwards it to the server on the laptop.
-4. The server runs Apple ML Sharp, thins the result to 150,000 splats and packs them into MSP1, about 2.55 MB.
+4. The server runs Apple ML Sharp, thins the result to 100,000 splats and packs them into MSP1, about 1.70 MB.
 5. The Lens downloads the memory, decodes it into the four buffers of `GaussianSplattingAsset.createFromBuffers`, and puts the asset on `MemorySplat`.
 6. If anything fails or takes too long, the Lens shows the prepared fallback memory instead.
 
@@ -139,12 +139,13 @@ Rendered side by side from the cherry photo (front, and 20 degrees to the side):
 | --- | --- | --- | --- |
 | 50,000 splats, grow 0.85 (first test) | 0.85 MB | x3.9 | smeared, people and branches lost |
 | 150,000, grow 0.85 | 2.55 MB | x2.3 | people, branches and blossom back, still soft |
-| **150,000, grow 0.65 (now)** | **2.55 MB** | **x1.7** | **sharper, no holes from the side** |
+| 100,000, grow 0.65 (**now**) | 1.70 MB | x2.1 | between the two; the count that runs smoothly on SPECS |
+| 150,000, grow 0.65 | 2.55 MB | x1.7 | sharper, no holes from the side, but lagged on SPECS (10 Dec evening) |
 | 150,000, grow 0.5 | 2.55 MB | x1.3 | sharpest from the front, see-through holes from the side |
 
-Not yet measured on SPECS: frame rate at 150,000 (100,000 ran smoothly on 9 Dec). If it lags, restart only the server with fewer splats; the tunnel address stays the same and the Lens needs no new deploy:
+On SPECS, 150,000 lagged; 100,000 ran smoothly on 9 Dec, so it is the default. To change the count, restart only the server; the tunnel address stays the same and the Lens needs no new deploy:
 
-    .\run_server.ps1 -NoTunnel -Count 100000
+    .\run_server.ps1 -NoTunnel -Count 75000
 
 Close the old server window first.
 

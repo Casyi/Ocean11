@@ -374,7 +374,7 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1", help="the tunnel connects here; keep it local")
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--checkpoint", default=None, help="ML Sharp .pt file; downloads it (2.8 GB) when left out")
-    ap.add_argument("--count", type=int, default=150_000, help="splats per memory: 150,000 is 2.55 MB in MSP1 (budget 3 MB)")
+    ap.add_argument("--count", type=int, default=100_000, help="splats per memory: 100,000 is 1.70 MB in MSP1; 150,000 lagged on SPECS")
     ap.add_argument("--grow", type=float, default=0.65,
                     help="how much kept splats grow to cover dropped ones; lower is sharper but opens gaps from the side")
     ap.add_argument("--max-depth-m", type=float, default=30.0, help="drop splats farther than this (0 keeps all)")
