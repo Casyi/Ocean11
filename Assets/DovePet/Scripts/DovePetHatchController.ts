@@ -281,6 +281,8 @@ export class DovePetHatchController extends BaseScriptComponent {
   private feedFrom: vec3 = vec3.zero()
   private feedTarget: (() => vec3 | null) | null = null
   private feedLast: vec3 = vec3.zero()
+  // After eating from the hand it does not hop straight back onto it: the palm must go away first.
+  private perchBlocked = false
 
   onAwake(): void {
     if (isNull(this.babyDove)) {
@@ -355,6 +357,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.peckStart = -1
     this.feedPhase = 0
     this.feedTarget = null
+    this.perchBlocked = false
     this.growFrom = 1
     this.growTo = 1
     this.growStart = -10
@@ -498,6 +501,7 @@ export class DovePetHatchController extends BaseScriptComponent {
         this.doveHome = floor
         this.feedPhase = 0
         this.feedTarget = null
+        this.perchBlocked = true
         this.startMove(Move.Hop, now)
       }
     }
@@ -1092,6 +1096,11 @@ export class DovePetHatchController extends BaseScriptComponent {
   private updatePerch(now: number, dt: number): boolean {
     if (this.perch === Perch.None) {
       const palm = this.findPalmUp(PALM_UP_ON, false)
+      if (this.perchBlocked) {
+        // Wait until the feeding hand is lowered or turned over before perching again.
+        if (palm === null) this.perchBlocked = false
+        return false
+      }
       if (palm === null) return false
       const flat = new vec3(palm.center.x - this.dovePos.x, 0, palm.center.z - this.dovePos.z)
       if (flat.length > this.palmReachCm || palm.center.y < this.dovePos.y - 2) return false
