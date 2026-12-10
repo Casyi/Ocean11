@@ -374,7 +374,9 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1", help="the tunnel connects here; keep it local")
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--checkpoint", default=None, help="ML Sharp .pt file; downloads it (2.8 GB) when left out")
-    ap.add_argument("--count", type=int, default=50_000, help="splats per memory: 50,000 keeps it under 3 MB")
+    ap.add_argument("--count", type=int, default=150_000, help="splats per memory: 150,000 is 2.55 MB in MSP1 (budget 3 MB)")
+    ap.add_argument("--grow", type=float, default=0.65,
+                    help="how much kept splats grow to cover dropped ones; lower is sharper but opens gaps from the side")
     ap.add_argument("--max-depth-m", type=float, default=30.0, help="drop splats farther than this (0 keeps all)")
     ap.add_argument("--drop-sky", action="store_true", help="remove bright colourless sky splats")
     ap.add_argument("--max-upload-mb", type=float, default=12.0)
@@ -384,7 +386,7 @@ def main() -> None:
 
     JOBS_DIR.mkdir(parents=True, exist_ok=True)
     key = load_key(a.no_key)
-    settings = ThinSettings(count=a.count, max_depth_m=a.max_depth_m, drop_sky=a.drop_sky)
+    settings = ThinSettings(count=a.count, grow=a.grow, max_depth_m=a.max_depth_m, drop_sky=a.drop_sky)
     converter = Converter(a.checkpoint, settings)
     server = Server(converter, key, int(a.max_upload_mb * 1024 * 1024), a.max_queue)
     httpd = ThreadingHTTPServer((a.host, a.port), make_handler(server))

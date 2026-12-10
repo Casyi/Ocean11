@@ -36,6 +36,10 @@
     eggLabelHeightCm: false
     eggRowBehindSpotCm: false
     eggTitle: false
+    feedHint: false
+    feedTitle: false
+    fullGrownHint: false
+    grewTitle: false
     hatch: false
     hatchedHint: false
     hatchedTextTemplate: false
@@ -54,6 +58,7 @@
     skyTitle: false
     surfaceHint: false
     surfaceTitle: false
+    treatTrail: false
     ui: false
     walkHint: false
     walkTitle: false
@@ -73,6 +78,7 @@
       audio: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       ui: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       skyHole: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      treatTrail: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       repositionEggsOnRestart: true
       eggRowBehindSpotCm: !<float> 14.000000
@@ -94,6 +100,10 @@
       skyHint: Something is coming.
       eggTitle: An egg!
       eggHint: Pinch the egg.
+      feedTitle: Take a walk
+      feedHint: "It eats the treats in your steps. {left} steps to grow."
+      grewTitle: Your dove grew!
+      fullGrownHint: "It's fully grown."
   ScriptTypes:
     -
       {}
@@ -105,6 +115,7 @@
     - // @input AssignableType_4 audio
     - // @input AssignableType_5 ui
     - '// @input AssignableType_6 skyHole {"hint":"Walk-up intro: crack, sky hole and the adult dove bringing one egg. Leave empty for the three-egg row."}'
+    - "// @input AssignableType_7 treatTrail {\"hint\":\"After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.\"}"
     - '// @input SceneObject cameraObject {"hint":"Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime."}'
     - '// @input bool repositionEggsOnRestart = true {"hint":"Unused: the egg row now always stands on the chosen table"}'
     - '// @input float eggRowBehindSpotCm = 14 {"hint":"How far (cm) behind the chosen spot the egg row stands, as seen from the user"}'
@@ -126,3 +137,7 @@
     - '// @input string skyHint = "Look up!"'
     - '// @input string eggTitle = "An egg!"'
     - '// @input string eggHint = "Pinch the egg."'
+    - '// @input string feedTitle = "Take a walk"'
+    - '// @input string feedHint = "It eats the treats in your steps. {left} steps to grow." {"hint":"{left} is replaced with the steps still needed to grow"}'
+    - '// @input string grewTitle = "Your dove grew!"'
+    - "// @input string fullGrownHint = \"It's fully grown.\""
