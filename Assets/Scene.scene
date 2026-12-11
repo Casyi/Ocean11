@@ -327,6 +327,7 @@
     - !<own> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
     - !<own> 8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54
     - !<own> f08f50b5-f041-4a6f-abb0-bb51b800590c
+    - !<own> 4a701626-4287-4c88-8779-0dec9f1afb41
 - !<SceneObject/03e5d190-5009-4724-a2a6-73358244de01>
   PrefabRemaps:
     []
@@ -1827,6 +1828,22 @@
       hatchRadius: !<float> 20.000000
       showMarkers: true
       debug: true
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/4a701626-4287-4c88-8779-0dec9f1afb41>
+  PrefabRemaps:
+    []
+  Name: StoryVoice
+  Enabled: true
+  ScriptAsset: !<reference> f14bb893-cbf2-45d2-8f4b-280e5d225227
+  ScriptInputsDefault:
+    volume: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      volume: !<float> 1.000000
   ScriptTypes:
     "":
       {}
@@ -3409,8 +3426,11 @@
       faceSpherePrefab: !<reference.ObjectPrefab> e8b42c75-2548-40bd-9745-b0d54e9df4fb
       hatPrefab: !<reference.ObjectPrefab> a4fb74dd-93d2-444f-815a-46a2027d8535
       cloudPrefab: !<reference.ObjectPrefab> a9056088-b13b-4bec-9685-aacbe03296a0
-      cagePrefab: !<reference.ObjectPrefab> a09f003e-7449-44a0-9a68-764b6562e9d9
+      cagePrefab: !<reference.ObjectPrefab> 92f3bfbe-3b67-41e4-910b-3741443c0dca
       applePrefab: !<reference.ObjectPrefab> 8afbf524-4798-4dbc-bf38-afb993401e73
+      pigeonHeadPrefab: !<reference.ObjectPrefab> 7d00ee82-b153-4b94-923b-a85130390fd3
+      leafPigeonPrefab: !<reference.ObjectPrefab> afc7a2a2-f8e9-441c-83d0-04398733c810
+      stonePigeonPrefab: !<reference.ObjectPrefab> d8763312-5a1c-4b1b-b342-272aa60d5ea0
       cloudTextures: !<reference.Texture[]>
         - !<reference> 06631653-0ee6-48e9-b5db-5f293563bc03
         - !<reference> ff59f254-14b7-40a6-b676-241276a3d0a2

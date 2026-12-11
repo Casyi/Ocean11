@@ -22,6 +22,8 @@ import { Head } from "../Core/Scripts/Head"
 import { Prompts } from "../Core/Scripts/Prompts"
 import { Sounds } from "../Core/Scripts/Sounds"
 import { SkyWater } from "./SkyWater"
+import { SquishThing } from "./Squish"
+import { StoryVoice } from "./StoryVoice"
 
 const TINY_CM = 9 // a caught man, standing on the palm
 const FULL_CM = 180 // a grown man
@@ -134,6 +136,21 @@ export class WeirdReality extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("A pigeon's head: give the man one and he becomes a keeper")
+  pigeonHeadPrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
+  @hint("Leaf pigeons standing around: poke them, stretch them, burst them")
+  leafPigeonPrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
+  @hint("The stone pigeon of the monument, at the end")
+  stonePigeonPrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
   @hint("Pictures for the clouds (poke a cloud: the next picture)")
   cloudTextures: Texture[]
 
@@ -200,6 +217,7 @@ export class WeirdReality extends BaseScriptComponent {
     if (this.active) return
     this.active = true
     this.ending = false
+    this.monumentDone = false
     this.headPlacedAt = -1
     this.center = center
     this.root = global.scene.createSceneObject("WeirdReality")
@@ -213,6 +231,7 @@ export class WeirdReality extends BaseScriptComponent {
     this.buildClouds(center)
     this.rainT = 0
     Prompts.show("1/3  It is raining men", "Catch one: hold out your palm under him, or pinch him")
+    this.buildProps(center)
     print("[WeirdReality] begins at " + center.toString())
   }
 
@@ -228,6 +247,40 @@ export class WeirdReality extends BaseScriptComponent {
     this.big = null
     this.wrongHead = null
     this.neckThing = null
+    for (const q of this.squish) q.destroy()
+    this.squish = []
+  }
+
+  // ---------------- leaf pigeons: poke, stretch, burst ----------------
+  private squish: SquishThing[] = []
+
+  /** A few leaf pigeons stand around the place: everything here can be poked and stretched. */
+  private buildProps(center: vec3): void {
+    if (!this.root || !this.leafPigeonPrefab) return
+    const eye = Head.position()
+    const toMe = new vec3(eye.x - center.x, 0, eye.z - center.z)
+    const f = toMe.length > 1 ? toMe.normalize() : new vec3(0, 0, 1)
+    const side = f.cross(vec3.up()).normalize()
+    const spots = [side.uniformScale(-130).add(f.uniformScale(40)), side.uniformScale(140).add(f.uniformScale(10)), side.uniformScale(-60).add(f.uniformScale(-110))]
+    for (let i = 0; i < spots.length; i++) {
+      const size = 42 + i * 8
+      const o = global.scene.createSceneObject("LeafPigeon" + i)
+      o.setParent(this.root)
+      const model = global.scene.createSceneObject("Model")
+      model.setParent(o)
+      this.fit(model, this.leafPigeonPrefab, size, false)
+      const at = center.add(spots[i])
+      o.getTransform().setWorldPosition(new vec3(at.x, Floor.y() + size / 2, at.z))
+      o.getTransform().setWorldRotation(quat.lookAt(new vec3(-spots[i].x, 0, -spots[i].z).normalize(), vec3.up()))
+      const q = new SquishThing(o, size * 0.45, model, this.sphereMesh)
+      let first = true
+      q.onPoke = () => {
+        if (first) Prompts.flash("A leaf that is a bird", "Pinch it and pull. Pull hard.", 3)
+        first = false
+      }
+      q.onBurst = () => Prompts.flash("Pop!", "It grows back", 2)
+      this.squish.push(q)
+    }
   }
 
   // ---------------- per frame ----------------
@@ -236,6 +289,8 @@ export class WeirdReality extends BaseScriptComponent {
     const dt = Math.min(0.1, getDeltaTime())
     const now = getTime()
     this.updateEnd(dt)
+    for (const q of this.squish) q.update(dt)
+    if (this.monument) this.updateMonument(dt)
     if (!this.active || !this.root) return
     // No picture after a while: the end comes anyway.
     if (!this.ending && this.headPlacedAt > 0 && now - this.headPlacedAt > 45) this.theEnd()
@@ -552,7 +607,7 @@ export class WeirdReality extends BaseScriptComponent {
   /** Heads to choose from float around him: pinch one and put it on his neck. */
   private offerHeads(): void {
     if (!this.big || !this.root) return
-    const kinds = ["apple", "eye", "face", "hat", "cage"]
+    const kinds = ["apple", "eye", this.pigeonHeadPrefab ? "pigeon" : "face", "hat", "cage"]
     const neck = this.neck(this.big)
     const toMe = Head.position().sub(neck)
     const flat = new vec3(toMe.x, 0, toMe.z).normalize()
@@ -567,7 +622,7 @@ export class WeirdReality extends BaseScriptComponent {
       o.getTransform().setWorldPosition(home)
       const ht: HeadThing = {
         kind: kinds[i], root: o, home, pos: home, held: false, onNeck: false, phase: Math.random() * 6,
-        watches: kinds[i] === "eye" || kinds[i] === "face", pressAt: 0, pressFrom: home,
+        watches: kinds[i] === "eye" || kinds[i] === "face" || kinds[i] === "pigeon", pressAt: 0, pressFrom: home,
       }
       const inter = this.grabbable(o, size * 0.6)
       inter.onTriggerStart.add(() => {
@@ -606,7 +661,7 @@ export class WeirdReality extends BaseScriptComponent {
       inter.onTriggerCanceled.add(release)
       this.heads.push(ht)
     }
-    Prompts.show("2/3  Give him a new head", "Poke one of the floating things, or carry it to his neck")
+    Prompts.show("2/3  Give him a new head", "A pigeon's head makes him a keeper. Poke one, or carry it to his neck")
   }
 
   private dropHead(ht: HeadThing): void {
@@ -755,7 +810,7 @@ export class WeirdReality extends BaseScriptComponent {
   private makeThing(kind: string, sizeCm: number): SceneObject {
     const o = global.scene.createSceneObject("Thing_" + kind)
     o.setParent(this.root)
-    const prefab = kind === "eye" ? this.eyePrefab : kind === "face" ? this.faceSpherePrefab : kind === "hat" ? this.hatPrefab : kind === "cloud" ? this.cloudPrefab : kind === "cage" ? this.cagePrefab : kind === "apple" ? this.applePrefab : null
+    const prefab = kind === "eye" ? this.eyePrefab : kind === "face" ? this.faceSpherePrefab : kind === "hat" ? this.hatPrefab : kind === "cloud" ? this.cloudPrefab : kind === "cage" ? this.cagePrefab : kind === "apple" ? this.applePrefab : kind === "pigeon" ? this.pigeonHeadPrefab : null
     if (prefab) {
       const holder = global.scene.createSceneObject("Model")
       holder.setParent(o)
@@ -800,6 +855,51 @@ export class WeirdReality extends BaseScriptComponent {
     if (this.ending) return
     this.ending = true
     Prompts.focusOn(null)
+    if (this.stonePigeonPrefab && !this.monumentDone) {
+      // The last place: a stone pigeon, the monument. "This stone is for us..." Then the apple.
+      this.showMonument()
+      return
+    }
+    this.throwApple()
+  }
+
+  private monument: SceneObject | null = null
+  private monumentT = 0
+  private monumentDone = false
+
+  private showMonument(): void {
+    const at = Head.inFront(150, -30, 0)
+    const o = global.scene.createSceneObject("StonePigeon")
+    const model = global.scene.createSceneObject("Model")
+    model.setParent(o)
+    this.fit(model, this.stonePigeonPrefab, 60, false)
+    o.getTransform().setWorldPosition(new vec3(at.x, Floor.y() + 30, at.z))
+    const to = Head.position().sub(at)
+    o.getTransform().setWorldRotation(quat.lookAt(new vec3(to.x, 0, to.z).normalize(), vec3.up()))
+    o.getTransform().setLocalScale(new vec3(0.01, 0.01, 0.01))
+    this.monument = o
+    this.monumentT = 0
+    Sounds.play("memory_open", at)
+    Prompts.show("Au Pigeon Soldat", "To the pigeon soldier. Your dove flies home now")
+    GameBus.doveAway.invoke()
+    StoryVoice.say(23, () => this.later(1.2, () => this.throwApple()))
+    print("[WeirdReality] the monument: a stone pigeon")
+  }
+
+  private updateMonument(dt: number): void {
+    if (!this.monument) return
+    this.monumentT += dt
+    const g = Math.min(1, this.monumentT / 1.5)
+    const k = 1 - Math.pow(1 - g, 3)
+    this.monument.getTransform().setLocalScale(new vec3(k, k, k))
+  }
+
+  private throwApple(): void {
+    this.monumentDone = true
+    if (this.monument) {
+      this.monument.destroy()
+      this.monument = null
+    }
     Prompts.hide()
     const a = global.scene.createSceneObject("TheApple")
     if (this.applePrefab) {
@@ -884,6 +984,7 @@ export class WeirdReality extends BaseScriptComponent {
     GameBus.photoToBird = false
     Sounds.play("memory_open", Head.position())
     Prompts.show("Ceci n'est pas une l'eau!", "That was not the water!")
+    this.later(4, () => StoryVoice.say(24))
     print("[WeirdReality] awake in the normal world: the end")
   }
 

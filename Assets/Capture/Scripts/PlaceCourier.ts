@@ -24,6 +24,7 @@ import { MagritteSpheres } from "../../World/MagritteSpheres"
 import { AppleInTheWay } from "../../WalkExperience/AppleInTheWay"
 import { BreadTable } from "../../World/BreadTable"
 import { WeirdReality } from "../../World/WeirdReality"
+import { StoryVoice } from "../../World/StoryVoice"
 
 const ARRIVE_SEC = 4.5
 const LEAVE_SEC = 3.5
@@ -272,7 +273,17 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.stage === Stage.Waiting) {
       if (this.doveLeads) {
         const wait = this.visits > 0 ? this.leadDelaySeconds : 2
-        if (this.armedAt >= 0 && now - this.armedAt >= wait) this.setStage(Stage.Choosing, now)
+        if (this.armedAt >= 0 && now - this.armedAt >= wait) {
+          this.setStage(Stage.Choosing, now)
+          if (this.visits === 0) {
+            // The old pigeon tells the keeper the job (storyboard steps 11 to 14).
+            Prompts.show("Keeper...", "Listen to the old pigeon")
+            StoryVoice.say(11)
+            StoryVoice.say(12)
+            StoryVoice.say(13)
+            StoryVoice.say(14)
+          }
+        }
       } else if (this.armedAt >= 0 && now - this.armedAt >= this.delaySeconds) this.arrive(head, now)
     } else if (this.stage === Stage.Choosing) {
       if (now - this.lastProbe > PROBE_EVERY_SEC) this.probe(head, now)
@@ -498,6 +509,7 @@ export class PlaceCourier extends BaseScriptComponent {
     }
     if (this.doveLeads) {
       Prompts.show("Follow your dove", "It knows a place.")
+      StoryVoice.say(16)
       GameBus.doveLead.invoke({ target: this.placeSpot })
     } else {
       Prompts.focusOn(() => this.placeSpot)
@@ -601,6 +613,7 @@ export class PlaceCourier extends BaseScriptComponent {
       Prompts.show("One last picture, so it remembers", "Turn your left palm to you, poke Photo")
     }
     Sounds.play("egg_select", this.placeSpot)
+    StoryVoice.say(18)
     this.setStage(Stage.Arrived, now)
     this.log("place reached")
   }
@@ -704,8 +717,11 @@ export class PlaceCourier extends BaseScriptComponent {
     if (ate) {
       GameBus.doveGrow.invoke(this.visits + 1)
       Prompts.focusOn(null)
-      if (asBird) Prompts.flash("Your picture became a bird", "It is a memory now. Your dove grew!", 4)
-      else Prompts.flash("Your dove ate your picture", "Look, it grew!", 3)
+      Prompts.flash("Now this place is part of its way home", "And part of yours", 6)
+      StoryVoice.say(20, () => {
+        Prompts.flash("See? Stronger already", "Your dove grew", 3)
+        StoryVoice.say(21)
+      })
     }
     if (asBird && this.visits === 0 && this.weird) {
       // The dove has taught everything: it stops leading. Explore, and take pictures of what is strange.
@@ -714,10 +730,10 @@ export class PlaceCourier extends BaseScriptComponent {
       this.setStage(Stage.Done, now)
       const ev = this.createEvent("DelayedCallbackEvent")
       ev.bind(() => {
-        Prompts.flash("Your dove lets you go now", "Look around. Frame anything strange with both hands.", 5)
+        Prompts.flash("Your dove lets you go now", "Its memories are strange. Touch everything", 5)
         this.weird.begin(at)
       })
-      ev.reset(4)
+      ev.reset(StoryVoice.busy() ? 9 : 4)
       this.log("the dove stops leading: free exploring")
       return
     }
@@ -741,7 +757,8 @@ export class PlaceCourier extends BaseScriptComponent {
     this.choiceShown = true
     const last = this.isLastStop()
     if (last) Prompts.show("Your dove has seen it all", "Poke Home to see your pictures.")
-    else Prompts.show("Continue, or go home?", "Continue: a new place. Home: see your pictures.")
+    else Prompts.show("Go on, or go home?", "Continue: a new place. Home: see your pictures.")
+    StoryVoice.say(22)
     if (!this.buildChoice()) {
       this.log("no choice buttons (buttonTemplate not set): carrying on")
       this.choose(last ? "home" : "continue")
