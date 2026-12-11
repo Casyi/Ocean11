@@ -73,6 +73,10 @@ export class MemoryCourier extends BaseScriptComponent {
   photoBirdsOnly: boolean = true
 
   @input
+  @hint("On: a picture the pet dove eats at a stop also becomes a 3D memory (made in the background, shown in the museum). Off: it is kept as a picture only.")
+  eatenPhotosMakeMemories: boolean = true
+
+  @input
   @hint("Distance of the birds' circle in front of the user, cm")
   circleDistance: number = 70
 
@@ -133,10 +137,12 @@ export class MemoryCourier extends BaseScriptComponent {
     print("[MemoryCourier] photo " + id + " away (" + this.awayCount() + " away)")
   }
 
-  /** The pet dove ate this picture: keep it for the museum, as a picture only (no bird, no splat). */
+  /** The pet dove ate this picture: keep it for the museum, and (eatenPhotosMakeMemories) make its 3D memory in the background. */
   keepPhoto(id: string, photo: Texture | null, fov: number | null): void {
-    this.photos.push({ id, photo, fov, state: "photo", memory: null, stage: "kept", elapsed: 0, note: "" })
+    const p: CourierPhoto = { id, photo, fov, state: this.eatenPhotosMakeMemories ? "working" : "photo", memory: null, stage: "kept", elapsed: 0, note: "" }
+    this.photos.push(p)
     print("[MemoryCourier] photo " + id + " kept for the museum (" + this.photos.length + " so far)")
+    if (this.eatenPhotosMakeMemories) this.startMemory(p)
   }
 
   /** Every photo so far, oldest first, for the memory museum. memory: the splat (or the test one), null while not ready. */

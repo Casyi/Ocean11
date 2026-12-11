@@ -277,6 +277,7 @@
     cardDistance: true
     catchOffset: true
     photoCheck: true
+    feedPetDove: true
     courier: true
     viewfinder: true
     countdownSeconds: true
@@ -306,6 +307,7 @@
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 40.000000, y: 22.000000, z: 8.000000}
       photoCheck: ask
+      feedPetDove: true
       courier: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       viewfinder: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       countdownSeconds: !<float> 3.000000

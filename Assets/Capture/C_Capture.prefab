@@ -291,6 +291,7 @@
     flyOffDistance: true
     cardDistance: true
     photoCheck: true
+    feedPetDove: true
     countdownSeconds: true
     catchAt: true
     modelYawOffset: true
@@ -318,6 +319,7 @@
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
       photoCheck: ask
+      feedPetDove: true
       courier: !<MappingBased.AssignableType_4> ad080e78-d6b0-4403-a949-f7255f465e9d
       viewfinder: !<MappingBased.AssignableType_5> 9770ab37-c118-49c7-84e6-5fcc6a6dc3b7
       countdownSeconds: !<float> 3.000000
@@ -490,13 +492,13 @@
     doveLengthCm: true
     doveLeads: true
     leadDelaySeconds: true
-    magritte: true
     maxPlaceCm: true
     roomRadiusCm: true
-    apple: true
-    moveOnAfterPlay: true
     moveOnAnyway: true
     testLeadAfter: true
+    buttonTemplate: true
+    labelTemplate: true
+    testPhotoAfter: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -529,13 +531,13 @@
       markerMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
       doveLeads: true
       leadDelaySeconds: !<float> 12.000000
-      magritte: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       maxPlaceCm: !<float> 450.000000
       roomRadiusCm: !<float> 250.000000
-      apple: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
-      moveOnAfterPlay: !<float> 6.000000
       moveOnAnyway: !<float> 45.000000
       testLeadAfter: !<float> 0.000000
+      buttonTemplate: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      labelTemplate: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      testPhotoAfter: !<float> 0.000000
       debug: true
   ScriptTypes:
     "":
@@ -572,6 +574,7 @@
     testMemory: true
     landing: true
     photoBirdsOnly: true
+    eatenPhotosMakeMemories: true
     circleDistance: true
   ScriptTypesDefault:
     {}
@@ -587,6 +590,7 @@
       testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
       photoBirdsOnly: true
+      eatenPhotosMakeMemories: true
       circleDistance: !<float> 70.000000
   ScriptTypes:
     "":

@@ -76,7 +76,7 @@
     - '// @input Asset.Material breakMaterial {"hint":"Behaviour/Materials/FloorBreak.mat: plays the falling pieces from their position texture"}'
     - '// @input Asset.Material glowMaterial {"hint":"Behaviour/Materials/FootprintGlow.mat: additive, for the glowing crack lines"}'
     - '// @input Asset.Material crackGlowMaterial {"hint":"Optional. Skyhole/Cracks Texture.mat: the glowing crack texture, spread over the spot before the break and flared as it breaks. Empty: the thin hint crack line instead."}'
-    - "// @input float crackGlowSize = 1.7 {\"hint\":\"Width of the crack glow, as a multiple of the hole's widest diameter\"}"
+    - "// @input float crackGlowSize = 1.2 {\"hint\":\"Width of the crack glow, as a multiple of the hole's widest diameter\"}"
     - '// @input bool keepHintLine = true {"hint":"Keep the thin hint crack line under the crack glow"}'
     - '// @input Asset.AudioTrackAsset crackSound {"hint":"Optional. Played as the floor cracks"}'
     - '// @input Asset.AudioTrackAsset breakSound {"hint":"Optional. Played as the pieces break away"}'

@@ -31,6 +31,7 @@
   ScriptInputsHidden:
     birds: false
     circleDistance: false
+    eatenPhotosMakeMemories: false
     landing: false
     maxAway: false
     maxMemoryWait: false
@@ -59,6 +60,7 @@
       testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
       photoBirdsOnly: true
+      eatenPhotosMakeMemories: true
       circleDistance: !<float> 70.000000
   ScriptTypes:
     -
@@ -74,4 +76,5 @@
     - '// @input Asset.GaussianSplattingAsset testMemory {"hint":"TEST ONLY: stand-in memory used when the server gives none (Preview). Leave empty for builds."}'
     - '// @input string landing = "floor" {"hint":"Where a memory goes when you let go of the particles", "widget":"combobox", "values":[{"label":"Falls to the floor", "value":"floor"}, {"label":"Stays where you let go", "value":"hand"}]}'
     - '// @input bool photoBirdsOnly = true {"hint":"On: the bird that ate the photo circles the wearer (touch: photo, again: bird); its splat is made in the background and shown only in the memory museum."}'
+    - '// @input bool eatenPhotosMakeMemories = true {"hint":"On: a picture the pet dove eats at a stop also becomes a 3D memory (made in the background, shown in the museum). Off: it is kept as a picture only."}'
     - "// @input float circleDistance = 70 {\"hint\":\"Distance of the birds' circle in front of the user, cm\"}"

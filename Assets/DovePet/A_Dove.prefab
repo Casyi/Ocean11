@@ -48,6 +48,7 @@
   ScriptAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
   ScriptInputsDefault:
     debugColliders: true
+    voice: true
     cameraObject: true
     eggCloudMaterial: true
     eggCloudScale: true
@@ -61,6 +62,7 @@
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
+    testPokes: true
     onHandTitle: true
     walkTitle: true
     walkHint: true
@@ -84,6 +86,7 @@
       skyHole: !<MappingBased.AssignableType_3> 7b82a863-e3b0-4654-8839-c4bec9264f5e
       handSeeds: !<MappingBased.AssignableType_4> 512c1257-5bc2-4bf9-9f7b-0fa53626e2a9
       treatTrail: !<MappingBased.AssignableType_5> 96b0428f-4b98-42a2-8832-499523ef0ba8
+      voice: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       eggCloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       eggCloudScale: 1.500000
@@ -91,13 +94,14 @@
       eggCloudTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       eggCloudWidthCm: !<float> 17.000000
       doveLeads: true
-      tapTitle: Tap the shell
-      tapHint: ""
+      tapTitle: Something is moving inside
+      tapHint: Tap the egg.
       tapAgainHint: Tap it again.
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
       hatchedHint: "Hold out your hand, palm up."
+      testPokes: false
       onHandTitle: "It's on your hand!"
       onHandHint: Turn your hand over to let it down.
       palmUpHint: Turn your palm up.
@@ -105,13 +109,13 @@
       walkHint: Walk up to the crack.
       skyTitle: Something is coming
       skyHint: Look up!
-      eggTitle: Tap the shell
+      eggTitle: An egg!
       eggHint: ""
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
-      cloudTitle: Hold out your open hand
-      cloudHint: ""
+      cloudTitle: A cloud brings a treat
+      cloudHint: Put your hand below the cloud.
       holdSeedsTitle: Lower your hand
       holdSeedsHint: ""
       fedTitle: It loves you!
@@ -558,6 +562,9 @@
     eggRiseSeconds: true
     eggStartDepthCm: true
     eggGlideSeconds: true
+    launchEgg: true
+    releaseBirds: true
+    releaseClouds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -571,6 +578,9 @@
       eggRiseSeconds: 4.500000
       eggStartDepthCm: !<float> 320.000000
       eggGlideSeconds: !<float> 3.000000
+      launchEgg: true
+      releaseBirds: !<float> 5.000000
+      releaseClouds: !<float> 4.000000
   ScriptTypes:
     "":
       {}

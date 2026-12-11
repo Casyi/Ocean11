@@ -312,7 +312,7 @@
 - !<SceneObject/03ceae8b-bfc2-41ce-a74a-e8bf40abd719>
   PrefabRemaps:
     []
-  Name: MagritteSpheres
+  Name: StoryVoice and Font
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
@@ -323,10 +323,6 @@
   Children:
     []
   Components:
-    - !<own> 6c115daf-0938-4a27-b758-8d8171557f1b
-    - !<own> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
-    - !<own> 8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54
-    - !<own> f08f50b5-f041-4a6f-abb0-bb51b800590c
     - !<own> 4a701626-4287-4c88-8779-0dec9f1afb41
     - !<own> 43c70ec6-8631-4008-a291-aa09dde86389
 - !<SceneObject/03e5d190-5009-4724-a2a6-73358244de01>
@@ -1289,21 +1285,6 @@
   BlendNormals: false
   BlendShapes:
     Key 1: 0.000000
-- !<SceneObject/2d5198ce-4e52-4eb4-a303-dd824a80cfee>
-  PrefabRemaps:
-    []
-  Name: Apple
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 4d64527c-47b9-4c04-a873-469042fdfcb7
 - !<RenderMeshVisual/2ed54ed7-9ddb-4743-8ff1-c85a7d6252e0>
   PrefabRemaps:
     []
@@ -1715,21 +1696,6 @@
     - !<own> 79e17391-8d41-4561-af95-04a7e0fb4d50
   Components:
     []
-- !<SceneObject/451f6d26-e5e8-4996-ab19-af60b1ff5269>
-  PrefabRemaps:
-    []
-  Name: Scenes
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 8d293b8a-a353-41ba-88b9-90fdf0bb4534
-  Components:
-    []
 - !<SceneObject/458078e8-16e3-4f40-84ec-9e3005412de3>
   PrefabRemaps:
     []
@@ -1775,7 +1741,9 @@
     enterSeconds: true
     labelScale: true
     paintingAction: true
+    editorMemory: true
     testAtStart: true
+    testPhoto: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1791,9 +1759,9 @@
       enterSeconds: 1.300000
       labelScale: 2.500000
       paintingAction: drop
-      editorMemory: !<reference.GaussianSplattingAsset> 6a523999-abbc-4e32-b5ec-b371d6e5d466
+      editorMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       testAtStart: false
-      testPhoto: !<reference.Texture> 1b4b12af-c7a4-4eb0-9c0a-a016973bbc8c
+      testPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     "":
       {}
@@ -1901,26 +1869,6 @@
     []
   Components:
     - !<own> 3c1a0b28-9099-4181-9d92-51846f246aa4
-- !<RenderMeshVisual/4d64527c-47b9-4c04-a873-469042fdfcb7>
-  PrefabRemaps:
-    []
-  Name: Apple
-  Enabled: true
-  RenderOrder: 0
-  StretchMode: Stretch
-  VerticalAlignment: Center
-  HorizontalAlignment: Center
-  MeshShadowMode: None
-  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
-  ShadowDensity: 1.000000
-  Materials:
-    - !<reference> b4422dd6-86b1-4e4d-98d6-bcdbc44abfb7
-  Mesh: !<reference> 6e52c47c-78ac-4f3a-a40f-35c736d765cf
-  Skin: !<reference> 00000000-0000-0000-0000-000000000000
-  BlendShapesEnabled: true
-  BlendNormals: false
-  BlendShapes:
-    {}
 - !<SceneObject/4f3aada0-45fd-470f-a409-d6ebe867bda2>
   PrefabRemaps:
     []
@@ -2310,32 +2258,6 @@
     []
   Components:
     []
-- !<ScriptComponent/641f0d5a-ea05-4c58-a5ef-6354f78966bb>
-  PrefabRemaps:
-    []
-  Name: BreadTable
-  Enabled: true
-  ScriptAsset: !<reference> b760ae8c-9fe8-4d8e-92bc-4455902780ec
-  ScriptInputsDefault:
-    testAtStart: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      sphereMesh: !<reference.RenderMesh> ee06c70a-ca3f-459c-8883-dcfcac1553d2
-      material: !<reference.Material> 55a21c28-096f-45d1-9ad8-461c21d3a3cd
-      tablePrefab: !<reference.ObjectPrefab> 3d2cf98b-bf17-4e19-ad0b-bdb74c280192
-      breadPrefab: !<reference.ObjectPrefab> a33fd54e-3013-4b37-bc6a-b6681f325a57
-      baguettePrefab: !<reference.ObjectPrefab> 9722817a-3c69-4776-aee9-0d97a885d57e
-      glassPrefab: !<reference.ObjectPrefab> 4431bcf8-d10f-4462-aef8-5678fc062cc5
-      bottlePrefab: !<reference.ObjectPrefab> 7fd06671-ecd3-4689-b6b8-acb060a280f2
-      framePrefab: !<reference.ObjectPrefab> e257c56a-9837-4b70-b984-02ae1279e7bf
-      skyTexture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
-      labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
-      testAtStart: false
-  ScriptTypes:
-    "":
-      {}
 - !<ScriptComponent/6421310e-0c16-4a12-849a-006eff40d808>
   PrefabRemaps:
     []
@@ -2354,9 +2276,10 @@
     doveLeads: true
     leadDelaySeconds: true
     roomRadiusCm: true
-    moveOnAfterPlay: true
     moveOnAnyway: true
     testLeadAfter: true
+    buttonTemplate: true
+    labelTemplate: true
     testPhotoAfter: true
     debug: true
   ScriptTypesDefault:
@@ -2390,17 +2313,12 @@
       markerMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
       doveLeads: true
       leadDelaySeconds: !<float> 12.000000
-      magritte: !<MappingBased.AssignableType_1> 6c115daf-0938-4a27-b758-8d8171557f1b
-      breadTable: !<MappingBased.AssignableType_2> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
-      weird: !<MappingBased.AssignableType_3> 8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54
       maxPlaceCm: !<float> 150.000000
       roomRadiusCm: !<float> 250.000000
-      apple: !<MappingBased.AssignableType_4> e8fc1af5-d8e6-400e-90ca-fc430936315b
-      moveOnAfterPlay: !<float> 6.000000
       moveOnAnyway: !<float> 45.000000
       testLeadAfter: !<float> 0.000000
-      buttonTemplate: !<reference.SceneObject> b655af19-d839-48aa-84a9-488700fb15e2
-      labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
+      buttonTemplate: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      labelTemplate: !<reference.Text> 00000000-0000-0000-0000-000000000000
       testPhotoAfter: !<float> 0.000000
       debug: true
   ScriptTypes:
@@ -2421,27 +2339,6 @@
     []
   Components:
     - !<own> 7204fb13-59f0-483c-9251-6e1735bd8cc6
-- !<SceneObject/67a82541-e890-4161-98d8-53381824d200>
-  PrefabRemaps:
-    - 2d5198ce-4e52-4eb4-a303-dd824a80cfee: 0042d157-d570-4d13-71cc-509745270a38
-    - 451f6d26-e5e8-4996-ab19-af60b1ff5269: 64c49ce4-3e1b-4257-53ec-1e25a3771625
-    - 4d64527c-47b9-4c04-a873-469042fdfcb7: c4f5546f-b23a-45e8-5d7e-ceb6db053271
-    - 67a82541-e890-4161-98d8-53381824d200: 21ecd149-eaa6-4116-4f7d-a03615c985fe
-    - 8d293b8a-a353-41ba-88b9-90fdf0bb4534: 401a5086-18ea-4bab-40c7-8f45f6dcec91
-    - 8d9ea04c-01a3-4fb4-a338-50c727a54c5e: 26886b09-36fe-445b-42b0-e54eae422dde
-    - e8fc1af5-d8e6-400e-90ca-fc430936315b: 6c1c4b47-89be-4e37-511e-5a872b8b974a
-  Name: F_AppleInTheWay
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 8d9ea04c-01a3-4fb4-a338-50c727a54c5e
-  Components:
-    - !<own> e8fc1af5-d8e6-400e-90ca-fc430936315b
 - !<SceneObject/67a8eb26-f953-4902-8ca0-69bb176ae537>
   PrefabRemaps:
     []
@@ -2629,38 +2526,6 @@
     - !<own> 29951a69-9adf-4cad-af04-f95ee84a3658
     - !<own> d7cf48e2-0139-4d4d-8bb1-a61ce66a2cb5
     - !<own> 47dbad34-96e0-4989-b83e-0139e02580d9
-- !<ScriptComponent/6c115daf-0938-4a27-b758-8d8171557f1b>
-  PrefabRemaps:
-    []
-  Name: MagritteSpheres
-  Enabled: true
-  ScriptAsset: !<reference> fa6cf509-5ace-469d-bb8b-eeccd54c620e
-  ScriptInputsDefault:
-    diameterCm: true
-    maxSpheres: true
-    labelScale: true
-    testSpawnAtStart: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      sphereMesh: !<reference.RenderMesh> ee06c70a-ca3f-459c-8883-dcfcac1553d2
-      sphereMaterial: !<reference.Material> 55a21c28-096f-45d1-9ad8-461c21d3a3cd
-      skyTexture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
-      labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
-      baguetteMesh: !<reference.RenderMesh> a297847d-3616-4d5a-bd37-eefddd306608
-      baguetteMaterial: !<reference.Material> 546da554-fdf2-4bee-be38-889872650bb7
-      wayThings: !<reference.RenderMeshVisual[]>
-        - !<reference> 4d64527c-47b9-4c04-a873-469042fdfcb7
-        - !<reference> 18afd828-1f18-4296-9fe1-359c54fc576c
-      diameterCm: !<float> 22.000000
-      maxSpheres: !<float> 9.000000
-      labelScale: 1.600000
-      spawnOnLead: false
-      testSpawnAtStart: false
-  ScriptTypes:
-    "":
-      {}
 - !<ScriptComponent/6d8290d8-36b4-4cae-9771-313636cbb640>
   PrefabRemaps:
     []
@@ -2722,7 +2587,7 @@
       skyTitle: Something is coming
       skyHint: Look down into the hole.
       eggTitle: Tap the shell
-      eggHint: ""
+      eggHint: Grab it with your hand and put it down on the floor.
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
@@ -3430,39 +3295,6 @@
     - !<own> dd18fbb1-90e3-4f16-a852-1b346be61b63
   Components:
     []
-- !<ScriptComponent/8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54>
-  PrefabRemaps:
-    []
-  Name: WeirdReality
-  Enabled: true
-  ScriptAsset: !<reference> e2dee423-4e05-428f-b4ca-cb99dcd04e17
-  ScriptInputsDefault:
-    testAtStart: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      sphereMesh: !<reference.RenderMesh> ee06c70a-ca3f-459c-8883-dcfcac1553d2
-      material: !<reference.Material> 55a21c28-096f-45d1-9ad8-461c21d3a3cd
-      skyTexture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
-      manPrefab: !<reference.ObjectPrefab> 69a6375e-448d-4116-aee4-593f015c240b
-      eyePrefab: !<reference.ObjectPrefab> c069b535-7f97-4dca-b315-0b1483ed5583
-      faceSpherePrefab: !<reference.ObjectPrefab> e8b42c75-2548-40bd-9745-b0d54e9df4fb
-      hatPrefab: !<reference.ObjectPrefab> a4fb74dd-93d2-444f-815a-46a2027d8535
-      cloudPrefab: !<reference.ObjectPrefab> a9056088-b13b-4bec-9685-aacbe03296a0
-      cagePrefab: !<reference.ObjectPrefab> 92f3bfbe-3b67-41e4-910b-3741443c0dca
-      applePrefab: !<reference.ObjectPrefab> 8afbf524-4798-4dbc-bf38-afb993401e73
-      pigeonHeadPrefab: !<reference.ObjectPrefab> 7d00ee82-b153-4b94-923b-a85130390fd3
-      leafPigeonPrefab: !<reference.ObjectPrefab> afc7a2a2-f8e9-441c-83d0-04398733c810
-      stonePigeonPrefab: !<reference.ObjectPrefab> d8763312-5a1c-4b1b-b342-272aa60d5ea0
-      cloudTextures: !<reference.Texture[]>
-        - !<reference> 06631653-0ee6-48e9-b5db-5f293563bc03
-        - !<reference> ff59f254-14b7-40a6-b676-241276a3d0a2
-        - !<reference> 1b4b12af-c7a4-4eb0-9c0a-a016973bbc8c
-      testAtStart: false
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/8be204be-aa38-4500-b623-2f83036f705e>
   PrefabRemaps:
     []
@@ -3497,42 +3329,6 @@
   ScriptTypes:
     "":
       {}
-- !<SceneObject/8d293b8a-a353-41ba-88b9-90fdf0bb4534>
-  PrefabRemaps:
-    []
-  Name: Scene
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 2d5198ce-4e52-4eb4-a303-dd824a80cfee
-  Components:
-    []
-- !<SceneObject/8d9ea04c-01a3-4fb4-a338-50c727a54c5e>
-  PrefabRemaps:
-    - 2d5198ce-4e52-4eb4-a303-dd824a80cfee: f3c66427-0af3-4129-5ea4-2f33839b7d5f
-    - 451f6d26-e5e8-4996-ab19-af60b1ff5269: d95a69b4-5f2a-4ee2-6439-52f091114549
-    - 4d64527c-47b9-4c04-a873-469042fdfcb7: b01ce4c1-5ad5-449b-7ee2-1300e9cde080
-    - 4fea188f-fde7-4379-99e4-fdd5f195d38b: 491e8a30-5e80-4bcc-65c3-bc1c52b88abe
-    - 8d293b8a-a353-41ba-88b9-90fdf0bb4534: 4d93ee20-b762-47e3-4f8e-f3e61a4f5709
-    - 8d9ea04c-01a3-4fb4-a338-50c727a54c5e: 16e63922-83e9-4083-6317-40f0c30f49a7
-    - df30ed26-1b99-4035-95fc-cbda772fbbb9: 34a85347-e56a-441d-587a-288415929d94
-  Name: Apple
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    - !<own> 451f6d26-e5e8-4996-ab19-af60b1ff5269
-  Components:
-    []
 - !<SceneObject/8f43c489-b347-4c5a-9938-24ba2f6d8683>
   PrefabRemaps:
     []
@@ -4880,7 +4676,6 @@
     - !<own> 60110da1-df55-42cc-8d94-0640842623b4
     - !<own> c2819cb2-33ed-4fb7-805a-83b93cae27e8
     - !<own> 03ceae8b-bfc2-41ce-a74a-e8bf40abd719
-    - !<own> 67a82541-e890-4161-98d8-53381824d200
   Components:
     []
 - !<SceneObject/d029bf48-19f5-41ef-add6-c6cc721f8ad4>
@@ -5145,6 +4940,7 @@
     testMemory: true
     landing: true
     photoBirdsOnly: true
+    eatenPhotosMakeMemories: true
     circleDistance: true
   ScriptTypesDefault:
     {}
@@ -5160,6 +4956,7 @@
       testMemory: !<reference.GaussianSplattingAsset> 00000000-0000-0000-0000-000000000000
       landing: floor
       photoBirdsOnly: true
+      eatenPhotosMakeMemories: true
       circleDistance: !<float> 70.000000
   ScriptTypes:
     "":
@@ -5608,55 +5405,6 @@
     []
   Components:
     - !<own> 02e212d3-6e8e-4318-bf82-8ba865e69133
-- !<ScriptComponent/e8fc1af5-d8e6-400e-90ca-fc430936315b>
-  PrefabRemaps:
-    []
-  Name: AppleInTheWay
-  Enabled: true
-  ScriptAsset: !<reference> 7277a619-a4e3-47da-92e8-53252170e1bb
-  ScriptInputsDefault:
-    camera: true
-    size: true
-    throwGain: true
-    grabMargin: true
-    minDistance: true
-    startAtSpot: true
-    spotHeight: true
-    ringRadius: true
-    eyeHeight: true
-    coverFaces: true
-    faceGap: true
-    debug: true
-    waitForStop: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      apple: !<reference.SceneObject> 8d9ea04c-01a3-4fb4-a338-50c727a54c5e
-      camera: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      size: !<float> 24.000000
-      distance: !<float> 85.000000
-      stiffness: !<float> 38.000000
-      bounce: 0.450000
-      hitBounce: 0.250000
-      throwGain: !<float> 1.000000
-      spin: 0.850000
-      grabMargin: !<float> 5.000000
-      minDistance: !<float> 35.000000
-      startAtSpot: true
-      spotAhead: !<float> -350.000000
-      spotSide: !<float> 0.000000
-      spotHeight: !<float> 110.000000
-      triggerRadius: !<float> 140.000000
-      ringRadius: !<float> 35.000000
-      eyeHeight: !<float> 160.000000
-      coverFaces: true
-      faceGap: !<float> 22.000000
-      debug: false
-      waitForStop: false
-  ScriptTypes:
-    "":
-      {}
 - !<ScriptComponent/e990028c-470a-425e-afa6-4fe1e96a6f4c>
   PrefabRemaps:
     []
@@ -5799,27 +5547,6 @@
     []
   Components:
     - !<own> 18afd828-1f18-4296-9fe1-359c54fc576c
-- !<ScriptComponent/f08f50b5-f041-4a6f-abb0-bb51b800590c>
-  PrefabRemaps:
-    []
-  Name: EditorShortcut
-  Enabled: true
-  ScriptAsset: !<reference> 6243a25b-83c5-4a0d-9b20-b8c231a49d8e
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      startAt: desk
-      breadTable: !<MappingBased.AssignableType_1> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
-      magritte: !<MappingBased.AssignableType_2> 6c115daf-0938-4a27-b758-8d8171557f1b
-      weird: !<MappingBased.AssignableType_3> 8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54
-      pause: !<reference.ScriptComponent[]>
-        - !<reference> 3c1a0b28-9099-4181-9d92-51846f246aa4
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/f0dfcbb1-4e33-4a2a-b7f1-0e5626246cc5>
   PrefabRemaps:
     []

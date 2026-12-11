@@ -11,6 +11,11 @@
 // The card is a copy of CaptureFlow's photo card (same frame and look), with the place picture.
 // Owns: the carrier dove's flight and the place card. Talks to other areas only through GameBus.
 // Must NOT: find other areas' objects by name.
+//
+// Clean flow (branch clean-flow): every stop is a plain photo stop. The dove leads to a light on
+// the floor, the wearer takes a picture there, the dove eats it and grows, then Continue or Home.
+// The add-ons along the way (bread table, Magritte spheres, the apple in the way, the weird
+// reality and its apple ending) were taken out of this branch; they live on integrated-scene.
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { GameBus } from "../../Core/Scripts/GameBus"
@@ -20,10 +25,6 @@ import { Prompts } from "../../Core/Scripts/Prompts"
 import { Sounds } from "../../Core/Scripts/Sounds"
 import { Floor } from "../../Core/Scripts/Floor"
 import { PhotoCta } from "./PhotoCta"
-import { MagritteSpheres } from "../../World/MagritteSpheres"
-import { AppleInTheWay } from "../../WalkExperience/AppleInTheWay"
-import { BreadTable } from "../../World/BreadTable"
-import { WeirdReality } from "../../World/WeirdReality"
 import { StoryVoice } from "../../World/StoryVoice"
 
 const ARRIVE_SEC = 4.5
@@ -129,36 +130,12 @@ export class PlaceCourier extends BaseScriptComponent {
   leadDelaySeconds: number = 12
 
   @input
-  @allowUndefined
-  @hint("Magritte objects: one appears at each place the dove leads to (discover it, then the dove leads on)")
-  magritte: MagritteSpheres
-
-  @input
-  @allowUndefined
-  @hint("The first place: a table with a bread to stretch into a baguette, then poke for the birds")
-  breadTable: BreadTable
-
-  @input
-  @allowUndefined
-  @hint("After the desk the dove stops leading: the weird reality to explore (rain of tiny men, the headless man, watching eyes)")
-  weird: WeirdReality
-
-  @input
   @hint("Farthest a place may be, cm: close to the wearer, so it is never in or past a wall.")
   maxPlaceCm: number = 150
 
   @input
   @hint("Every place stays within this distance of where the floor broke, cm (keeps the walk inside the room)")
   roomRadiusCm: number = 250
-
-  @input
-  @allowUndefined
-  @hint("Scobel's apple (Wait For Stop on): it waits at the second stop and gets in your way")
-  apple: AppleInTheWay
-
-  @input
-  @hint("Seconds after playing with the place's object before the dove leads on")
-  moveOnAfterPlay: number = 6
 
   @input
   @hint("Seconds at a place before the dove leads on even if nothing was touched")
@@ -203,9 +180,8 @@ export class PlaceCourier extends BaseScriptComponent {
   private placeSpot = vec3.zero()
   private holeCenter: vec3 | null = null
   private arrivedAt = -1
-  private playedAt = -1
-  // The walk: a sphere to poke, Scobel's apple, then the photo spot (the last stop).
-  private static readonly STOPS = ["float", "apple", "sky"]
+  // The walk: three plain photo stops.
+  private static readonly STOPS = ["photo", "photo", "photo"]
   private stopKind(): string {
     return PlaceCourier.STOPS[Math.min(this.visits, PlaceCourier.STOPS.length - 1)]
   }
@@ -253,14 +229,6 @@ export class PlaceCourier extends BaseScriptComponent {
       if (this.stage === Stage.Walking) this.walkHint = "" // refresh the prompt
     })
     GameBus.onCourierDeparted.add(() => this.photoAtPlace())
-    if (this.magritte) {
-      this.magritte.onPlayed(() => {
-        if (this.stage === Stage.Arrived && this.playedAt < 0) {
-          this.playedAt = getTime()
-          Prompts.flash("Strange, isn't it?", "Look at it a moment.", 3)
-        }
-      })
-    }
     this.createEvent("OnDestroyEvent").bind(() => GameBus.chickFollowing.remove(onFollow))
     this.log("ready, the dove comes " + this.delaySeconds + " s after the chick starts following")
   }
@@ -295,7 +263,7 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.stage === Stage.Kept && now - this.lastProbe > PROBE_EVERY_SEC) this.probe(head, now)
     if (this.stage === Stage.Kept && now - this.stageStart > FOLD_SEC + 1.5) this.showPlace(head, now)
     else if (this.stage === Stage.Walking) this.updateWalking(head, now)
-    else if (this.stage === Stage.Arrived && this.doveLeads && this.stopKind() !== "photo") this.updateDiscover(now)
+    else if (this.stage === Stage.Arrived && this.doveLeads) this.updateAtStop(now)
     else if (this.stage === Stage.Deciding) this.updateDeciding(now)
     if (this.testPhotoAfter > 0 && this.stage === Stage.Arrived && now - this.arrivedAt > this.testPhotoAfter) this.decide(now, true)
     if (this.testPhotoAfter > 0 && this.stage === Stage.Deciding && this.choiceShown && now - this.decideAt > 2 + this.testPhotoAfter) this.choose(this.isLastStop() ? "home" : "continue")
@@ -498,15 +466,6 @@ export class PlaceCourier extends BaseScriptComponent {
       this.marker.getTransform().setWorldPosition(this.placeSpot)
       this.marker.enabled = true
     }
-    if (this.doveLeads && this.stopKind() === "apple" && this.apple) {
-      this.apple.waitAt(this.placeSpot)
-      if (this.marker) this.marker.enabled = false // the apple has its own ring
-    }
-    if (this.doveLeads && this.stopKind() === "float" && this.breadTable) {
-      // The table stands there from the start: the wearer sees it and knows where to go.
-      this.breadTable.begin(this.placeSpot, eye)
-      if (this.marker) this.marker.enabled = false
-    }
     if (this.doveLeads) {
       Prompts.show("Follow your dove", "It knows a place.")
       StoryVoice.say(16)
@@ -548,108 +507,28 @@ export class PlaceCourier extends BaseScriptComponent {
     // The dove circles and flies off: the wearer plays here alone; it comes back for the picture.
     if (this.doveLeads) GameBus.doveAway.invoke()
     this.arrivedAt = now
-    this.playedAt = -1
-    const stop = this.doveLeads ? this.stopKind() : "photo"
     GameBus.photoToBird = false
-    if (stop === "float" && this.breadTable) {
-      // Stop 1 teaches STRETCH: a bread on a table; pull it into a baguette, poke it (crumbs),
-      // the sky birds come to eat, then the dove lands on the table and asks for a picture.
-      GameBus.photoToBird = true
-      const spot = this.placeSpot
-      if (!this.breadTable.isActive()) this.breadTable.begin(spot, eye)
-      this.breadTable.arm({
-        onBaguette: () => {
-          Prompts.focusOn(() => spot)
-          Prompts.show("A baguette!", "Poke it")
-        },
-        onCrumbs: () => {
-          // Crumbs, sky pigeons, and from here on the world is Magritte's.
-          Prompts.focusOn(null)
-          Prompts.flash("Look who's hungry", "", 3)
-          if (this.magritte) this.magritte.trip(spot)
-        },
-        onDrank: () => {
-          // From here on the world is Magritte's.
-          Prompts.focusOn(null)
-          Prompts.flash("Oh, so refreshing...", "", 2.5)
-          const later = (sec: number, fn: () => void) => {
-            const ev = this.createEvent("DelayedCallbackEvent")
-            ev.bind(fn)
-            ev.reset(sec)
-          }
-          later(2.8, () => Prompts.flash("Oh... was it the water?", "", 2.5))
-          later(5.6, () => {
-            Prompts.flash("Or something else?", "", 3)
-            this.breadTable.showBread()
-          })
-          later(8.8, () => {
-            Prompts.focusOn(() => spot)
-            Prompts.show("Where did that bread come from?", "Pinch it and pull, to stretch it")
-          })
-        },
-        onEating: () => {
-          this.playedAt = getTime()
-          GameBus.doveLandOn.invoke(this.breadTable.doveSpot())
-          Sounds.play("chick_chirp", spot)
-        },
-      })
-      Prompts.focusOn(() => spot)
-      Prompts.show("A glass of sky", "Pick up the glass and drink")
-    } else if (stop === "apple" && this.apple) {
-      Prompts.focusOn(() => this.placeSpot)
-      Prompts.show("An apple is in the way", "Push it, hit it, or pinch and pull it")
-    } else if ((stop === "float" || stop === "sky") && this.magritte) {
-      // One strange thing to discover here, floating at chest height just past the spot. The poke
-      // was learned on the egg: the first place teaches the next power, pinch and pull.
-      const kind = stop === "float" ? "stretch" : stop
-      const away = new vec3(this.placeSpot.x - eye.x, 0, this.placeSpot.z - eye.z)
-      const u = away.length > 1 ? away.normalize() : this.flatForward(head)
-      const at = new vec3(this.placeSpot.x + u.x * 40, Math.max(Floor.y() + 70, eye.y - 45), this.placeSpot.z + u.z * 40)
-      this.magritte.spawnAt(at, kind)
-      Prompts.focusOn(() => at)
-      Prompts.show(kind === "sky" ? "A piece of sky" : "Something strange is here", MagritteSpheres.labelFor(kind))
-    } else {
-      Prompts.focusOn(() => this.placeSpot)
-      Prompts.show("One last picture, so it remembers", "Turn your left palm to you, poke Photo")
-    }
+    // Every stop is a photo stop: the picture is asked for right away.
+    this.askPhoto(now)
     Sounds.play("egg_select", this.placeSpot)
     StoryVoice.say(18)
     this.setStage(Stage.Arrived, now)
     this.log("place reached")
   }
 
-  /** At a place: once the wearer has played with its object (or after a while), the dove leads on. */
   private askedPhotoAt = -1
 
-  /** At a stop: play with its object, then a picture so the dove remembers it; the picture leads on. */
-  private updateDiscover(now: number) {
-    // The apple counts as played once it has flown to the wearer; give it a little longer.
-    if (this.stopKind() === "apple" && this.apple && this.playedAt < 0 && this.apple.isTriggered()) this.playedAt = now
-    const wait = this.stopKind() === "apple" ? this.moveOnAfterPlay + 8 : this.moveOnAfterPlay
-    const played = this.playedAt >= 0 && now - this.playedAt > wait
-    const bread = this.stopKind() === "float" && this.breadTable && this.breadTable.isActive()
-    if (bread) {
-      // The bread stop goes at the wearer's pace: the picture comes once the birds are eating.
-      if (this.askedPhotoAt < 0 && this.breadTable.isReady() && now - this.playedAt > 2) this.askPhoto(now)
-      if (this.askedPhotoAt >= 0 && now - this.askedPhotoAt > this.moveOnAnyway + 30) this.decide(now, false)
-      return
-    }
-    if (this.askedPhotoAt < 0 && (played || now - this.arrivedAt > 20)) this.askPhoto(now)
-    // Nobody takes the picture: the dove leads on anyway after a while.
+  /** At a stop: wait for the picture; nobody takes one, the dove leads on anyway after a while. */
+  private updateAtStop(now: number) {
     if (now - this.arrivedAt > this.moveOnAnyway + 15) this.decide(now, false)
   }
 
   private askPhoto(now: number) {
     this.askedPhotoAt = now
     Prompts.focusOn(() => this.placeSpot)
-    const k = this.stopKind()
-    if (k === "float" && this.breadTable && this.breadTable.isActive()) {
-      Prompts.show("Is this real? Take a picture of it", "Make a frame with both hands")
-      this.log("asking for a picture (two-hand frame)")
-      return
-    }
-    const title = k === "apple" ? "Hide a face behind the apple" : k === "sky" ? "Catch the sky in a picture" : "Photograph the impossible"
-    Prompts.show(title, "Then turn your left palm to you and poke Photo. Your dove eats pictures.")
+    const last = this.visits + 1 >= PlaceCourier.STOPS.length
+    Prompts.show(last ? "One last picture, so it remembers" : "Take a picture, so it remembers",
+      "Turn your left palm to you and poke Photo. Your dove eats pictures.")
     this.log("asking for a picture")
   }
 
@@ -707,12 +586,8 @@ export class PlaceCourier extends BaseScriptComponent {
   private homeSpot: vec3 | null = null
   private homingStart = 0
 
-  /** The stop is over: its things go, the dove grows if it ate the picture, then the choice. */
+  /** The stop is over: the dove grows if it ate the picture, then the choice. */
   private decide(now: number, ate: boolean) {
-    const asBird = GameBus.photoToBird
-    if (this.stopKind() === "apple" && this.apple) this.apple.goAway()
-    if (this.magritte) this.magritte.clearAll()
-    if (this.breadTable && this.breadTable.isActive()) this.breadTable.clear()
     GameBus.photoToBird = false
     if (ate) {
       GameBus.doveGrow.invoke(this.visits + 1)
@@ -722,20 +597,6 @@ export class PlaceCourier extends BaseScriptComponent {
         Prompts.flash("See? Stronger already", "Your dove grew", 3)
         StoryVoice.say(21)
       })
-    }
-    if (asBird && this.visits === 0 && this.weird) {
-      // The dove has taught everything: it stops leading. Explore, and take pictures of what is strange.
-      const at = this.placeSpot
-      GameBus.photoToBird = true
-      this.setStage(Stage.Done, now)
-      const ev = this.createEvent("DelayedCallbackEvent")
-      ev.bind(() => {
-        Prompts.flash("Your dove lets you go now", "Its memories are strange. Touch everything", 5)
-        this.weird.begin(at)
-      })
-      ev.reset(StoryVoice.busy() ? 9 : 4)
-      this.log("the dove stops leading: free exploring")
-      return
     }
     this.decideAt = now + (ate ? 3.5 : 0.5)
     this.choiceShown = false

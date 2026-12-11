@@ -582,9 +582,12 @@
     arriveWithinMetres: true
     startPlace: true
     nextPlaceAfterSeconds: true
+    askAfterArriving: true
+    imHereAfterSeconds: true
     findingText: true
     arrivedText: true
     lastPlaceText: true
+    goHomeText: true
     previewStartMetres: true
     previewArriveAfterSeconds: true
   ScriptTypesDefault:
@@ -609,9 +612,12 @@
       arriveWithinMetres: !<float> 25.000000
       startPlace: 0
       nextPlaceAfterSeconds: !<float> 8.000000
+      askAfterArriving: true
+      imHereAfterSeconds: !<float> 60.000000
       findingText: Finding the sky…
       arrivedText: "You're here. Take a picture."
       lastPlaceText: That was the last place.
+      goHomeText: See you next time.
       previewStartMetres: !<float> 120.000000
       previewArriveAfterSeconds: !<float> 6.000000
   ScriptTypes:

@@ -36,6 +36,9 @@
     eggRiseSeconds: false
     eggStartDepthCm: false
     holeRadiusCm: false
+    launchEgg: false
+    releaseBirds: false
+    releaseClouds: false
     spotlightHeightCm: false
     withBird: false
   ScriptTypesHidden:
@@ -56,6 +59,9 @@
       eggRiseSeconds: 4.500000
       eggStartDepthCm: !<float> 320.000000
       eggGlideSeconds: !<float> 3.000000
+      launchEgg: true
+      releaseBirds: !<float> 5.000000
+      releaseClouds: !<float> 4.000000
   ScriptTypes:
     -
       {}
@@ -69,3 +75,6 @@
     - '// @input float eggRiseSeconds = 9 {"hint":"Seconds the egg on its cloud takes to rise from deep in the sky to just above the floor (no bird)"}'
     - '// @input float eggStartDepthCm = 320 {"hint":"How deep below the floor (cm) the egg on its cloud starts, far down in the sky under the hole (no bird)"}'
     - '// @input float eggGlideSeconds = 3 {"hint":"Seconds the egg then takes to glide from above the hole to its spot in front of the wearer (no bird)"}'
+    - '// @input bool launchEgg = true {"hint":"The opening: sky birds fly out free, clouds rise and stop, the egg is shot out onto one cloud, the others sink away (no bird)"}'
+    - '// @input float releaseBirds = 5 {"hint":"Sky birds that fly out of the hole when it opens"}'
+    - "// @input float releaseClouds = 4 {\"hint\":\"Clouds that rise out of the hole besides the egg's own\"}"
