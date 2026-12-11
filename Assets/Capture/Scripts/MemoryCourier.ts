@@ -379,7 +379,7 @@ export class MemoryCourier extends BaseScriptComponent {
     let flat = new vec3(toUser.x, 0, toUser.z)
     if (flat.length < 0.01) flat = new vec3(0, 0, 1)
     t.setWorldRotation(quat.lookAt(flat.normalize(), vec3.up()))
-    this.sfx("memory_land", spot)
+    // (no sound: Justin, 11 Dec)
     const mem = p ? this.memoryOf(p) : null
     if (mem && this.splatDrop) {
       // "hand" mode: the memory stays where it was let go (anchor does not follow anything).

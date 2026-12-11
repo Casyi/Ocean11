@@ -323,7 +323,7 @@ export class MemoryMuseum extends BaseScriptComponent {
       return
     }
     print("[MemoryMuseum] stepping into " + id)
-    Sounds.play("memory_open", p.root.getTransform().getWorldPosition())
+    // (no sound: Justin, 11 Dec)
     Prompts.hide()
     for (const o of this.paintings) if (o !== p) o.root.enabled = false
     this.entering = p
@@ -344,7 +344,7 @@ export class MemoryMuseum extends BaseScriptComponent {
     this.pullT = 0
     this.pullMem = mem
     this.courier.particles.pullFrom(card, face, entry ? entry.photo : null, cam)
-    Sounds.play("memory_open", card.getTransform().getWorldPosition())
+    // (no sound: Justin, 11 Dec)
     Prompts.focusOn(null)
     Prompts.show("Its memory pours out", "Carry it, and let go where it should live")
     print("[MemoryMuseum] pulling the memory out of " + p.id)
@@ -372,7 +372,7 @@ export class MemoryMuseum extends BaseScriptComponent {
       const to = Head.position().sub(spot)
       const flat = new vec3(to.x, 0, to.z)
       anchor.getTransform().setWorldRotation(quat.lookAt(flat.length > 0.01 ? flat.normalize() : new vec3(0, 0, 1), vec3.up()))
-      Sounds.play("memory_open", spot)
+      // (no sound: Justin, 11 Dec)
       if (mem) this.courier.splatDrop.show(mem, anchor, "floor", "museum_" + id)
       this.courier.particles.fadeOut(0.4, 1.4)
       this.dropped++

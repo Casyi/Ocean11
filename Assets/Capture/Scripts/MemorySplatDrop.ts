@@ -57,7 +57,7 @@ export class MemorySplatDrop extends BaseScriptComponent {
   show(asset: GaussianSplattingAsset, anchor: SceneObject, landing: string, key: string = "default"): void {
     this.clear(key)
     if (!asset || !anchor) return
-    Sounds.play("splat_grow", anchor)
+    // (no sound: Justin, 11 Dec)
     const limit = Math.max(1, this.maxSplats || 3)
     while (this.splats.length >= limit) {
       const old = this.splats.shift()

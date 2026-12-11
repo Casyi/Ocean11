@@ -109,7 +109,7 @@ export class PlaceStories extends BaseScriptComponent {
     // Area C: the walk to the place starts, so the place view is over.
     const onDone = () => {
       if (this.handle) {
-        Sounds.play("memory_fade", this.handle.getSceneObject())
+        // (no sound: Justin, 11 Dec)
         this.handle.fadeOut(FADE_SECONDS)
       }
     }
@@ -129,7 +129,7 @@ export class PlaceStories extends BaseScriptComponent {
       return
     }
     this.stopStory()
-    Sounds.play("place_appear", this.handle ? this.handle.getSceneObject() : null)
+    // (no sound: Justin, 11 Dec)
     const b = BOUNDS[splat.name]
     if (b) {
       this.handle.showMemory(splat, {center: new vec3(b[0], b[1], b[2]), size: new vec3(b[3], b[4], b[5])} as MemoryBounds)

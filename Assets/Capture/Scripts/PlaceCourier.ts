@@ -375,7 +375,7 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.stage !== Stage.Hovering) return
     const now = getTime()
     const cardAt = this.card.getTransform().getWorldPosition()
-    Sounds.play("memory_open", cardAt)
+    // (no sound: Justin, 11 Dec)
     // The walk's place for this stop (one per Brussels splat).
     const place = WALK_PLACES[this.visits % WALK_PLACES.length]
     this.deliveries++
@@ -502,7 +502,7 @@ export class PlaceCourier extends BaseScriptComponent {
       Prompts.focusOn(() => this.placeSpot)
       Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
     }
-    Sounds.play("egg_place", this.placeSpot)
+    // (no sound: Justin, 11 Dec)
     this.setStage(Stage.Walking, now)
     this.log("place marked at " + this.placeSpot.toString())
   }
