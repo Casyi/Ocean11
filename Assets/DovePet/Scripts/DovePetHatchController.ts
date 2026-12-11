@@ -420,7 +420,18 @@ export class DovePetHatchController extends BaseScriptComponent {
    * Hatch the egg at position. With landAt, the egg hatches where it floats (position, in the
    * air) and the chick jumps down from there to landAt on the floor.
    */
-  playHatch(egg: SceneObject, element: EggElement, position: vec3, viewerPosition: vec3, landAt: vec3 | null = null): void {
+  /**
+   * Starts the hatch. The egg hops from where it is onto `position`; with `alreadyDown` it has
+   * just been set down there by hand, so it skips the hop and goes straight to the wobble.
+   */
+  playHatch(
+    egg: SceneObject,
+    element: EggElement,
+    position: vec3,
+    viewerPosition: vec3,
+    landAt: vec3 | null = null,
+    alreadyDown: boolean = false
+  ): void {
     if (!this.wired) {
       print("[DovePetHatchController] playHatch ignored - babyDove not wired.")
       return
@@ -451,6 +462,14 @@ export class DovePetHatchController extends BaseScriptComponent {
     egg.enabled = true
     this.hopStart = this.eggTransform.getWorldPosition()
     this.landTime = -1
+    if (alreadyDown) {
+      this.eggTransform.setWorldPosition(this.targetPos)
+      this.eggTransform.setWorldRotation(this.eggYaw)
+      this.landTime = getTime() // the little squash of landing
+      this.enterStage(Stage.Wobble)
+      this.onEggLandedEvent.invoke()
+      return
+    }
     this.enterStage(Stage.Drop)
   }
 

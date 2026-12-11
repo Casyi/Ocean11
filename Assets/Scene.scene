@@ -2586,8 +2586,8 @@
       walkHint: Walk up to the crack.
       skyTitle: Something is coming
       skyHint: Look down into the hole.
-      eggTitle: Tap the shell
-      eggHint: Grab it with your hand and put it down on the floor.
+      eggTitle: Grab the egg
+      eggHint: "With your hand, then put it on the floor."
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
