@@ -4814,6 +4814,22 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/d1c3bfd3-d29a-4234-a675-fe4444db9d66>
+  PrefabRemaps:
+    []
+  Name: Heartbeat
+  Enabled: true
+  ScriptAsset: !<reference> 0b59b5cd-39f0-48eb-9064-5a01df3bc87c
+  ScriptInputsDefault:
+    everySeconds: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      everySeconds: !<float> 10.000000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/d1f44886-2f70-4c84-abf7-951310a187be>
   PrefabRemaps:
     []
@@ -5905,6 +5921,7 @@
     - !<own> a3e77eaa-dcef-4942-9ea6-045e059829ac
     - !<own> d147b2f3-4a7e-4405-b2cc-d2548d1e6b2d
     - !<own> 7a5da89f-35d9-463a-9ec4-6b1054e03592
+    - !<own> d1c3bfd3-d29a-4234-a675-fe4444db9d66
 - !<ScriptComponent/fe97783c-c050-4879-a743-fa86e0b1860b>
   PrefabRemaps:
     []
