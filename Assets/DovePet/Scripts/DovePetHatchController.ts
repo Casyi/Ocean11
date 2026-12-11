@@ -21,6 +21,7 @@
 // Lifecycle: onAwake touches only own inputs (validate, capture dove base scale, build the face,
 // disable dove, bind events). Everything else runs when playHatch() is called by a sibling.
 
+import { SquishThing } from "../../World/Squish"
 import { Head } from "../../Core/Scripts/Head"
 import { GameBus } from "../../Core/Scripts/GameBus"
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
@@ -999,7 +1000,10 @@ export class DovePetHatchController extends BaseScriptComponent {
     return this.viewer && !isNull(this.viewer) ? this.viewer.getWorldPosition() : null
   }
 
+  private squish: SquishThing | null = null
+
   private onUpdate(): void {
+    if (this.squish) this.squish.update(Math.min(0.1, getDeltaTime()))
     this.updateFrame()
     this.updatePigeonAnim()
   }
@@ -1761,6 +1765,9 @@ export class DovePetHatchController extends BaseScriptComponent {
       inst.getTransform().setLocalPosition(vec3.zero())
       inst.getTransform().setLocalRotation(quat.quatIdentity())
       this.pigeon = inst
+      // Poke the chick (later the dove): it squashes. Pull it: it stretches, bursts, grows back.
+      this.squish = new SquishThing(holder, 9, inst, null)
+      this.squish.radiusFn = () => 9 * (this.doveBaseScale.x / Math.max(0.0001, this.doveOrigScale.x))
       this.pigeonAnim = this.findComponentBelow(inst, "Component.AnimationPlayer") as AnimationPlayer
       this.applyPigeonMaterial(inst)
       const scripts = inst.getComponents("Component.ScriptComponent") as any[]

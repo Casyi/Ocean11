@@ -187,6 +187,7 @@ export class WeirdReality extends BaseScriptComponent {
   private cloudMats: Material[] = []
 
   onAwake(): void {
+    if (this.sphereMesh) SquishThing.defaultSphere = this.sphereMesh
     this.createEvent("OnStartEvent").bind(() => {
       if (this.sphereMesh) {
         const a = this.sphereMesh.aabbMax

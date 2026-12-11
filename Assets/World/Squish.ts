@@ -35,6 +35,11 @@ export class SquishThing {
   private pieces: Piece[] = []
   private editor = false
   onBurst: (() => void) | null = null
+  /** Bits for things made without a sphere mesh (the dove): set by the world scripts. */
+  static defaultSphere: RenderMesh | null = null
+  /** A size that changes (a growing bird): its touch radius in cm, asked every frame. */
+  radiusFn: (() => number) | null = null
+  private shape: SphereShape | null = null
   onPoke: (() => void) | null = null
 
   constructor(holder: SceneObject, radius: number, model: SceneObject, sphere: RenderMesh | null, interactive: boolean = true) {
@@ -55,6 +60,7 @@ export class SquishThing {
     const sx = Math.max(0.0001, this.base.x)
     shape.radius = radius / sx
     collider.shape = shape
+    this.shape = shape
     const inter = grip.createComponent(Interactable.getTypeName()) as Interactable
     inter.targetingMode = 7
     inter.colliders = [collider]
@@ -114,6 +120,11 @@ export class SquishThing {
 
   update(dt: number): void {
     const tr = this.holder.getTransform()
+    if (this.radiusFn) {
+      this.radius = Math.max(1, this.radiusFn())
+      const ws = tr.getWorldScale().x
+      if (this.shape && ws > 0.0001) this.shape.radius = this.radius / ws
+    }
     if (this.burstT >= 0) {
       this.burstT += dt
       this.updatePieces(dt)
@@ -171,6 +182,7 @@ export class SquishThing {
     const mat = this.firstMaterial(this.model)
     this.model.enabled = false
     tr.setLocalScale(this.base)
+    if (!this.sphere) this.sphere = SquishThing.defaultSphere
     if (this.sphere) {
       for (let i = 0; i < PIECES; i++) {
         const o = global.scene.createSceneObject("SquishBit")
