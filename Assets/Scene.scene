@@ -328,6 +328,7 @@
     - !<own> 8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54
     - !<own> f08f50b5-f041-4a6f-abb0-bb51b800590c
     - !<own> 4a701626-4287-4c88-8779-0dec9f1afb41
+    - !<own> 43c70ec6-8631-4008-a291-aa09dde86389
 - !<SceneObject/03e5d190-5009-4724-a2a6-73358244de01>
   PrefabRemaps:
     []
@@ -1682,6 +1683,23 @@
     - !<own> 47ff6e08-f774-40e0-84f8-b0d7cb15f0b2
   Components:
     []
+- !<ScriptComponent/43c70ec6-8631-4008-a291-aa09dde86389>
+  PrefabRemaps:
+    []
+  Name: FontEverywhere
+  Enabled: true
+  ScriptAsset: !<reference> 35ac048a-f702-4b8b-bbd5-acd9627f1d52
+  ScriptInputsDefault:
+    everySeconds: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      font: !<reference.Font> 316e54c8-07da-4ca7-8922-02bae4037c5e
+      everySeconds: 0.500000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/43d29e2b-122a-42c2-b18f-b89e369765ba>
   PrefabRemaps:
     []

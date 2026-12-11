@@ -1,0 +1,50 @@
+- !<AssetImportMetadata/6df57e4a-598a-4b20-991a-4b4754c70bdb>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 35ac048a-f702-4b8b-bbd5-acd9627f1d52
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 35ac048a-f702-4b8b-bbd5-acd9627f1d52
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 31a36299-39e2-4b80-acdb-294a367cd8f7
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/31a36299-39e2-4b80-acdb-294a367cd8f7>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 6255fd08-4d17-49fe-8431-d08620ce80cc
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    everySeconds: false
+    font: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - font: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      everySeconds: 0.500000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Font font {"hint":"The font for every text (Playwrite BE WAL)"}'
+    - '// @input float everySeconds = 0.5 {"hint":"Seconds between checks for new texts"}'
