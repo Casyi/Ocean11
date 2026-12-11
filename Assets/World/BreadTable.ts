@@ -1,8 +1,8 @@
 // BreadTable.ts
-// The first place (stop 1): a table with a round bread on it. The wearer learns to STRETCH:
-// pinch the bread and pull, and it becomes a baguette (a Magritte bend of an everyday thing).
-// Then a POKE (learned on the egg) drops breadcrumbs on the table, and two or three sky-coloured
-// birds fly in to eat them. After a moment the stop is ready for the picture (onEating).
+// The first place (stop 1): a table with a round bread, a bottle and a glass of sky water.
+// The wearer learns to STRETCH (pinch the bread and pull: a baguette), then picks up the glass and
+// drinks the sky (bring it to the mouth). From then on the world turns Magritte (onDrank): crumbs
+// fall from the baguette and sky birds fly in to eat. After a moment it is ready for the picture.
 //
 // Placeholder look until the 3D bread / baguette / table arrive: spheres squashed into shapes.
 //
@@ -27,7 +27,7 @@ const STRETCH_TO_BAGUETTE_CM = 18 // pull this far and it becomes a baguette
 const CRUMBS = 16
 const BIRDS = 3
 const BIRD_FLY_SEC = 2.6
-const EAT_BEFORE_READY_SEC = 3
+const EAT_BEFORE_READY_SEC = 5
 
 interface Bird {
   obj: SceneObject
@@ -59,6 +59,11 @@ export class BreadTable extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("Sky picture for the water in the bottle and the glass")
+  skyTexture: Texture
+
+  @input
+  @allowUndefined
   @hint("A Text to copy for the line above the bread")
   labelTemplate: Text
 
@@ -86,12 +91,131 @@ export class BreadTable extends BaseScriptComponent {
   private onEating: (() => void) | null = null
   private lastPoke = -10
   private label: SceneObject | null = null
+  private onDrank: (() => void) | null = null
+  private glass: SceneObject | null = null
+  private glassWater: SceneObject | null = null
+  private glassHome = vec3.zero()
+  private glassHeld = false
+  private glassAt: vec3 | null = null
+  private drinkT = 0
+  private heldT = 0
+  private drank = false
+  private glassBack = -1 // 0..1 while it glides back to the table
+  private glassBackFrom = vec3.zero()
 
   /** The callbacks for when the wearer is at the table (the table itself is already standing there). */
-  arm(cb: { onBaguette?: () => void; onEating?: () => void }): void {
+  arm(cb: { onBaguette?: () => void; onEating?: () => void; onDrank?: () => void }): void {
     this.onBaguette = cb.onBaguette || null
     this.onEating = cb.onEating || null
+    this.onDrank = cb.onDrank || null
   }
+
+  /** Bottle and glass of sky water on the table (glass grabbable; drink = bring it to the mouth). */
+  private buildDrinks(root: SceneObject): void {
+    const sky = this.material.clone()
+    try {
+      sky.mainPass.baseColor = new vec4(1, 1, 1, 1)
+      if (this.skyTexture) sky.mainPass.baseTex = this.skyTexture
+      else sky.mainPass.baseColor = new vec4(0.5, 0.7, 1, 1)
+    } catch (e) {}
+    const clear = new vec4(0.85, 0.92, 0.97, 1)
+    // The bottle: a tall body of sky with a pale neck, at the back right of the table.
+    const bottle = global.scene.createSceneObject("SkyBottle")
+    bottle.setParent(root)
+    bottle.getTransform().setLocalPosition(new vec3(TOP_W * 0.3, TABLE_TOP_CM, -TOP_D * 0.2))
+    const body = this.part(bottle, "BottleSky", new vec3(0, 13, 0), new vec3(9, 26, 9), clear)
+    ;(body.getComponent("Component.RenderMeshVisual") as RenderMeshVisual).mainMaterial = sky
+    this.part(bottle, "BottleNeck", new vec3(0, 29, 0), new vec3(3.2, 9, 3.2), clear)
+    // The glass: a bowl of sky on a stem, at the front right, nearer the wearer.
+    const glass = global.scene.createSceneObject("SkyGlass")
+    glass.setParent(root)
+    glass.getTransform().setLocalPosition(new vec3(TOP_W * 0.12, TABLE_TOP_CM, TOP_D * 0.2))
+    this.part(glass, "GlassFoot", new vec3(0, 0.4, 0), new vec3(6, 0.8, 6), clear)
+    this.part(glass, "GlassStem", new vec3(0, 3.5, 0), new vec3(1.2, 6, 1.2), clear)
+    this.part(glass, "GlassBowl", new vec3(0, 10, 0), new vec3(7.4, 8.4, 7.4), clear)
+    const water = this.part(glass, "GlassSky", new vec3(0, 10, 0), new vec3(6.8, 7.4, 6.8), clear)
+    ;(water.getComponent("Component.RenderMeshVisual") as RenderMeshVisual).mainMaterial = sky
+    const col = glass.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const shape = Shape.createBoxShape()
+    shape.size = new vec3(14, 22, 14)
+    col.shape = shape
+    const inter = glass.createComponent(Interactable.getTypeName()) as Interactable
+    inter.targetingMode = 7
+    inter.colliders = [col]
+    inter.onTriggerStart.add((e) => {
+      if (this.drank || this.stage < 3) return
+      this.glassHeld = true
+      this.glassBack = -1
+      this.heldT = 0
+      Sounds.play("egg_select", glass.getTransform().getWorldPosition())
+      const p = this.handPoint(e)
+      if (p) this.glassAt = p
+    })
+    inter.onTriggerUpdate.add((e) => {
+      if (!this.glassHeld) return
+      const p = this.handPoint(e)
+      if (p) this.glassAt = p
+    })
+    const letGo = () => {
+      if (!this.glassHeld) return
+      this.glassHeld = false
+      this.glassBack = 0
+      this.glassBackFrom = glass.getTransform().getWorldPosition()
+    }
+    inter.onTriggerEnd.add(letGo)
+    inter.onTriggerCanceled.add(letGo)
+    this.glass = glass
+    this.glassWater = water
+    this.glassHome = glass.getTransform().getWorldPosition()
+  }
+
+  /** Glass held: follows the hand; near the mouth the sky drains, then the trip starts. */
+  private updateGlass(dt: number): void {
+    if (!this.glass || isNull(this.glass)) return
+    const tr = this.glass.getTransform()
+    if (this.glassHeld && this.glassAt) {
+      // The hand holds the bowl: the glass's foot hangs below it.
+      tr.setWorldPosition(vec3.lerp(tr.getWorldPosition(), this.glassAt.add(new vec3(0, -10, 0)), Math.min(1, dt * 14)))
+      this.heldT += dt
+      const mouth = Head.position().add(new vec3(0, -9, 0))
+      const d = tr.getWorldPosition().add(new vec3(0, 10, 0)).distance(mouth)
+      // At the lips (or held up close a while, in case the hand cannot reach): it drinks.
+      if (!this.drank && (d < 24 || (d < 45 && this.heldT > 4))) {
+        this.drinkT += dt
+        const tip = Math.min(1, this.drinkT / 0.4)
+        tr.setWorldRotation(quat.lookAt(this.toViewer, vec3.up()).multiply(quat.angleAxis(-tip * 1.1, vec3.right())))
+        if (this.glassWater) {
+          const left = Math.max(0.02, 1 - this.drinkT / 1.4)
+          const base = this.scaleFor(new vec3(6.8, 7.4, 6.8))
+          this.glassWater.getTransform().setLocalScale(new vec3(base.x, base.y * left, base.z))
+          this.glassWater.getTransform().setLocalPosition(new vec3(0, 10 - 3.7 * (1 - left), 0))
+        }
+        if (this.drinkT >= 1.4) this.drink()
+      }
+    } else if (this.glassBack >= 0) {
+      this.glassBack = Math.min(1, this.glassBack + dt / 0.8)
+      const e = this.glassBack * this.glassBack * (3 - 2 * this.glassBack)
+      tr.setWorldPosition(vec3.lerp(this.glassBackFrom, this.glassHome, e))
+      tr.setWorldRotation(quat.lookAt(this.toViewer, vec3.up()))
+      if (this.glassBack >= 1) this.glassBack = -1
+    }
+  }
+
+  /** The sky is drunk: the glass goes back empty, the baguette crumbles, the sky birds come. */
+  private drink(): void {
+    if (this.drank) return
+    this.drank = true
+    this.glassHeld = false
+    this.glassBack = 0
+    this.glassBackFrom = this.glass ? this.glass.getTransform().getWorldPosition() : this.glassHome
+    if (this.glassWater) this.glassWater.enabled = false
+    Sounds.play("memory_open", Head.position())
+    print("[BreadTable] the wearer drank the sky")
+    this.say("")
+    if (this.onDrank) this.onDrank()
+    this.dropCrumbs()
+  }
+
 
   private say(text: string): void {
     if (!this.label || isNull(this.label)) return
@@ -113,7 +237,7 @@ export class BreadTable extends BaseScriptComponent {
   }
 
   /** Builds the table at `spot` (on the floor), its long side across the wearer's view. */
-  begin(spot: vec3, viewer: vec3, cb: { onBaguette?: () => void; onEating?: () => void } = {}): void {
+  begin(spot: vec3, viewer: vec3, cb: { onBaguette?: () => void; onEating?: () => void; onDrank?: () => void } = {}): void {
     this.clear()
     if (!this.sphereMesh || !this.material) {
       print("[BreadTable] no mesh or material")
@@ -121,6 +245,7 @@ export class BreadTable extends BaseScriptComponent {
     }
     this.onBaguette = cb.onBaguette || null
     this.onEating = cb.onEating || null
+    this.onDrank = cb.onDrank || null
     let tv = new vec3(viewer.x - spot.x, 0, viewer.z - spot.z)
     tv = tv.length > 1 ? tv.normalize() : new vec3(0, 0, 1)
     this.toViewer = tv
@@ -177,6 +302,7 @@ export class BreadTable extends BaseScriptComponent {
       this.label = l
       this.say("Pinch the bread and pull")
     }
+    this.buildDrinks(root)
     this.stage = 1
     this.stageT = 0
     print("[BreadTable] a table with a bread at " + this.topCenter.toString())
@@ -201,6 +327,12 @@ export class BreadTable extends BaseScriptComponent {
     this.bread = null
     this.breadBody = null
     this.label = null
+    this.glass = null
+    this.glassWater = null
+    this.glassHeld = false
+    this.drank = false
+    this.drinkT = 0
+    this.glassBack = -1
     this.birds = []
     this.crumbs = []
     this.stage = 0
@@ -217,11 +349,7 @@ export class BreadTable extends BaseScriptComponent {
       Sounds.play("egg_select", this.topCenter)
       return
     }
-    if (this.stage === 3) {
-      if (now - this.lastPoke < 0.4) return
-      this.lastPoke = now
-      this.dropCrumbs()
-    }
+    // The baguette is done: the glass is next (poking it does nothing more).
   }
 
   /** Stretched far enough: the loaf becomes a baguette. */
@@ -273,6 +401,7 @@ export class BreadTable extends BaseScriptComponent {
     const dt = Math.min(0.05, getDeltaTime())
     const now = getTime()
     this.stageT += dt
+    this.updateGlass(dt)
     if (this.label && !isNull(this.label)) this.label.getTransform().setWorldRotation(Head.faceUser(this.label.getTransform().getWorldPosition()))
     const bt = this.breadBody ? this.breadBody.getTransform() : null
     if (this.stage === 1 && bt) {
@@ -299,7 +428,7 @@ export class BreadTable extends BaseScriptComponent {
         bt.setLocalScale(this.scaleFor(BAGUETTE))
         this.stage = 3
         this.stageT = 0
-        this.say("Poke it")
+        this.say("Pick up the glass and drink")
         if (this.onBaguette) this.onBaguette()
       }
     }
@@ -401,6 +530,7 @@ export class BreadTable extends BaseScriptComponent {
       if (step === 1) {
         this.begin(Floor.below(Head.inFront(130, 0, 0)), Head.position(), {
           onBaguette: () => print("[BreadTable] TEST: baguette"),
+          onDrank: () => print("[BreadTable] TEST: drank"),
           onEating: () => print("[BreadTable] TEST: eating, ready"),
         })
         ev.reset(1.5)
@@ -409,7 +539,7 @@ export class BreadTable extends BaseScriptComponent {
         this.pull = STRETCH_TO_BAGUETTE_CM + 1
         ev.reset(2)
       } else if (step === 3) {
-        this.press(null)
+        this.drink()
       }
     })
     ev.reset(2)

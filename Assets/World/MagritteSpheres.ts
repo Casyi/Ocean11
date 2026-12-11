@@ -174,8 +174,10 @@ export class MagritteSpheres extends BaseScriptComponent {
     const right = dir.cross(vec3.up()).normalize()
     const eyeY = from.y
     this.leads++
-    if (this.leads === 1) {
-      // The first way: things to poke (or not), left and right in turn. No text: they are a bonus.
+    // The way to the first place is still the ordinary world: the strange things come after the
+    // wearer drinks the sky there (trip()). Later ways: things to poke, left and right in turn.
+    if (this.leads === 1) return
+    if (this.tripped) {
       for (let i = 0; i < WAY_THINGS; i++) {
         const f = 0.15 + (0.7 * i) / (WAY_THINGS - 1)
         const side = (i % 2 === 0 ? 1 : -1) * (55 + Math.random() * 35)
@@ -197,6 +199,25 @@ export class MagritteSpheres extends BaseScriptComponent {
     print("[MagritteSpheres] 3 spheres along the way to " + target.toString())
   }
 
+  private tripped = false
+
+  /** The world turns Magritte around the wearer: apples, baguettes rising from the floor and
+   *  spheres all around, each one pokeable (it pops, floats off, or drops). */
+  trip(center: vec3): void {
+    this.tripped = true
+    const n = Math.min(WAY_THINGS + 3, Math.max(1, this.maxSpheres || 9))
+    const f = Head.forward()
+    const base = Math.atan2(f.x, f.z)
+    for (let i = 0; i < n; i++) {
+      // Mostly in front and to the sides, so they are seen; a few behind to discover.
+      const a = base + (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.4
+      const r = 70 + Math.random() * 90
+      const p = new vec3(center.x + Math.sin(a) * r, Head.position().y - 30 + (Math.random() - 0.5) * 40, center.z + Math.cos(a) * r)
+      this.spawnAt(p, "poke", i % 3 === 0 ? "baguette" : "")
+    }
+    print("[MagritteSpheres] the world turns Magritte: " + n + " things around the wearer")
+  }
+
   /** Every sphere goes (the dove leads on: nothing is left behind). */
   clearAll(): void {
     for (const sp of this.spheres) if (sp && !isNull(sp.root)) sp.root.destroy()
@@ -204,7 +225,7 @@ export class MagritteSpheres extends BaseScriptComponent {
   }
 
   /** One sphere at `pos`. kind: float | stretch | sky (random if empty). */
-  spawnAt(pos: vec3, kind: string = ""): void {
+  spawnAt(pos: vec3, kind: string = "", look: string = ""): void {
     if (!this.sphereMesh || !this.sphereMaterial) {
       print("[MagritteSpheres] no mesh or material")
       return
@@ -225,7 +246,14 @@ export class MagritteSpheres extends BaseScriptComponent {
     let mat = this.sphereMaterial.clone()
     let meshR = this.meshRadius
     const things = (this.wayThings || []).filter((v) => v && !isNull(v) && v.mesh)
-    if (kind === "poke" && things.length > 0 && Math.random() < 0.75) {
+    let baguette = false
+    if (kind === "poke" && look === "baguette") {
+      // A baguette (placeholder: a long golden sphere), rising slowly from the floor.
+      baguette = true
+      try {
+        mat.mainPass.baseColor = new vec4(0.85, 0.6, 0.3, 1)
+      } catch (e) {}
+    } else if (kind === "poke" && things.length > 0 && Math.random() < 0.75) {
       // A Magritte thing from the project (the apple, an egg...), sized like a sphere.
       const from = things[Math.floor(Math.random() * things.length)]
       mesh = from.mesh
@@ -248,7 +276,8 @@ export class MagritteSpheres extends BaseScriptComponent {
       } catch (e) {}
     }
     const s = this.diameterCm / 2 / meshR
-    body.getTransform().setLocalScale(new vec3(s, s, s))
+    body.getTransform().setLocalScale(baguette ? new vec3(s * 2.4, s * 0.32, s * 0.36) : new vec3(s, s, s))
+    if (baguette) body.getTransform().setLocalRotation(quat.angleAxis(Math.random() * 6.28, vec3.up()).multiply(quat.angleAxis(0.5, vec3.forward())))
     if (kind === "poke" && mesh !== this.sphereMesh) {
       // Centre the thing on its root (its mesh may not be centred).
       const c = mesh.aabbMin.add(mesh.aabbMax).uniformScale(0.5)
@@ -277,7 +306,7 @@ export class MagritteSpheres extends BaseScriptComponent {
     const motions = ["still", "bob", "drift"]
     const sp: Sphere = {
       kind, root, body, visual, material: mat, sky, label, home: pos,
-      motion: motions[Math.floor(Math.random() * motions.length)], phase: Math.random() * 6.28,
+      motion: baguette ? "rise" : motions[Math.floor(Math.random() * motions.length)], phase: Math.random() * 6.28,
       floating: false, vel: vec3.zero(), pos, floatT: 0, returning: -1, returnFrom: pos,
       held: false, grab: null, pull: vec3.zero(), wobble: vec3.zero(), wobbleVel: vec3.zero(),
       isSky: false, lastPoke: -10, appear: 0,
@@ -453,7 +482,13 @@ export class MagritteSpheres extends BaseScriptComponent {
       // Where it would be by its own motion.
       let idle = sp.home
       if (sp.motion === "bob") idle = sp.home.add(new vec3(0, Math.sin(t * 2.4 + sp.phase) * 8, 0))
-      else if (sp.motion === "drift") idle = sp.home.add(new vec3(Math.cos(t * 0.9 + sp.phase) * 10, Math.sin(t * 1.3 + sp.phase) * 4, Math.sin(t * 0.9 + sp.phase) * 10))
+      else if (sp.motion === "rise") {
+        // Up from the floor to above the head, slowly, then again from the floor.
+        const fy = Floor.y() + 10
+        const span = Math.max(80, Head.position().y + 50 - fy)
+        const y = fy + ((t * 14 + sp.phase * 40) % span)
+        idle = new vec3(sp.home.x, y, sp.home.z)
+      } else if (sp.motion === "drift") idle = sp.home.add(new vec3(Math.cos(t * 0.9 + sp.phase) * 10, Math.sin(t * 1.3 + sp.phase) * 4, Math.sin(t * 0.9 + sp.phase) * 10))
 
       if (sp.floating) {
         sp.floatT += dt

@@ -542,7 +542,22 @@ export class PlaceCourier extends BaseScriptComponent {
       this.breadTable.arm({
         onBaguette: () => {
           Prompts.focusOn(() => spot)
-          Prompts.show("A baguette!", "Now poke it")
+          Prompts.show("A baguette!", "Thirsty? Pick up the glass and drink")
+        },
+        onDrank: () => {
+          // From here on the world is Magritte's.
+          Prompts.focusOn(null)
+          Prompts.flash("Oh, so refreshing...", "", 2.5)
+          const later = (sec: number, fn: () => void) => {
+            const ev = this.createEvent("DelayedCallbackEvent")
+            ev.bind(fn)
+            ev.reset(sec)
+          }
+          later(2.8, () => Prompts.flash("Oh... was it the water?", "", 2.5))
+          later(5.6, () => {
+            Prompts.flash("Or something else?", "", 3)
+            if (this.magritte) this.magritte.trip(spot)
+          })
         },
         onEating: () => {
           this.playedAt = getTime()
@@ -600,7 +615,7 @@ export class PlaceCourier extends BaseScriptComponent {
     Prompts.focusOn(() => this.placeSpot)
     const k = this.stopKind()
     if (k === "float" && this.breadTable && this.breadTable.isActive()) {
-      Prompts.show("Let's take a photo!", "Make a frame with both hands")
+      Prompts.show("Is this real? Take a picture of it", "Make a frame with both hands")
       this.log("asking for a picture (two-hand frame)")
       return
     }
