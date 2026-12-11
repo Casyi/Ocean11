@@ -130,6 +130,10 @@ class GameBusImpl {
   readonly doveWaiting = new BusEvent<boolean>()
   /** C: the wearer took the picture from the sky dove's beak (storyboard 14): open this place (D). */
   readonly placeRequested = new BusEvent<PlaceRequestedArgs>()
+  /** C -> A: the dove ate a picture; grow to this stage (1, 2, 3...). */
+  readonly doveGrow = new BusEvent<number>()
+  /** A: where the pet dove is now (A sets it when the dove hatches; null before that). */
+  dovePosition: (() => vec3 | null) | null = null
 
   // ---- Sent by area C ----
   readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()
@@ -184,4 +188,5 @@ export function clearBusForRestart(): void {
     const e = bus[k]
     if (e && typeof e.clearForRestart === "function") e.clearForRestart()
   }
+  GameBus.dovePosition = null
 }

@@ -2102,6 +2102,7 @@
     flyOffDistance: true
     cardDistance: true
     photoCheck: true
+    feedPetDove: true
     countdownSeconds: true
     catchAt: true
     modelYawOffset: true
@@ -2129,6 +2130,7 @@
       cardDistance: !<float> 50.000000
       catchOffset: !<Vec3> {x: 45.000000, y: 12.000000, z: 6.000000}
       photoCheck: ask
+      feedPetDove: true
       courier: !<MappingBased.AssignableType_4> d4b86997-a55b-480c-ac56-82d1fb1fb699
       viewfinder: !<MappingBased.AssignableType_5> 8899e353-7bad-4b0c-8a25-3360d0b39561
       countdownSeconds: !<float> 3.000000
@@ -2286,6 +2288,7 @@
     moveOnAfterPlay: true
     moveOnAnyway: true
     testLeadAfter: true
+    testPhotoAfter: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -2325,6 +2328,9 @@
       moveOnAfterPlay: !<float> 6.000000
       moveOnAnyway: !<float> 45.000000
       testLeadAfter: !<float> 0.000000
+      buttonTemplate: !<reference.SceneObject> b655af19-d839-48aa-84a9-488700fb15e2
+      labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
+      testPhotoAfter: !<float> 0.000000
       debug: true
   ScriptTypes:
     "":
@@ -2587,12 +2593,11 @@
   ScriptAsset: !<reference> 304d4d6a-a3d6-4728-a8c3-231dcef4bef7
   ScriptInputsDefault:
     debugColliders: true
+    voice: true
     cameraObject: true
     eggCloudScale: true
     eggCloudWidthCm: true
     doveLeads: true
-    tapTitle: true
-    tapHint: true
     tapAgainHint: true
     hatchingTitle: true
     hatchingHint: true
@@ -2616,6 +2621,7 @@
       skyHole: !<MappingBased.AssignableType_3> 926450bd-b494-4b51-b75d-cb5bdab1d7d5
       handSeeds: !<MappingBased.AssignableType_4> 90d8eff6-9e8c-48fb-b68d-d90adda2f177
       treatTrail: !<MappingBased.AssignableType_5> c886c65c-f1c8-4b8a-81f2-99b0180745ac
+      voice: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       eggCloudMaterial: !<reference.Material> e8caf8bd-0b39-45f2-b6d0-371843480b26
       eggCloudScale: 1.500000
@@ -2660,7 +2666,9 @@
   Enabled: true
   ScriptAsset: !<reference> 13b158f9-d1d4-44c6-9784-27f68872d10a
   ScriptInputsDefault:
-    {}
+    volume: true
+    inViewDeg: true
+    maxWaitSec: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -2670,7 +2678,7 @@
       voice06: !<reference.AudioTrackAsset> 1ea95644-b131-4c57-8494-2923b96f61da
       voice07: !<reference.AudioTrackAsset> 9503054e-c3d0-49c8-9451-c50bff97775a
       voice10: !<reference.AudioTrackAsset> da9bf9bf-eb55-457d-b3d3-959c274a087c
-      volume: 1.000000
+      volume: !<float> 1.000000
       inViewDeg: !<float> 35.000000
       maxWaitSec: !<float> 10.000000
   ScriptTypes:
@@ -3821,7 +3829,6 @@
   Enabled: true
   ScriptAsset: !<reference> 11d3e8a7-94a5-4eba-901e-10062b37b27e
   ScriptInputsDefault:
-    crackGlowSize: true
     keepHintLine: true
     crackSound: true
     breakSound: true

@@ -52,6 +52,8 @@ enum Stage {
   Walking, // to the spot of light
   Arrived, // waiting for a picture there
   Choosing, // dove leads: looking for room for the next place
+  Deciding, // the dove ate the picture: Continue or Home?
+  Homing, // the dove leads back to where the floor broke
   Done // the walk is over (the last stop's photo was taken)
 }
 const CHOOSE_SEC = 1.6 // rays look for room this long before the place is chosen
@@ -154,6 +156,20 @@ export class PlaceCourier extends BaseScriptComponent {
   testLeadAfter: number = 0
 
   @input
+  @allowUndefined
+  @hint("A round button to copy for Continue / Home (CaptureFlow's capture button)")
+  buttonTemplate: SceneObject
+
+  @input
+  @allowUndefined
+  @hint("A Text to copy for the button labels")
+  labelTemplate: Text
+
+  @input
+  @hint("Test only: seconds after reaching a stop before a fake 'picture eaten', then Continue (Home at the last). 0 = off.")
+  testPhotoAfter: number = 0
+
+  @input
   debug: boolean = true
 
   private stage = Stage.Waiting
@@ -176,7 +192,7 @@ export class PlaceCourier extends BaseScriptComponent {
   private arrivedAt = -1
   private playedAt = -1
   // The walk: a sphere to poke, Scobel's apple, then the photo spot (the last stop).
-  private static readonly STOPS = ["float", "apple", "photo"]
+  private static readonly STOPS = ["float", "apple", "sky"]
   private stopKind(): string {
     return PlaceCourier.STOPS[Math.min(this.visits, PlaceCourier.STOPS.length - 1)]
   }
@@ -223,7 +239,7 @@ export class PlaceCourier extends BaseScriptComponent {
       this.doveWaiting = w
       if (this.stage === Stage.Walking) this.walkHint = "" // refresh the prompt
     })
-    GameBus.onPhotoTaken.add(() => this.photoAtPlace())
+    GameBus.onCourierDeparted.add(() => this.photoAtPlace())
     if (this.magritte) {
       this.magritte.onPlayed(() => {
         if (this.stage === Stage.Arrived && this.playedAt < 0) {
@@ -257,6 +273,10 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.stage === Stage.Kept && now - this.stageStart > FOLD_SEC + 1.5) this.showPlace(head, now)
     else if (this.stage === Stage.Walking) this.updateWalking(head, now)
     else if (this.stage === Stage.Arrived && this.doveLeads && this.stopKind() !== "photo") this.updateDiscover(now)
+    else if (this.stage === Stage.Deciding) this.updateDeciding(now)
+    if (this.testPhotoAfter > 0 && this.stage === Stage.Arrived && now - this.arrivedAt > this.testPhotoAfter) this.decide(now, true)
+    if (this.testPhotoAfter > 0 && this.stage === Stage.Deciding && this.choiceShown && now - this.decideAt > 2 + this.testPhotoAfter) this.choose(this.isLastStop() ? "home" : "continue")
+    else if (this.stage === Stage.Homing) this.updateHoming(head, now)
     if (this.marker && this.marker.enabled) this.pulseMarker(now)
     if (this.leaving) this.updateLeaving(now)
   }
@@ -481,7 +501,7 @@ export class PlaceCourier extends BaseScriptComponent {
       const side = f.cross(new vec3(to.x, 0, to.z)).y // > 0: to the left
       hint = f.dot(new vec3(to.x, 0, to.z).normalize()) < -0.5 ? "behind" : side > 0 ? "left" : "right"
     }
-    if (this.doveLeads && this.doveWaiting) hint = "waiting"
+    if (this.doveLeads) hint = "walk" // one line only: the dove shows the way
     if (hint !== this.walkHint) {
       this.walkHint = hint
       if (hint === "waiting") Prompts.show("Your dove is waiting", "Follow it!")
@@ -492,7 +512,8 @@ export class PlaceCourier extends BaseScriptComponent {
     }
     const dx = eye.x - this.placeSpot.x
     const dz = eye.z - this.placeSpot.z
-    if (Math.sqrt(dx * dx + dz * dz) > PLACE_REACHED_CM) return
+    const testReach = this.testPhotoAfter > 0 && now - this.stageStart > this.testPhotoAfter
+    if (Math.sqrt(dx * dx + dz * dz) > PLACE_REACHED_CM && !testReach) return
     // The light has done its job: it stops shining, and the icons show how to take the photo.
     if (this.marker) this.marker.enabled = false
     if (this.doveLeads) GameBus.doveLead.invoke({ target: null }) // the dove lands by the place
@@ -502,15 +523,15 @@ export class PlaceCourier extends BaseScriptComponent {
     if (stop === "apple" && this.apple) {
       Prompts.focusOn(() => this.placeSpot)
       Prompts.show("An apple is in the way", "Push it, hit it, or pinch and pull it")
-    } else if (stop === "float" && this.magritte) {
+    } else if ((stop === "float" || stop === "sky") && this.magritte) {
       // One strange thing to discover here, floating at chest height just past the spot.
-      const kind = "float"
+      const kind = stop
       const away = new vec3(this.placeSpot.x - eye.x, 0, this.placeSpot.z - eye.z)
       const u = away.length > 1 ? away.normalize() : this.flatForward(head)
       const at = new vec3(this.placeSpot.x + u.x * 40, Math.max(Floor.y() + 70, eye.y - 45), this.placeSpot.z + u.z * 40)
       this.magritte.spawnAt(at, kind)
       Prompts.focusOn(() => at)
-      Prompts.show("Something strange is here", MagritteSpheres.labelFor(kind))
+      Prompts.show(kind === "sky" ? "A piece of sky" : "Something strange is here", MagritteSpheres.labelFor(kind))
     } else {
       Prompts.focusOn(() => this.placeSpot)
       Prompts.show("One last picture, so it remembers", "Turn your left palm to you, poke Photo")
@@ -531,33 +552,30 @@ export class PlaceCourier extends BaseScriptComponent {
     const played = this.playedAt >= 0 && now - this.playedAt > wait
     if (this.askedPhotoAt < 0 && (played || now - this.arrivedAt > 20)) this.askPhoto(now)
     // Nobody takes the picture: the dove leads on anyway after a while.
-    if (now - this.arrivedAt > this.moveOnAnyway + 15) this.leadOn(now, "no picture taken")
+    if (now - this.arrivedAt > this.moveOnAnyway + 15) this.decide(now, false)
   }
 
   private askPhoto(now: number) {
     this.askedPhotoAt = now
     Prompts.focusOn(() => this.placeSpot)
-    Prompts.show("Take a picture, so it remembers", "Turn your left palm to you, poke Photo")
+    const k = this.stopKind()
+    const title = k === "apple" ? "Hide a face behind the apple" : k === "sky" ? "Catch the sky in a picture" : "Photograph the impossible"
+    Prompts.show(title, "Then turn your left palm to you and poke Photo. Your dove eats pictures.")
     this.log("asking for a picture")
   }
 
   /** The dove leads to the next stop, or the walk ends after the last one. */
   private leadOn(now: number, why: string) {
-    if (this.stopKind() === "apple" && this.apple) this.apple.goAway()
     this.visits++
     this.askedPhotoAt = -1
     if (this.marker) this.marker.enabled = false
     Sounds.play("chick_chirp", this.placeSpot)
     GameBus.placeVisited.invoke()
     if (this.visits >= PlaceCourier.STOPS.length) {
-      // The last stop: the walk is over. The museum comes when the memory is ready.
-      this.stage = Stage.Done
-      Prompts.flash("Your dove keeps these moments", "Memories are being made. Then poke Museum on your left hand.", 8)
-      this.log("the walk is over (" + why + ")")
+      this.goHome(now)
       return
     }
-    if (why === "picture taken") Prompts.flash("Your dove keeps this place", "It ate your picture. Follow it to the next one.", 5)
-    else Prompts.flash("Your dove wants to show you more", "Follow it!", 4)
+    Prompts.flash("Follow your dove", "It knows another place.", 4)
     this.stage = Stage.Waiting
     // Lead on after a short breath, not the full wait.
     this.armedAt = now - Math.max(0, this.leadDelaySeconds - 4)
@@ -568,8 +586,8 @@ export class PlaceCourier extends BaseScriptComponent {
   private photoAtPlace() {
     if (this.stage !== Stage.Arrived) return
     if (this.doveLeads) {
-      // Every stop: the dove eats the picture, then leads on.
-      this.leadOn(getTime(), "picture taken")
+      // Every stop: the dove eats the picture and grows; then Continue or Home.
+      this.decide(getTime(), true)
       return
     }
     this.visits++
@@ -591,6 +609,156 @@ export class PlaceCourier extends BaseScriptComponent {
     this.armedAt = getTime()
     this.walkHint = ""
     this.log("picture at the place (visit " + this.visits + "), the next dove comes in " + this.delaySeconds + " s")
+  }
+
+  // ---- after the picture: Continue or Home ----
+  private decideAt = 0
+  private choiceShown = false
+  private choiceRoot: SceneObject | null = null
+  private homeSpot: vec3 | null = null
+  private homingStart = 0
+
+  /** The stop is over: its things go, the dove grows if it ate the picture, then the choice. */
+  private decide(now: number, ate: boolean) {
+    if (this.stopKind() === "apple" && this.apple) this.apple.goAway()
+    if (this.magritte) this.magritte.clearAll()
+    if (ate) {
+      GameBus.doveGrow.invoke(this.visits + 1)
+      Prompts.focusOn(null)
+      Prompts.flash("Your dove ate your picture", "Look, it grew!", 3)
+    }
+    this.decideAt = now + (ate ? 3.5 : 0.5)
+    this.choiceShown = false
+    this.setStage(Stage.Deciding, now)
+    this.log("stop " + (this.visits + 1) + " over (" + (ate ? "picture eaten" : "no picture") + ")")
+  }
+
+  private updateDeciding(now: number) {
+    if (!this.choiceShown && now >= this.decideAt) this.showChoice()
+    // Nobody chooses: carry on (or go home after the last stop).
+    if (this.choiceShown && now - this.decideAt > 40) this.choose("continue")
+  }
+
+  private isLastStop(): boolean {
+    return this.visits + 1 >= PlaceCourier.STOPS.length
+  }
+
+  private showChoice() {
+    this.choiceShown = true
+    const last = this.isLastStop()
+    if (last) Prompts.show("Your dove has seen it all", "Poke Home to see your pictures.")
+    else Prompts.show("Continue, or go home?", "Continue: a new place. Home: see your pictures.")
+    if (!this.buildChoice()) {
+      this.log("no choice buttons (buttonTemplate not set): carrying on")
+      this.choose(last ? "home" : "continue")
+      return
+    }
+    const root = this.choiceRoot!
+    root.enabled = true
+    root.getChild(0).enabled = !last // Continue
+    const at = Head.inFront(50, -14, 0)
+    root.getTransform().setWorldPosition(at)
+    const eye = Head.position()
+    const to = eye.sub(at)
+    root.getTransform().setWorldRotation(quat.lookAt(new vec3(to.x, 0, to.z).normalize(), vec3.up()))
+  }
+
+  private choose(which: string) {
+    if (this.stage !== Stage.Deciding || !this.choiceShown) return
+    if (this.choiceRoot) this.choiceRoot.enabled = false
+    Sounds.play("egg_select", Head.position())
+    this.log("chose " + which)
+    if (which === "home" || this.isLastStop()) {
+      this.visits++
+      GameBus.placeVisited.invoke()
+      this.goHome(getTime())
+    } else this.leadOn(getTime(), "continue")
+  }
+
+  /** Continue and Home: two round buttons with a word under each. */
+  private buildChoice(): boolean {
+    if (this.choiceRoot) return true
+    if (!this.buttonTemplate) return false
+    const root = global.scene.createSceneObject("PlaceChoice")
+    root.setParent(this.getSceneObject())
+    const make = (name: string, label: string, color: vec4, x: number, which: string) => {
+      const holder = global.scene.createSceneObject(name)
+      holder.setParent(root)
+      holder.getTransform().setLocalPosition(new vec3(x, 0, 0))
+      const disc = holder.copySceneObject(this.buttonTemplate)
+      disc.name = name + "Disc"
+      disc.enabled = true
+      disc.getTransform().setLocalPosition(vec3.zero())
+      disc.getTransform().setLocalRotation(quat.quatIdentity())
+      const rmv = disc.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      if (rmv && rmv.mainMaterial) {
+        const m = rmv.mainMaterial.clone()
+        try {
+          m.mainPass.baseColor = color
+        } catch (e) {}
+        rmv.mainMaterial = m
+      }
+      if (this.labelTemplate) {
+        const t = holder.copySceneObject(this.labelTemplate.getSceneObject())
+        t.name = name + "Label"
+        t.enabled = true
+        t.getTransform().setLocalPosition(new vec3(0, -7, 0))
+        t.getTransform().setLocalRotation(quat.quatIdentity())
+        const txt = t.getComponent("Component.Text") as Text
+        if (txt) txt.text = label
+      }
+      const collider = disc.createComponent("Physics.ColliderComponent") as ColliderComponent
+      const shape = Shape.createSphereShape()
+      const sc = disc.getTransform().getWorldScale()
+      shape.radius = 6 / Math.max(0.0001, Math.max(sc.x, sc.y, sc.z))
+      collider.shape = shape
+      const inter = disc.createComponent(Interactable.getTypeName()) as Interactable
+      inter.targetingMode = 7 // direct, indirect and poke
+      inter.colliders = [collider]
+      inter.onTriggerStart.add(() => this.choose(which))
+    }
+    make("Continue", "Continue", new vec4(0.45, 1.0, 0.55, 1), -9, "continue")
+    make("Home", "Home", new vec4(1.0, 0.75, 0.35, 1), 9, "home")
+    root.enabled = false
+    this.choiceRoot = root
+    return true
+  }
+
+  /** The dove leads back to where the floor broke; there the pictures it ate hang like paintings. */
+  private goHome(now: number) {
+    if (this.marker) this.marker.enabled = false
+    const eye = Head.position()
+    if (!this.holeCenter) {
+      this.arriveHome()
+      return
+    }
+    const h = this.holeCenter
+    const away = new vec3(eye.x - h.x, 0, eye.z - h.z)
+    const d = away.length
+    const u = d > 1 ? away.uniformScale(1 / d) : new vec3(0, 0, 1)
+    this.homeSpot = Floor.below(new vec3(h.x + u.x * Math.min(200, d), eye.y, h.z + u.z * Math.min(200, d)))
+    if (this.doveLeads) GameBus.doveLead.invoke({ target: this.homeSpot })
+    Prompts.focusOn(null)
+    Prompts.show("Going home", "Follow your dove back to where it hatched.")
+    this.homingStart = now
+    this.setStage(Stage.Homing, now)
+    this.log("going home to " + this.homeSpot.toString())
+  }
+
+  private updateHoming(head: Transform, now: number) {
+    const eye = head.getWorldPosition()
+    const p = this.homeSpot
+    const near = !p || Math.sqrt((eye.x - p.x) * (eye.x - p.x) + (eye.z - p.z) * (eye.z - p.z)) < 110
+    const testReach = this.testPhotoAfter > 0 && now - this.homingStart > this.testPhotoAfter
+    if (near || testReach || now - this.homingStart > 40) this.arriveHome()
+  }
+
+  private arriveHome() {
+    if (this.doveLeads) GameBus.doveLead.invoke({ target: null })
+    this.stage = Stage.Done
+    GameBus.museumToggle.invoke()
+    Prompts.flash("Home", "Every picture your dove ate. Poke Museum on your left hand to close.", 8)
+    this.log("home: the museum opens")
   }
 
   private pulseMarker(now: number) {

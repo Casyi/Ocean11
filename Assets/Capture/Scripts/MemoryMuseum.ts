@@ -223,6 +223,7 @@ export class MemoryMuseum extends BaseScriptComponent {
     const p = this.paintingOf(id)
     if (!entry || !p) return
     if (!entry.memory) {
+      if (entry.state === "photo") return // a picture only: nothing to step into
       Prompts.flash(entry.state === "failed" ? "This photo has no memory" : "This memory isn't ready yet",
         entry.state === "failed" ? "The server could not make it" : "It is still being made", 3)
       return
@@ -316,7 +317,7 @@ export class MemoryMuseum extends BaseScriptComponent {
     for (const p of this.paintings) {
       if (!p.label) continue
       const e = this.entry(p.id)
-      const text = !e ? "" : e.memory ? "Ready: pinch to step in" : e.state === "failed" ? "No memory" : "Making the memory" + (e.note ? " (" + e.note + ")" : "...")
+      const text = !e ? "" : e.state === "photo" ? "" : e.memory ? "Ready: pinch to step in" : e.state === "failed" ? "No memory" : "Making the memory" + (e.note ? " (" + e.note + ")" : "...")
       if (p.label.text !== text) p.label.text = text
     }
   }

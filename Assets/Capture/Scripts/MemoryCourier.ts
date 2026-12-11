@@ -133,6 +133,12 @@ export class MemoryCourier extends BaseScriptComponent {
     print("[MemoryCourier] photo " + id + " away (" + this.awayCount() + " away)")
   }
 
+  /** The pet dove ate this picture: keep it for the museum, as a picture only (no bird, no splat). */
+  keepPhoto(id: string, photo: Texture | null, fov: number | null): void {
+    this.photos.push({ id, photo, fov, state: "photo", memory: null, stage: "kept", elapsed: 0, note: "" })
+    print("[MemoryCourier] photo " + id + " kept for the museum (" + this.photos.length + " so far)")
+  }
+
   /** Every photo so far, oldest first, for the memory museum. memory: the splat (or the test one), null while not ready. */
   museumPhotos(): { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null }[] {
     const out: { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null }[] = []

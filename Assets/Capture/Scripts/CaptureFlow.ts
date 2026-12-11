@@ -128,6 +128,10 @@ export class CaptureFlow extends BaseScriptComponent {
   photoCheck: string = "ask"
 
   @input
+  @hint("The picture flies straight into your own dove, which eats it (no check, no sky bird)")
+  feedPetDove: boolean = true
+
+  @input
   @allowUndefined
   @hint("Birds, left-hand palette and memories (MemoryCourier): takes each photo after the dove")
   courier: MemoryCourier
@@ -577,7 +581,9 @@ export class CaptureFlow extends BaseScriptComponent {
     this.sfx("shutter", this.card)
     this.sfx("card_appear", this.card)
     this.addMove(this.card, p, p, p, 0.5, 0.01, 1, false, () => {
-      if (this.photoCheck !== "none" && !this.demoMode) {
+      if (this.feedPetDove && GameBus.dovePosition && GameBus.dovePosition()) {
+        this.feedThePetDove(0)
+      } else if (this.photoCheck !== "none" && !this.demoMode) {
         this.showReview()
       } else if (this.stealFrom === "air") {
         this.doveSteal()
@@ -670,6 +676,33 @@ export class CaptureFlow extends BaseScriptComponent {
       this.phase = Phase.Idle
       this.placeButton()
       print("[CaptureFlow] the dove ate photo " + this.photoId)
+    })
+  }
+
+  /** The picture stays a moment (until the photo is in), then flies into the pet dove, which eats it. */
+  private feedThePetDove(waited: number): void {
+    this.phase = Phase.FlyOff
+    const at = this.card.getTransform().getWorldPosition()
+    if (waited < 1.2 || (!this.photoTex && waited < 4)) {
+      this.addMove(this.card, at, at, at, 0.4, 1, 1, false, () => this.feedThePetDove(waited + 0.4))
+      return
+    }
+    const dove = GameBus.dovePosition ? GameBus.dovePosition() : null
+    if (!dove) {
+      this.cardToHand()
+      return
+    }
+    const to = dove.add(new vec3(0, 4, 0))
+    const ctrl = vec3.lerp(at, to, 0.5).add(new vec3(0, 25, 0))
+    this.sfx("card_to_hand", this.card)
+    this.addMove(this.card, at, ctrl, to, 1.4, 1, 0.05, false, () => {
+      this.card.enabled = false
+      GameBus.onSfx.invoke({ name: "dove_steal", position: to })
+      this.courier.keepPhoto(this.photoId, this.photoTex ? this.photoTex : this.demoPhoto, this.photoFov)
+      GameBus.onCourierDeparted.invoke({ photoId: this.photoId })
+      this.phase = Phase.Idle
+      this.placeButton()
+      print("[CaptureFlow] the pet dove ate photo " + this.photoId)
     })
   }
 

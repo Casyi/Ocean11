@@ -154,6 +154,12 @@ export class MagritteSpheres extends BaseScriptComponent {
     print("[MagritteSpheres] 3 spheres along the way to " + target.toString())
   }
 
+  /** Every sphere goes (the dove leads on: nothing is left behind). */
+  clearAll(): void {
+    for (const sp of this.spheres) if (sp && !isNull(sp.root)) sp.root.destroy()
+    this.spheres = []
+  }
+
   /** One sphere at `pos`. kind: float | stretch | sky (random if empty). */
   spawnAt(pos: vec3, kind: string = ""): void {
     if (!this.sphereMesh || !this.sphereMaterial) {
