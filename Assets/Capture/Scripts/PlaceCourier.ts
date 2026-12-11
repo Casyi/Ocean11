@@ -641,6 +641,8 @@ export class PlaceCourier extends BaseScriptComponent {
 
   private askPhoto(now: number) {
     this.askedPhotoAt = now
+    // The apple has been in the way long enough: it goes, so the picture can be framed.
+    if (this.stopKind() === "apple" && this.apple) this.apple.goAway()
     Prompts.focusOn(() => this.placeSpot)
     const k = this.stopKind()
     if (k === "float" && this.breadTable && this.breadTable.isActive()) {
