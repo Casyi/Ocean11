@@ -18,6 +18,10 @@ import { MemoryCourier } from "./MemoryCourier"
 import { Floor } from "../../Core/Scripts/Floor"
 import { SpatialMemoryArea } from "../../Memories/Scripts/SpatialMemoryArea"
 
+// Spatial Image on a picture of the ending: height (cm), focal plane (0 = on the card), depth.
+const SPATIAL_HEIGHT_CM = 38
+const SPATIAL_FOCUS_CM = 0
+const SPATIAL_DEPTH = 40
 const ARC_STEP_DEG = 40 // between two pictures of the half circle
 const MAX_PAINTINGS = 8
 const GAP_CM = 12
@@ -190,12 +194,25 @@ export class MemoryMuseum extends BaseScriptComponent {
       const t = sp.getTransform()
       t.setLocalPosition(new vec3(0, 0, 3))
       t.setLocalRotation(quat.quatIdentity())
+      t.setLocalScale(vec3.one()) // not the template's stretched scale: the picture keeps its own shape
       const scripts = sp.getComponents("Component.ScriptComponent") as any[]
       for (const sc of scripts) {
         if (sc && "camera" in sc && Head.object()) sc.camera = Head.object()
       }
       for (const sc of scripts) {
         if (sc && typeof sc.setImage === "function" && typeof sc.getLoadStatus === "function") {
+          // On the card, not 120 cm behind it (the template's focal offset is for a lone image):
+          // the picture's own size, its focal plane on the card, gentle depth.
+          if (typeof sc.setMaterialProperties === "function") sc.setMaterialProperties(SPATIAL_HEIGHT_CM, SPATIAL_FOCUS_CM, SPATIAL_DEPTH)
+          // Once the 3D picture is in, the flat photo card steps aside so it is what you see.
+          if (sc.onLoaded && typeof sc.onLoaded.add === "function") {
+            sc.onLoaded.add((status: number) => {
+              if (status !== 1) return
+              const card = root.getChild(0)
+              if (card && card.name === "PaintingCard") card.enabled = false
+              print("[MemoryMuseum] a picture is spatial now")
+            })
+          }
           sc.setImage(photo)
           print("[MemoryMuseum] spatializing a picture")
           return
