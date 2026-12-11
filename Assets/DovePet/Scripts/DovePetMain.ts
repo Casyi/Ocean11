@@ -371,7 +371,13 @@ export class DovePetMain extends BaseScriptComponent {
     if (this.feedAt < 0 || getTime() < this.feedAt) return
     this.feedAt = -1
     if (this.seedStage !== 2) return
-    this.hatch.startHandFeed(() => this.handSeeds.getSeedPosition())
+    // Only to a hand: if the hand went out of view, the dove waits until it is back (on SPECS it
+    // flew to the seeds left in the air and seemed to eat on its own).
+    if (!this.handSeeds.hasHand()) {
+      this.feedAt = getTime() + 0.3
+      return
+    }
+    this.hatch.startHandFeed(() => (this.handSeeds.hasHand() ? this.handSeeds.getSeedPosition() : null))
   }
 
   private handleHandFed(): void {

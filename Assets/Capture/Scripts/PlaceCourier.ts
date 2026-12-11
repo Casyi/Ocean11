@@ -28,10 +28,10 @@ const FOLD_SEC = 0.8
 // Act 5: the place is a spot of light on the floor this far ahead; reach it and take a picture.
 // The light goes on open floor: rays look for walls ahead and to the sides (Specs world mesh),
 // and the light lands where there is most room, 1 to 2 m away and 60 cm before any wall.
-const PLACE_MAX_CM = 200
-const PLACE_MIN_CM = 100
+const PLACE_MAX_CM = 450 // on SPECS a 1-2 m walk felt like no walk at all
+const PLACE_MIN_CM = 220
 const WALL_GAP_CM = 60
-const PROBE_CM = 280
+const PROBE_CM = 520
 const PROBE_DEG = [0, -25, 25, -50, 50]
 const PROBE_EVERY_SEC = 0.5
 const PLACE_REACHED_CM = 70
@@ -135,6 +135,7 @@ export class PlaceCourier extends BaseScriptComponent {
   private audio: AudioComponent | null = null
   private marker: SceneObject | null = null
   private placeSpot = vec3.zero()
+  private holeCenter: vec3 | null = null
   private hitSession: HitTestSession | null = null
   private hitTried = false
   private free: number[] = PROBE_DEG.map(() => PROBE_CM)
@@ -150,6 +151,9 @@ export class PlaceCourier extends BaseScriptComponent {
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    GameBus.floorOpened.add((a) => {
+      if (a && a.position) this.holeCenter = a.position
+    })
   }
 
   /** Starts the delivery now (demo and test hook). */
@@ -360,6 +364,15 @@ export class PlaceCourier extends BaseScriptComponent {
     const dir = quat.angleAxis((PROBE_DEG[best] * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
     const eye = head.getWorldPosition()
     this.placeSpot = Floor.below(eye.add(dir.uniformScale(dist)))
+    // Never in (or on the rim of) the sky hole.
+    if (this.holeCenter) {
+      const c = this.holeCenter
+      const off = new vec3(this.placeSpot.x - c.x, 0, this.placeSpot.z - c.z)
+      if (off.length < 170) {
+        const u = off.length > 1 ? off.normalize() : dir
+        this.placeSpot = Floor.below(new vec3(c.x + u.x * 170, eye.y, c.z + u.z * 170))
+      }
+    }
     this.walkHint = ""
     this.log("free space " + this.free.map((d, i) => PROBE_DEG[i] + "deg:" + d.toFixed(0)).join(" ") + " -> " + PROBE_DEG[best] + "deg, " + dist.toFixed(0) + " cm")
     this.buildMarker()
@@ -437,7 +450,7 @@ export class PlaceCourier extends BaseScriptComponent {
   private buildMarker() {
     if (this.marker || !this.markerMaterial) return
     const mat = this.markerMaterial.clone()
-    mat.mainPass.baseColor = new vec4(1.0, 0.75, 0.25, 1)
+    mat.mainPass.baseColor = this.doveLeads ? new vec4(0.55, 0.42, 0.16, 1) : new vec4(1.0, 0.75, 0.25, 1)
     try {
       mat.mainPass.blendMode = BlendMode.Add
       mat.mainPass.depthWrite = false
@@ -467,7 +480,9 @@ export class PlaceCourier extends BaseScriptComponent {
       }
     }
     ring(30, 36, 0.5, 0.5) // the ring on the floor
-    ring(26, 22, 0.5, BEAM_HEIGHT_CM) // the beam
+    // The beam only when nobody leads: with the dove leading it was a huge yellow pillar beside
+    // the wearer (on SPECS). The dove shows the way; a soft ring on the floor marks the place.
+    if (!this.doveLeads) ring(26, 22, 0.5, BEAM_HEIGHT_CM)
     mb.appendVerticesInterleaved(v)
     mb.appendIndices(ix)
     mb.updateMesh()

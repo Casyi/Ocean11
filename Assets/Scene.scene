@@ -2956,7 +2956,6 @@
   ScriptAsset: !<reference> 88075678-2fc5-4957-9577-5c2aef70d4fa
   ScriptInputsDefault:
     ambienceVolume: true
-    volume: true
     spatial: true
   ScriptTypesDefault:
     {}
@@ -3004,7 +3003,7 @@
         - !<reference> 39eea03d-4c2b-4bc4-9128-c1f1f1b06469
       ambienceTrack: !<reference.AudioTrackAsset> 48cd32d6-1cf2-4a1c-9c66-c130081fda60
       ambienceVolume: 0.350000
-      volume: 0.800000
+      volume: 0.400000
       spatial: true
       debug: true
   ScriptTypes:

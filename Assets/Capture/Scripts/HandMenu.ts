@@ -79,6 +79,12 @@ export class HandMenu extends BaseScriptComponent {
     const r = this.makeButton(root, "HandMenuRestart", "Restart", new vec3(size * 4.4, 0, 0), () => this.pressRestart())
     this.restartButton = r.btn
     this.restartLabel = r.label
+    // Sound settings, a row above: each poke steps the loudness 100 -> 75 -> 50 -> 25 -> 0 -> 100 %.
+    const m = this.makeButton(root, "HandMenuMusic", "", new vec3(-size * 0.6, size * 2.8, 0), () => this.pressLevel(true))
+    const f = this.makeButton(root, "HandMenuSfx", "", new vec3(size * 3.8, size * 2.8, 0), () => this.pressLevel(false))
+    this.musicLabel = m.label
+    this.sfxLabel = f.label
+    this.showLevels()
     root.enabled = false
     print("HandMenu: ready, left palm toward you shows the Photo, Museum and Restart buttons (poke only)")
   }
@@ -123,6 +129,28 @@ export class HandMenu extends BaseScriptComponent {
   }
 
   private museumAt = -10
+  private levelAt = -10
+  private musicLabel: Text | null = null
+  private sfxLabel: Text | null = null
+
+  private pressLevel(music: boolean) {
+    if (this.shown < 0.5) return
+    const now = getTime()
+    if (now - this.levelAt < 0.6) return // one poke can fire twice
+    this.levelAt = now
+    const step = (v: number) => (v <= 0.01 ? 1 : Math.max(0, Math.round((v - 0.25) * 4) / 4))
+    const mu = music ? step(Sounds.musicLevel()) : Sounds.musicLevel()
+    const fx = music ? Sounds.sfxLevel() : step(Sounds.sfxLevel())
+    Sounds.setLevels(mu, fx)
+    this.showLevels()
+    if (!music && this.button) Sounds.play("egg_select", this.button.getTransform().getWorldPosition())
+    print("HandMenu: music " + Math.round(mu * 100) + "%, sounds " + Math.round(fx * 100) + "%")
+  }
+
+  private showLevels() {
+    if (this.musicLabel) this.musicLabel.text = "Music " + Math.round(Sounds.musicLevel() * 100) + "%"
+    if (this.sfxLabel) this.sfxLabel.text = "Sounds " + Math.round(Sounds.sfxLevel() * 100) + "%"
+  }
 
   private pressMuseum() {
     if (this.shown < 0.5) return
