@@ -36,7 +36,10 @@
     doveLeads: false
     eggCloudMaterial: false
     eggCloudScale: false
+    eggCloudTexture: false
+    eggCloudWidthCm: false
     eggHint: false
+    eggPillowMaterial: false
     eggTitle: false
     fedHint: false
     fedTitle: false
@@ -81,6 +84,9 @@
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       eggCloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       eggCloudScale: 1.500000
+      eggPillowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      eggCloudTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      eggCloudWidthCm: !<float> 17.000000
       doveLeads: true
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
@@ -118,7 +124,10 @@
     - "// @input AssignableType_5 treatTrail {\"hint\":\"After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.\"}"
     - '// @input SceneObject cameraObject {"hint":"Main camera, for gaze aiming and facing the dove toward the user. Leave empty in a prefab: it is found at runtime."}'
     - "// @input Asset.Material eggCloudMaterial {\"hint\":\"Material of the cloud the egg rises on (e.g. MagritteCloud); empty: the seeds' base material\"}"
-    - "// @input float eggCloudScale = 1.5 {\"hint\":\"Size of the egg's cloud (1 = about 20 cm wide)\"}"
+    - '// @input float eggCloudScale = 1.5 {"hint":"Size of the old round cloud, used when Egg Pillow Material is empty (1 = about 20 cm wide)"}'
+    - "// @input Asset.Material eggPillowMaterial {\"hint\":\"Unlit material with a base texture, cloned for the egg's painterly pillow cloud (e.g. FloorOpening/Materials/FW_Concrete). Empty: the old round cloud.\"}"
+    - '// @input Asset.Texture eggCloudTexture {"hint":"Cloud puff for the pillow (DovePet/Textures/PillowCloudPuff.png). Empty: drawn at runtime, slower."}'
+    - "// @input float eggCloudWidthCm = 17 {\"hint\":\"Width of the egg's pillow cloud, in cm\"}"
     - "// @input bool doveLeads = true {\"hint\":\"On: once fed, the dove leads the wearer to the next place (GameBus.doveLead). Off: it follows the wearer's steps.\"}"
     - '// @input string hatchingTitle = "Hatching..."'
     - '// @input string hatchingHint = "Watch closely!"'
@@ -130,9 +139,9 @@
     - '// @input string walkTitle = "Something is cracking"'
     - '// @input string walkHint = "Walk up to the crack."'
     - '// @input string skyTitle = "Something is coming"'
-    - '// @input string skyHint = "Look up!"'
+    - '// @input string skyHint = "Look down into the hole."'
     - '// @input string eggTitle = "An egg on a cloud"'
-    - '// @input string eggHint = "Grab it and put it down somewhere safe."'
+    - '// @input string eggHint = "Pinch it to carry it, then set it down on the floor."'
     - '// @input string feedTitle = "Take a walk"'
     - '// @input string feedHint = "It eats the treats in your steps. {left} steps to grow." {"hint":"{left} is replaced with the steps still needed to grow"}'
     - '// @input string seedsHint = "Pinch the glowing seeds to pick them up."'

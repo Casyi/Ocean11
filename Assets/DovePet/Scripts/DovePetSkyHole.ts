@@ -33,6 +33,7 @@ const LOOK_PROMPT_EVERY_SEC = 6 // how far below the floor it crosses under the 
 // The egg "falls" upwards: out of the hole, slowing down until it floats at its rest spot.
 const EGG_RISE_SEC = 1.8
 const EGG_BOUNCE_SEC = 0.6
+const EGG_CLEAR_CM = 30 // no bird: how far above the floor the egg rises before it glides to the wearer
 const SKY_DEPTH_CM = 40
 
 const enum Phase {
@@ -79,8 +80,16 @@ export class DovePetSkyHole extends BaseScriptComponent {
   withBird: boolean = false
 
   @input
-  @hint("Seconds the egg takes to float up from the hole to in front of the wearer (no bird)")
-  eggRiseSeconds: number = 4.5
+  @hint("Seconds the egg on its cloud takes to rise from deep in the sky to just above the floor (no bird)")
+  eggRiseSeconds: number = 9
+
+  @input
+  @hint("How deep below the floor (cm) the egg on its cloud starts, far down in the sky under the hole (no bird)")
+  eggStartDepthCm: number = 320
+
+  @input
+  @hint("Seconds the egg then takes to glide from above the hole to its spot in front of the wearer (no bird)")
+  eggGlideSeconds: number = 3
 
   private phase: Phase = Phase.Hidden
   private phaseStart = 0
@@ -193,10 +202,24 @@ export class DovePetSkyHole extends BaseScriptComponent {
     egg.enabled = true
     this.birdActive = this.withBird && this.adultBird !== undefined && this.adultBird !== null && !isNull(this.adultBird)
     if (!this.withBird) {
-      // No bird: the egg starts just under the hole and floats up on its own.
+      // No bird: the egg on its cloud starts deep in the sky, on the wearer's line of sight
+      // through the middle of the hole (straight below the hole it would be hidden by the floor
+      // unless they stand right over it), and rises back up along that line.
       this.eggDropped = true
       this.eggDropTime = getTime()
-      this.eggDropFrom = this.spot.add(new vec3(0, -30, 0))
+      const depth = Math.max(30, this.eggStartDepthCm)
+      let start = this.spot.add(new vec3(0, -depth, 0))
+      if (this.viewer !== null && !isNull(this.viewer)) {
+        const sight = this.spot.sub(this.viewer.getWorldPosition())
+        if (sight.y < -20) {
+          const k = depth / -sight.y
+          let side = new vec3(sight.x * k, 0, sight.z * k)
+          if (side.length > 260) side = side.normalize().uniformScale(260)
+          start = this.spot.add(side).add(new vec3(0, -depth, 0))
+        }
+      }
+      this.eggDropFrom = start
+      print("[DovePetSkyHole] the egg rises on its cloud from " + start.toString() + " to " + restPos.toString())
       egg.getTransform().setWorldPosition(this.eggDropFrom)
       if (this.adultBird && !isNull(this.adultBird)) this.adultBird.enabled = false
     }
@@ -358,6 +381,10 @@ export class DovePetSkyHole extends BaseScriptComponent {
       }
       return
     }
+    if (!this.eggLanded && !this.withBird) {
+      this.floatUpOnCloud(et, now)
+      return
+    }
     if (!this.eggLanded) {
       // "Falls" upwards: out of the hole and up, slowing down into its rest spot in front of the
       // wearer, turning slowly.
@@ -390,6 +417,44 @@ export class DovePetSkyHole extends BaseScriptComponent {
       this.phase = Phase.Delivered
       this.onEggDeliveredEvent.invoke()
     }
+  }
+
+  /**
+   * No bird: the egg rests on its small cloud deep in the sky and rises very slowly, straight up
+   * the middle of the hole (so it stays in view through it), easing in as it nears the floor.
+   * Then it glides softly over to its spot in front of the wearer and settles there, with no hop.
+   */
+  private floatUpOnCloud(et: Transform, now: number): void {
+    const ft = now - this.eggDropTime
+    const riseT = Math.max(1, this.eggRiseSeconds)
+    const glideT = Math.max(0.5, this.eggGlideSeconds)
+    if (this.eggDropFrom === null) this.eggDropFrom = et.getWorldPosition()
+    const from = this.eggDropFrom
+    // Up toward the middle of the hole: from where it started, on the wearer's line of sight, this
+    // keeps it in view through the hole all the way up.
+    const top = new vec3(this.spot.x, this.spot.y + EGG_CLEAR_CM, this.spot.z)
+    let p: vec3
+    if (ft < riseT) {
+      // Steady at first, slowing down for the last part, like something buoyant.
+      const u = ft / riseT
+      p = vec3.lerp(from, top, 1 - Math.pow(1 - u, 2.2))
+    } else {
+      const u = Math.min(1, (ft - riseT) / glideT)
+      p = vec3.lerp(top, this.eggRest, u * u * (3 - 2 * u))
+    }
+    // A soft drift, as a cloud floats; it fades out as the egg arrives.
+    const left = Math.min(1, Math.max(0, (riseT + glideT - ft) / glideT))
+    const drift = new vec3(Math.sin(now * 0.8) * 1.5, Math.sin(now * 1.1) * 0.8, Math.cos(now * 0.6) * 1.5).uniformScale(left)
+    et.setWorldPosition(p.add(drift))
+    et.setLocalRotation(quat.angleAxis(0.35 * Math.sin(now * 0.4) * left, vec3.up()))
+    et.setLocalScale(this.eggBaseScale)
+    if (ft < riseT + glideT) return
+    et.setWorldPosition(this.eggRest)
+    et.setLocalRotation(quat.quatIdentity())
+    this.eggLanded = true
+    this.eggLandTime = now
+    this.phase = Phase.Delivered
+    this.onEggDeliveredEvent.invoke()
   }
 
   // --- Visuals -----------------------------------------------------------------

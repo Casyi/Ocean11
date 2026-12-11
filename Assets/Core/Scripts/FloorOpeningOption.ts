@@ -45,23 +45,13 @@ export class FloorOpeningOption extends BaseScriptComponent {
 
   private placed = false
   private waited = 0
+  private breakHooked = false
 
   onAwake() {
     if (this.opening) this.opening.enabled = false
     if (!this.useFloorOpening || !this.opening) return
     this.createEvent("OnStartEvent").bind(() => {
-      // When the new floor breaks (the wearer walked up), the old crack logic opens at once too,
-      // so the egg rises out of the hole straight away instead of a step later.
-      const reveal = this.opening.getComponent(FloorBreakReveal.getTypeName()) as FloorBreakReveal
-      if (reveal) {
-        reveal.onOpened(() => {
-          const crack = this.floorCrack ? (this.floorCrack.getComponent(FloorCrack.getTypeName()) as FloorCrack) : null
-          if (crack && !crack.isOpen()) {
-            print("FloorOpeningOption: the new floor broke, opening the hatch now")
-            crack.open(Head.position())
-          }
-        })
-      }
+      this.hookBreak()
       GameBus.hatchSpotChosen.add((a) => {
         if (a && a.position) this.place(a.position)
       })
@@ -102,7 +92,31 @@ export class FloorOpeningOption extends BaseScriptComponent {
     this.opening.enabled = true
     this.placed = true
     this.waited = 1 // hide the old crack's look at once
+    this.hookBreak() // its scripts only run once it is switched on
     print("FloorOpeningOption: floor opening placed at the hatch spot " + p.toString())
+  }
+
+  /**
+   * When the new floor breaks (the wearer walked up), the old crack logic opens at once too, so the
+   * egg rises out of the hole straight away instead of a step later. The opening's FloorBreakReveal
+   * can only be reached once the opening is switched on, so this is tried at start and again then.
+   */
+  private hookBreak() {
+    if (this.breakHooked || !this.opening.enabled) return
+    const reveal = this.opening.getComponent(FloorBreakReveal.getTypeName()) as FloorBreakReveal
+    if (!reveal || typeof reveal.onOpened !== "function") return
+    this.breakHooked = true
+    reveal.onOpened(() => {
+      const crack = this.floorCrack ? (this.floorCrack.getComponent(FloorCrack.getTypeName()) as FloorCrack) : null
+      if (!crack) {
+        print("FloorOpeningOption: the new floor broke, but no FloorCrack was found to open the hatch")
+        return
+      }
+      if (!crack.isOpen()) {
+        print("FloorOpeningOption: the new floor broke, opening the hatch now")
+        crack.open(Head.position())
+      }
+    })
   }
 
   private hideParts(o: SceneObject) {

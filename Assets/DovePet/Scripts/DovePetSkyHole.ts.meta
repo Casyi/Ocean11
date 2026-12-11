@@ -32,7 +32,9 @@
     adultBird: false
     adultLengthCm: false
     baseMaterial: false
+    eggGlideSeconds: false
     eggRiseSeconds: false
+    eggStartDepthCm: false
     holeRadiusCm: false
     spotlightHeightCm: false
     withBird: false
@@ -52,6 +54,8 @@
       spotlightHeightCm: !<float> 230.000000
       withBird: false
       eggRiseSeconds: 4.500000
+      eggStartDepthCm: !<float> 320.000000
+      eggGlideSeconds: !<float> 3.000000
   ScriptTypes:
     -
       {}
@@ -62,4 +66,6 @@
     - '// @input float holeRadiusCm = 35 {"hint":"Hole radius (cm), sizes the spotlight"}'
     - '// @input float spotlightHeightCm = 230 {"hint":"Spotlight height above the floor (cm)"}'
     - '// @input bool withBird {"hint":"Off: no bird; the egg rises out of the hole on its own (on its cloud), slowly"}'
-    - '// @input float eggRiseSeconds = 4.5 {"hint":"Seconds the egg takes to float up from the hole to in front of the wearer (no bird)"}'
+    - '// @input float eggRiseSeconds = 9 {"hint":"Seconds the egg on its cloud takes to rise from deep in the sky to just above the floor (no bird)"}'
+    - '// @input float eggStartDepthCm = 320 {"hint":"How deep below the floor (cm) the egg on its cloud starts, far down in the sky under the hole (no bird)"}'
+    - '// @input float eggGlideSeconds = 3 {"hint":"Seconds the egg then takes to glide from above the hole to its spot in front of the wearer (no bird)"}'
