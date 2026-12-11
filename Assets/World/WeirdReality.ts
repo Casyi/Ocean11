@@ -882,7 +882,14 @@ export class WeirdReality extends BaseScriptComponent {
   private monumentSquish: SquishThing | null = null
 
   private showMonument(): void {
-    const at = Head.inFront(150, -30, 0)
+    let at = Head.inFront(150, -30, 0)
+    // Not inside the man: if he stands there, the monument goes beside him.
+    if (this.big && !isNull(this.big.root)) {
+      const m = this.big.root.getTransform().getWorldPosition()
+      const dx = m.x - at.x
+      const dz = m.z - at.z
+      if (Math.sqrt(dx * dx + dz * dz) < 110) at = Head.inFront(150, -30, 120)
+    }
     const o = global.scene.createSceneObject("StonePigeon")
     const model = global.scene.createSceneObject("Model")
     model.setParent(o)
