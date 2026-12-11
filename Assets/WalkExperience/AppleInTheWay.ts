@@ -251,8 +251,43 @@ export class AppleInTheWay extends BaseScriptComponent {
     return t.getWorldPosition().add(t.back.uniformScale(this.distance)).sub(t.up.uniformScale(this.size * 0.2))
   }
 
+  /** Hidden until a stop of the walk calls waitAt (the dove leads the wearer here). */
+  @input
+  @hint("ON: the apple is hidden until the dove's walk brings the wearer to it (waitAt). Overrides Start At Spot.")
+  waitForStop: boolean = false
+
+  private gone = false
+
+  /** The walk's stop: the apple waits above a ring on this floor spot until the wearer walks up. */
+  waitAt(floorSpot: vec3) {
+    if (!this.apple) return
+    this.gone = false
+    this.apple.enabled = true
+    this.spot = floorSpot
+    this.pos = this.spot.add(vec3.up().uniformScale(this.spotHeight))
+    this.vel = vec3.zero()
+    this.waiting = true
+    if (!this.ring) this.buildRing()
+    if (this.ring) {
+      this.ring.enabled = true
+      this.ring.getTransform().setWorldPosition(this.spot.add(new vec3(0, 0.5, 0)))
+    }
+  }
+
+  /** True once the wearer has reached the apple and it flew to them. */
+  isTriggered(): boolean {
+    return this.started && !this.waiting && !this.gone
+  }
+
+  /** The walk moves on: the apple goes away. */
+  goAway() {
+    this.gone = true
+    if (this.apple) this.apple.enabled = false
+    if (this.ring) this.ring.enabled = false
+  }
+
   private onUpdate() {
-    if (!this.apple || !this.camera) {
+    if (!this.apple || !this.camera || this.gone) {
       return
     }
     const at = this.apple.getTransform()
@@ -261,7 +296,14 @@ export class AppleInTheWay extends BaseScriptComponent {
       this.rot = this.uprightRotation()
       this.baseScale = at.getLocalScale()
       this.started = true
-      if (this.startAtSpot) {
+      if (this.waitForStop) {
+        if (!this.waiting) {
+          // Not called yet: stay hidden until the walk's stop.
+          this.gone = true
+          this.apple.enabled = false
+          return
+        }
+      } else if (this.startAtSpot) {
         this.placeSpot()
       }
     }

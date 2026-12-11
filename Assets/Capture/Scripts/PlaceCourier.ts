@@ -21,6 +21,7 @@ import { Sounds } from "../../Core/Scripts/Sounds"
 import { Floor } from "../../Core/Scripts/Floor"
 import { PhotoCta } from "./PhotoCta"
 import { MagritteSpheres } from "../../World/MagritteSpheres"
+import { AppleInTheWay } from "../../WalkExperience/AppleInTheWay"
 
 const ARRIVE_SEC = 4.5
 const LEAVE_SEC = 3.5
@@ -46,7 +47,8 @@ enum Stage {
   Kept,
   Walking, // to the spot of light
   Arrived, // waiting for a picture there
-  Choosing // dove leads: looking for room for the next place
+  Choosing, // dove leads: looking for room for the next place
+  Done // the walk is over (the last stop's photo was taken)
 }
 const CHOOSE_SEC = 1.6 // rays look for room this long before the place is chosen
 
@@ -123,6 +125,11 @@ export class PlaceCourier extends BaseScriptComponent {
   magritte: MagritteSpheres
 
   @input
+  @allowUndefined
+  @hint("Scobel's apple (Wait For Stop on): it waits at the second stop and gets in your way")
+  apple: AppleInTheWay
+
+  @input
   @hint("Seconds after playing with the place's object before the dove leads on")
   moveOnAfterPlay: number = 6
 
@@ -156,7 +163,11 @@ export class PlaceCourier extends BaseScriptComponent {
   private holeCenter: vec3 | null = null
   private arrivedAt = -1
   private playedAt = -1
-  private static readonly STOP_KINDS = ["float", "sky", "stretch"]
+  // The walk: a sphere to poke, Scobel's apple, then the photo spot (the last stop).
+  private static readonly STOPS = ["float", "apple", "photo"]
+  private stopKind(): string {
+    return PlaceCourier.STOPS[Math.min(this.visits, PlaceCourier.STOPS.length - 1)]
+  }
   private hitSession: HitTestSession | null = null
   private hitTried = false
   private free: number[] = PROBE_DEG.map(() => PROBE_CM)
@@ -230,7 +241,7 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.stage === Stage.Kept && now - this.lastProbe > PROBE_EVERY_SEC) this.probe(head, now)
     if (this.stage === Stage.Kept && now - this.stageStart > FOLD_SEC + 1.5) this.showPlace(head, now)
     else if (this.stage === Stage.Walking) this.updateWalking(head, now)
-    else if (this.stage === Stage.Arrived && this.doveLeads && this.magritte) this.updateDiscover(now)
+    else if (this.stage === Stage.Arrived && this.doveLeads && this.stopKind() !== "photo") this.updateDiscover(now)
     if (this.marker && this.marker.enabled) this.pulseMarker(now)
     if (this.leaving) this.updateLeaving(now)
   }
@@ -411,6 +422,10 @@ export class PlaceCourier extends BaseScriptComponent {
       this.marker.getTransform().setWorldPosition(this.placeSpot)
       this.marker.enabled = true
     }
+    if (this.doveLeads && this.stopKind() === "apple" && this.apple) {
+      this.apple.waitAt(this.placeSpot)
+      if (this.marker) this.marker.enabled = false // the apple has its own ring
+    }
     if (this.doveLeads) {
       Prompts.show("Follow your dove", "It knows a place.")
       GameBus.doveLead.invoke({ target: this.placeSpot })
@@ -450,9 +465,13 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.doveLeads) GameBus.doveLead.invoke({ target: null }) // the dove lands by the place
     this.arrivedAt = now
     this.playedAt = -1
-    if (this.doveLeads && this.magritte) {
+    const stop = this.doveLeads ? this.stopKind() : "photo"
+    if (stop === "apple" && this.apple) {
+      Prompts.focusOn(() => this.placeSpot)
+      Prompts.show("An apple is in the way", "Push it, hit it, or pinch and pull it")
+    } else if (stop === "float" && this.magritte) {
       // One strange thing to discover here, floating at chest height just past the spot.
-      const kind = PlaceCourier.STOP_KINDS[this.visits % PlaceCourier.STOP_KINDS.length]
+      const kind = "float"
       const away = new vec3(this.placeSpot.x - eye.x, 0, this.placeSpot.z - eye.z)
       const u = away.length > 1 ? away.normalize() : this.flatForward(head)
       const at = new vec3(this.placeSpot.x + u.x * 40, Math.max(Floor.y() + 70, eye.y - 45), this.placeSpot.z + u.z * 40)
@@ -462,7 +481,6 @@ export class PlaceCourier extends BaseScriptComponent {
     } else {
       Prompts.focusOn(() => this.placeSpot)
       Prompts.show("You're here!", "Take a photo: left hand, poke Photo")
-      PhotoCta.show()
     }
     Sounds.play("egg_select", this.placeSpot)
     this.setStage(Stage.Arrived, now)
@@ -471,8 +489,12 @@ export class PlaceCourier extends BaseScriptComponent {
 
   /** At a place: once the wearer has played with its object (or after a while), the dove leads on. */
   private updateDiscover(now: number) {
-    const played = this.playedAt >= 0 && now - this.playedAt > this.moveOnAfterPlay
+    // The apple counts as played once it has flown to the wearer; give it a little longer.
+    if (this.stopKind() === "apple" && this.apple && this.playedAt < 0 && this.apple.isTriggered()) this.playedAt = now
+    const wait = this.stopKind() === "apple" ? this.moveOnAfterPlay + 8 : this.moveOnAfterPlay
+    const played = this.playedAt >= 0 && now - this.playedAt > wait
     if (!played && now - this.arrivedAt < this.moveOnAnyway) return
+    if (this.stopKind() === "apple" && this.apple) this.apple.goAway()
     this.visits++
     if (this.marker) this.marker.enabled = false
     Sounds.play("chick_chirp", this.placeSpot)
@@ -487,6 +509,7 @@ export class PlaceCourier extends BaseScriptComponent {
 
   private photoAtPlace() {
     if (this.stage !== Stage.Arrived) return
+    if (this.doveLeads && this.stopKind() !== "photo") return // photos any time; only the photo stop moves on with one
     this.visits++
     PhotoCta.hide()
     if (this.marker) this.marker.enabled = false
@@ -494,6 +517,13 @@ export class PlaceCourier extends BaseScriptComponent {
     Prompts.flash("Your chick loves this place", "Look at it, it is growing!", 5)
     Sounds.play("chick_chirp", this.placeSpot)
     GameBus.placeVisited.invoke()
+    if (this.doveLeads && this.visits >= PlaceCourier.STOPS.length) {
+      // The last stop: the walk is over. The museum comes when the memory is ready.
+      this.stage = Stage.Done
+      Prompts.flash("Your dove keeps this moment", "A memory is being made. Then poke Museum on your left hand.", 8)
+      this.log("the walk is over")
+      return
+    }
     // The next carrier dove comes after a while, with the next message (or the dove leads on).
     this.stage = Stage.Waiting
     this.armedAt = getTime()

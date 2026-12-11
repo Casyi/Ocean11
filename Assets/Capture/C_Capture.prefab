@@ -441,6 +441,7 @@
     photoFaceName: true
     pigeonLengthCm: true
     photoSkin: true
+    photoOnBody: true
     previewWidthCm: true
     cardWidthCm: true
     modelRotation: true
@@ -457,6 +458,7 @@
       photoFaceName: CardPhotoFace
       pigeonLengthCm: !<float> 30.000000
       photoSkin: true
+      photoOnBody: false
       previewWidthCm: !<float> 32.000000
       cardWidthCm: !<float> 14.000000
       modelMesh: !<reference.RenderMesh> c6a55dab-c6ff-48ac-aa2b-67cfcc770d2b
@@ -488,6 +490,11 @@
     doveLengthCm: true
     doveLeads: true
     leadDelaySeconds: true
+    magritte: true
+    apple: true
+    moveOnAfterPlay: true
+    moveOnAnyway: true
+    testLeadAfter: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -520,6 +527,11 @@
       markerMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
       doveLeads: true
       leadDelaySeconds: !<float> 12.000000
+      magritte: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      apple: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      moveOnAfterPlay: !<float> 6.000000
+      moveOnAnyway: !<float> 45.000000
+      testLeadAfter: !<float> 0.000000
       debug: true
   ScriptTypes:
     "":

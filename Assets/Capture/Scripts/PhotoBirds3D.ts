@@ -59,6 +59,10 @@ export class PhotoBirds3D extends BaseScriptComponent {
   photoSkin: boolean = true
 
   @input
+  @hint("On: the photo is painted on the bird's body. Off (team's choice): the bird keeps its Magritte sky; touch it to see the photo.")
+  photoOnBody: boolean = false
+
+  @input
   @hint("Width of the photo when a bird turns into it, cm")
   previewWidthCm: number = 32
 
@@ -164,7 +168,7 @@ export class PhotoBirds3D extends BaseScriptComponent {
         card = this.makeCard(root, photo)
         if (this.photoSkin) {
           // The bird is the photo: its body shows it; the card only comes out when touched.
-          if (photo) pigeon.setPicture(photo)
+          if (photo && this.photoOnBody) pigeon.setPicture(photo)
           if (card) card.enabled = false
         }
       }

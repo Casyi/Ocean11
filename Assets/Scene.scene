@@ -8,7 +8,6 @@
     - !<own> 1375ad37-b4c7-45eb-a481-a535fe7c4784
     - !<own> 05777472-1dcd-4fe8-8a48-cb182d4ff4ec
     - !<own> b0561d6f-8302-4fbc-a759-6e910358efc1
-    - !<own> 67a82541-e890-4161-98d8-53381824d200
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -764,6 +763,8 @@
   ScriptInputsDefault:
     hideCrackLook: true
     anchorName: true
+    breakOnChoose: true
+    breakDelay: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -773,6 +774,8 @@
       floorCrack: !<reference.SceneObject> 8be204be-aa38-4500-b623-2f83036f705e
       hideCrackLook: true
       anchorName: HatchAnchor
+      breakOnChoose: true
+      breakDelay: 1.500000
   ScriptTypes:
     "":
       {}
@@ -1403,6 +1406,7 @@
     photoFaceName: true
     pigeonLengthCm: true
     photoSkin: true
+    photoOnBody: true
     previewWidthCm: true
     cardWidthCm: true
     modelRotation: true
@@ -1419,6 +1423,7 @@
       photoFaceName: CardPhotoFace
       pigeonLengthCm: !<float> 30.000000
       photoSkin: true
+      photoOnBody: false
       previewWidthCm: !<float> 32.000000
       cardWidthCm: !<float> 14.000000
       modelMesh: !<reference.RenderMesh> c6a55dab-c6ff-48ac-aa2b-67cfcc770d2b
@@ -1552,7 +1557,6 @@
   ScriptInputsDefault:
     hatchDistance: true
     arriveRadiusAtEggs: true
-    walkHint: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -1563,8 +1567,8 @@
       hatchDistance: !<float> 200.000000
       arriveRadius: !<float> 80.000000
       arriveRadiusAtEggs: !<float> 90.000000
-      walkPrompt: Something is cracking
-      walkHint: Walk up to the crack.
+      walkPrompt: Watch the floor
+      walkHint: Something is coming through.
       editorWait: !<float> 4.000000
       debug: true
   ScriptTypes:
@@ -2311,6 +2315,7 @@
       doveLeads: true
       leadDelaySeconds: !<float> 12.000000
       magritte: !<MappingBased.AssignableType_1> 6c115daf-0938-4a27-b758-8d8171557f1b
+      apple: !<MappingBased.AssignableType_2> e8fc1af5-d8e6-400e-90ca-fc430936315b
       moveOnAfterPlay: !<float> 6.000000
       moveOnAnyway: !<float> 45.000000
       testLeadAfter: !<float> 0.000000
@@ -4700,6 +4705,7 @@
     - !<own> 60110da1-df55-42cc-8d94-0640842623b4
     - !<own> c2819cb2-33ed-4fb7-805a-83b93cae27e8
     - !<own> 03ceae8b-bfc2-41ce-a74a-e8bf40abd719
+    - !<own> 67a82541-e890-4161-98d8-53381824d200
   Components:
     []
 - !<SceneObject/d029bf48-19f5-41ef-add6-c6cc721f8ad4>
@@ -5455,6 +5461,7 @@
       coverFaces: true
       faceGap: !<float> 22.000000
       debug: false
+      waitForStop: true
   ScriptTypes:
     "":
       {}

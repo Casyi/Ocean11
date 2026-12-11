@@ -37,6 +37,7 @@
     modelRotation: false
     photoFaceName: false
     photoMaterial: false
+    photoOnBody: false
     photoSkin: false
     pigeonLengthCm: false
     previewWidthCm: false
@@ -58,6 +59,7 @@
       photoFaceName: CardPhotoFace
       pigeonLengthCm: !<float> 30.000000
       photoSkin: true
+      photoOnBody: false
       previewWidthCm: !<float> 32.000000
       cardWidthCm: !<float> 14.000000
       modelMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
@@ -77,6 +79,7 @@
     - '// @input string photoFaceName = "CardPhotoFace" {"hint":"Name of the mesh inside the card that shows the photo"}'
     - '// @input float pigeonLengthCm = 30 {"hint":"Pigeon length, beak to tail, cm"}'
     - '// @input bool photoSkin = true {"hint":"On: each bird is a sky bird whose body shows the photo (no card under it); touching it turns it into the photo and back"}'
+    - "// @input bool photoOnBody {\"hint\":\"On: the photo is painted on the bird's body. Off (team's choice): the bird keeps its Magritte sky; touch it to see the photo.\"}"
     - '// @input float previewWidthCm = 32 {"hint":"Width of the photo when a bird turns into it, cm"}'
     - '// @input float cardWidthCm = 14 {"hint":"Width of the carried photo card, cm"}'
     - '// @input Asset.RenderMesh modelMesh {"hint":"Bird shape: a mesh asset (the adult dove, Capture/Models)"}'
