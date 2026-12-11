@@ -37,13 +37,13 @@ const FOLD_SEC = 0.8
 // Act 5: the place is a spot of light on the floor this far ahead; reach it and take a picture.
 // The light goes on open floor: rays look for walls ahead and to the sides (Specs world mesh),
 // and the light lands where there is most room, 1 to 2 m away and 60 cm before any wall.
-const PLACE_MAX_CM = 450 // on SPECS a 1-2 m walk felt like no walk at all
-const PLACE_MIN_CM = 220
+const PLACE_MAX_CM = 500 // about 9 steps
+const PLACE_MIN_CM = 350
 const WALL_GAP_CM = 60
 const PROBE_CM = 520
 // Ahead first, then the sides, then behind: in a small room the way on may be behind the wearer.
 const PROBE_DEG = [0, -25, 25, -50, 50, -90, 90, -135, 135, 180]
-const PLACE_NEAREST_CM = 90 // a small room: the place may be this close, never beyond a wall
+const PLACE_NEAREST_CM = 200 // a small room: never closer than about 4 steps, never beyond a wall
 // No wall seen at all (no world mesh yet, or the rays found nothing): stay this close to the wearer.
 const PLACE_BLIND_CM = 120
 const PROBE_EVERY_SEC = 0.5
@@ -58,16 +58,16 @@ const WALK_PLACES = [
   { key: "Magritte Museum", title: "Magritte Museum" },
   { key: "Pigeon Soldier", title: "Pigeon Soldier" },
 ]
-const LEG_MIN_CM = 150
-const LEG_MAX_CM = 300
-const SPOT_SPACING_CM = 140 // the spots stay this far from each other
+const LEG_MIN_CM = 350 // about 7 steps
+const LEG_MAX_CM = 500 // about 9 steps
+const SPOT_SPACING_CM = 250 // the spots stay this far from each other
 const HOLE_CLEAR_CM = 170 // and this far from the middle of the sky hole
 const PLAN_DIRS = 12
 const PLAN_WAIT_SEC = 0.6 // the rays' answers come a frame or more later
 const PLAN_AFTER_OPEN_SEC = 2 // let the room scan settle a moment after the floor opens
 const PLACE_STORY_SEC = 27 // the place's view stays up this long: its story starts after 5 s and runs about 20 s
 const FIRST_EXPLAIN_SEC = 27 // lines 12, 13 and 14 with breaths, before the first place's story
-const STEP_CM = 70 // one walking step, for the "steps left" count
+const STEP_CM = 55 // one slow indoor walking step, for the "steps left" count
 const ARROW_SIZE_CM = 18
 const WALK_OFF_CM = 60 // walking this far from where the picture was taken ends the place view
 
@@ -1040,12 +1040,12 @@ export class PlaceCourier extends BaseScriptComponent {
   /** The next spot: a straight, wall-free leg from the last one, inside the room, apart from the others. */
   private pickPlanSpot(now: number) {
     const home = this.holeCenter!
-    const radius = Math.max(300, this.roomRadiusCm || 250)
+    const radius = Math.max(550, this.roomRadiusCm || 250)
     const scanned = this.planAnswered.some((a) => a)
     const k = this.planned.length
     let best: vec3 | null = null
     // First try a proper walk; in a small room accept shorter legs and closer spots.
-    for (const [legMin, spacing] of [[LEG_MIN_CM, SPOT_SPACING_CM], [PLACE_NEAREST_CM, 100]]) {
+    for (const [legMin, spacing] of [[LEG_MIN_CM, SPOT_SPACING_CM], [PLACE_NEAREST_CM, 180]]) {
       let bestScore = -1e9
       for (let i = 0; i < PLAN_DIRS; i++) {
         const room = scanned ? this.planFree[i] - WALL_GAP_CM : LEG_MIN_CM + 30
