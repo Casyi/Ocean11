@@ -6,9 +6,16 @@
 /** Minimal event with add / remove / invoke. */
 export class BusEvent<T> {
   private listeners: ((arg: T) => void)[] = []
-  add(fn: (arg: T) => void): (arg: T) => void {
+  private kept: ((arg: T) => void)[] = []
+  /** keepOnRestart: for listeners outside the area Restart rebuilds (they are not made again). */
+  add(fn: (arg: T) => void, keepOnRestart: boolean = false): (arg: T) => void {
     this.listeners.push(fn)
+    if (keepOnRestart) this.kept.push(fn)
     return fn
+  }
+  /** Restart: drop the listeners of the old, destroyed scripts (the new ones add their own). */
+  clearForRestart(): void {
+    this.listeners = this.listeners.filter((l) => this.kept.indexOf(l) >= 0)
   }
   remove(fn: (arg: T) => void): void {
     this.listeners = this.listeners.filter((l) => l !== fn)
@@ -169,3 +176,12 @@ class GameBusImpl {
 }
 
 export const GameBus = new GameBusImpl()
+
+/** Restart: every bus event forgets the listeners of the scripts being thrown away. */
+export function clearBusForRestart(): void {
+  const bus = GameBus as any
+  for (const k of Object.keys(bus)) {
+    const e = bus[k]
+    if (e && typeof e.clearForRestart === "function") e.clearForRestart()
+  }
+}

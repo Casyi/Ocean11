@@ -666,12 +666,12 @@
   Enabled: true
   ScriptAsset: !<reference> bd2ea802-2598-4ed0-9853-051aee91433a
   ScriptInputsDefault:
-    {}
+    testRestartAfter: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      {}
+      testRestartAfter: !<float> 0.000000
   ScriptTypes:
     "":
       {}

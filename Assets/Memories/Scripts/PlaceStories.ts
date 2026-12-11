@@ -101,7 +101,7 @@ export class PlaceStories extends BaseScriptComponent {
     const onPlace = (e: PlaceRequestedArgs) => {
       if (!this.openPlaceByName(e.place)) print(`PlaceStories: no place called ${e.place}.`)
     }
-    GameBus.placeRequested.add(onPlace)
+    GameBus.placeRequested.add(onPlace, true) // Places sits outside the area Restart rebuilds
     this.createEvent("OnDestroyEvent").bind(() => GameBus.placeRequested.remove(onPlace))
   }
 
