@@ -192,7 +192,7 @@ export class FloorBreakReveal extends BaseScriptComponent {
 
   @input
   @hint("Width of the crack glow, as a multiple of the hole's widest diameter")
-  crackGlowSize: number = 1.1
+  crackGlowSize: number = 1.0
 
   @input
   @hint("Keep the thin hint crack line under the crack glow")
