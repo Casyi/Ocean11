@@ -82,6 +82,8 @@ export class HandMenu extends BaseScriptComponent {
     // Sound settings, a row above: each poke steps the loudness 100 -> 75 -> 50 -> 25 -> 0 -> 100 %.
     const m = this.makeButton(root, "HandMenuMusic", "", new vec3(-size * 0.6, size * 2.8, 0), () => this.pressLevel(true))
     const f = this.makeButton(root, "HandMenuSfx", "", new vec3(size * 3.8, size * 2.8, 0), () => this.pressLevel(false))
+    // End, between the two sound buttons: straight to the ending, every picture in a half circle.
+    this.makeButton(root, "HandMenuEnd", "End", new vec3(size * 1.6, size * 2.8, 0), () => this.pressEnd())
     this.musicLabel = m.label
     this.sfxLabel = f.label
     this.showLevels()
@@ -155,6 +157,11 @@ export class HandMenu extends BaseScriptComponent {
   private showLevels() {
     if (this.musicLabel) this.musicLabel.text = "Music " + Math.round(Sounds.musicLevel() * 100) + "%"
     if (this.sfxLabel) this.sfxLabel.text = "Sounds " + Math.round(Sounds.sfxLevel() * 100) + "%"
+  }
+
+  private pressEnd() {
+    print("HandMenu: End")
+    GameBus.endNow.invoke()
   }
 
   private pressMuseum() {

@@ -171,6 +171,8 @@ class GameBusImpl {
   readonly requestCapture = new BusEvent<void>()
   /** Opens the memory museum, or closes it (the Museum button on the left hand). */
   readonly museumToggle = new BusEvent<void>()
+  /** Hand menu End: skip the rest of the walk and show the ending (the pictures in a half circle). */
+  readonly endNow = new BusEvent<void>()
 
   // ---- Dove borrowing (B) ----
   private provider: DoveProvider | null = null

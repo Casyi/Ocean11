@@ -272,6 +272,7 @@ export class PlaceCourier extends BaseScriptComponent {
       if (this.stage === Stage.Walking) this.walkHint = "" // refresh the prompt
     })
     GameBus.onCourierDeparted.add(() => this.photoAtPlace())
+    GameBus.endNow.add(() => this.endNow())
     this.createEvent("OnDestroyEvent").bind(() => GameBus.chickFollowing.remove(onFollow))
     this.log("ready, the dove comes " + this.delaySeconds + " s after the chick starts following")
   }
@@ -786,6 +787,19 @@ export class PlaceCourier extends BaseScriptComponent {
   }
 
   /** The dove leads back to where the floor broke; there the pictures it ate hang like paintings. */
+  /** Hand menu End: whatever is happening, the walk stops and the ending shows now. */
+  private endNow() {
+    if (this.stage === Stage.Done) return
+    if (this.dove) this.dove.enabled = false
+    if (this.card) this.card.enabled = false
+    if (this.choiceRoot) this.choiceRoot.enabled = false
+    this.leaving = false
+    GameBus.photoToBird = false
+    GameBus.placeDone.invoke() // a place still showing fades away
+    this.log("End from the hand menu")
+    this.endJourney()
+  }
+
   /** The end (the last place, or Go home): no walk back, the pictures stand around the wearer. */
   private endJourney() {
     if (this.marker) this.marker.enabled = false
