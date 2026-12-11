@@ -285,7 +285,9 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.stage === Stage.Waiting) {
       if (this.doveLeads) {
         const wait = this.visits > 0 ? this.leadDelaySeconds : 2
-        if (this.armedAt >= 0 && now - this.armedAt >= wait) {
+        // It waits until nobody is talking (the intro and the chick's lines finish first).
+        const quiet = !StoryVoice.busy() && !(StoryVoice.otherSpeaking && StoryVoice.otherSpeaking())
+        if (quiet && this.armedAt >= 0 && now - this.armedAt >= wait) {
           // A sky bird flies in with the next place's picture; taking it opens the place and its
           // story; then the cloud arrow guides the walk there (Kept -> showPlace).
           this.arrive(head, now)
