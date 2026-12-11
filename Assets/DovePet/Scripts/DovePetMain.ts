@@ -449,6 +449,15 @@ export class DovePetMain extends BaseScriptComponent {
       // a hand held under it gets the seeds (storyboard 8).
       // The egg's empty pillow (left in the air when the egg was grabbed) becomes a little
       // cumulus and brings it; without one, a new cloud comes in above the chick.
+      // An apple instead of the treat cloud (Justin, 11 Dec): hand-sized, floating in front of the
+      // wearer; they grab it and the dove comes to eat it from their hand.
+      if (this.handSeeds.showApple(this.appleSpot())) {
+        this.seedStage = 1
+        this.say("Grab the apple", "Pinch it, and hold it out to your bird.")
+        this.voiceSay(6, () => this.hatch.getDovePosition())
+        this.voiceSay(7, () => this.handSeeds.getSeedPosition())
+        return
+      }
       let cloud: SceneObject | null = null
       if (this.eggCloud !== null && !isNull(this.eggCloud) && this.eggPillowMaterial) {
         cloud = this.eggCloud
@@ -692,6 +701,18 @@ export class DovePetMain extends BaseScriptComponent {
   }
 
   /** Where the treat cloud hangs: above the chick on its cloud, a little toward the wearer (a hand fits under it). */
+  /** Hand height, an arm's length in front of the wearer, a little to the right. */
+  private appleSpot(): vec3 {
+    const v = this.viewerPosition()
+    let flat = new vec3(0, 0, -1)
+    if (!isNull(this.cameraObject)) {
+      const back = this.cameraObject.getTransform().back
+      if (Math.abs(back.x) + Math.abs(back.z) > 0.05) flat = new vec3(back.x, 0, back.z).normalize()
+    }
+    const right = new vec3(-flat.z, 0, flat.x)
+    return v.add(flat.uniformScale(42)).add(right.uniformScale(8)).add(new vec3(0, -32, 0))
+  }
+
   private cloudSpot(): vec3 {
     const v = this.viewerPosition()
     if (this.state.phase === DovePetPhase.Hatched && this.seedStage < 3) {

@@ -28,6 +28,9 @@ import { Sounds } from "../../Core/Scripts/Sounds"
 const POP_IN_SEC = 0.4
 const EAT_SEC = 0.6
 const PINCH_RADIUS_CM = 9
+// The apple (Scobel's painted apple, earlier one of the walk's illusions): hand-sized feed.
+const APPLE_CM = 9 // across
+const APPLE_MODEL_CM = 30 // the model is this big at scale 1
 // The treat cloud: flies in to hang in front of the wearer; a hand held under it gets the seeds.
 const CLOUD_FLY_SEC = 3.0
 const CLOUD_HAND_RADIUS_CM = 20 // palm this close (sideways) under the cloud counts
@@ -137,6 +140,38 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     this.createEvent("OnDestroyEvent").bind(() => {
       if (this.root !== null && !isNull(this.root)) this.root.destroy()
     })
+  }
+
+  private apple: SceneObject | null = null
+
+  /**
+   * A hand-sized apple floats at `position`: pinch it, it stays in the hand, and the dove comes
+   * to eat it. False when the apple model is missing (then use the seeds).
+   */
+  showApple(position: vec3): boolean {
+    if (this.root === null) this.build()
+    if (this.apple === null) {
+      try {
+        const prefab = requireAsset("../Apple/Apple.glb") as ObjectPrefab
+        const a = prefab.instantiate(this.root)
+        a.name = "Apple"
+        const t = a.getTransform()
+        t.setLocalPosition(new vec3(0, -APPLE_CM * 0.2, 0))
+        t.setLocalRotation(quat.quatIdentity())
+        t.setLocalScale(t.getLocalScale().uniformScale(APPLE_CM / APPLE_MODEL_CM))
+        this.apple = a
+      } catch (e) {
+        print("[DovePetHandSeeds] no apple model (" + e + "): seeds instead")
+        return false
+      }
+    }
+    // The apple replaces the glowing seeds.
+    if (this.pile) this.pile.enabled = false
+    if (this.halo) this.halo.enabled = false
+    this.apple.enabled = true
+    this.show(position)
+    print("[DovePetHandSeeds] the apple floats in front of the wearer")
+    return true
   }
 
   /** A glowing pile of seeds on the floor at `position`, ready to be pinched. */
@@ -350,6 +385,11 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     }
     if (this.pile) {
       this.pile.getTransform().setLocalRotation(quat.angleAxis(now * 0.8, vec3.up()))
+    }
+    if (this.apple && !this.held) {
+      // Waiting to be taken: it turns slowly and bobs a little.
+      this.apple.getTransform().setLocalRotation(quat.angleAxis(now * 0.6, vec3.up()))
+      rt.setWorldPosition(this.pos.add(new vec3(0, 1.2 * Math.sin(now * 2), 0)))
     }
   }
 
@@ -611,7 +651,7 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     hit.getTransform().setLocalPosition(new vec3(0, 2, 0))
     const col = hit.createComponent("Physics.ColliderComponent") as ColliderComponent
     const shape = Shape.createSphereShape()
-    shape.radius = PINCH_RADIUS_CM
+    shape.radius = PINCH_RADIUS_CM + 3 // easy to pinch (the apple is a little bigger than the seeds)
     col.shape = shape
     const it = hit.createComponent(Interactable.getTypeName()) as Interactable
     it.onTriggerStart.add((e) => this.pickUp(e.interactor))
