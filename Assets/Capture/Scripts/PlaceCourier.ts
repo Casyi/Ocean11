@@ -23,6 +23,7 @@ import { PhotoCta } from "./PhotoCta"
 import { MagritteSpheres } from "../../World/MagritteSpheres"
 import { AppleInTheWay } from "../../WalkExperience/AppleInTheWay"
 import { BreadTable } from "../../World/BreadTable"
+import { WeirdReality } from "../../World/WeirdReality"
 
 const ARRIVE_SEC = 4.5
 const LEAVE_SEC = 3.5
@@ -135,6 +136,11 @@ export class PlaceCourier extends BaseScriptComponent {
   @allowUndefined
   @hint("The first place: a table with a bread to stretch into a baguette, then poke for the birds")
   breadTable: BreadTable
+
+  @input
+  @allowUndefined
+  @hint("After the desk the dove stops leading: the weird reality to explore (rain of tiny men, the headless man, watching eyes)")
+  weird: WeirdReality
 
   @input
   @hint("Farthest a place may be, cm: close to the wearer, so it is never in or past a wall.")
@@ -700,6 +706,20 @@ export class PlaceCourier extends BaseScriptComponent {
       Prompts.focusOn(null)
       if (asBird) Prompts.flash("Your picture became a bird", "It is a memory now. Your dove grew!", 4)
       else Prompts.flash("Your dove ate your picture", "Look, it grew!", 3)
+    }
+    if (asBird && this.visits === 0 && this.weird) {
+      // The dove has taught everything: it stops leading. Explore, and take pictures of what is strange.
+      const at = this.placeSpot
+      GameBus.photoToBird = true
+      this.setStage(Stage.Done, now)
+      const ev = this.createEvent("DelayedCallbackEvent")
+      ev.bind(() => {
+        Prompts.flash("Your dove lets you go now", "Look around. Frame anything strange with both hands.", 5)
+        this.weird.begin(at)
+      })
+      ev.reset(4)
+      this.log("the dove stops leading: free exploring")
+      return
     }
     this.decideAt = now + (ate ? 3.5 : 0.5)
     this.choiceShown = false

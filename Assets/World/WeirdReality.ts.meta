@@ -1,0 +1,74 @@
+- !<AssetImportMetadata/d769f384-27a4-4513-a4cc-e4c1d101f772>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> e2dee423-4e05-428f-b4ca-cb99dcd04e17
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> e2dee423-4e05-428f-b4ca-cb99dcd04e17
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> dafdd402-3233-4e8d-b5a5-a8ffc032e044
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/dafdd402-3233-4e8d-b5a5-a8ffc032e044>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 5d05bf6b-13e8-4885-a9de-7b71eb3fc1fd
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    cagePrefab: false
+    cloudPrefab: false
+    eyePrefab: false
+    faceSpherePrefab: false
+    hatPrefab: false
+    manPrefab: false
+    material: false
+    skyTexture: false
+    sphereMesh: false
+    testAtStart: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - sphereMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      material: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      skyTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      manPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      eyePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      faceSpherePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      hatPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      cloudPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      cagePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      testAtStart: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.RenderMesh sphereMesh {"hint":"Sphere mesh (placeholder shapes)"}'
+    - '// @input Asset.Material material {"hint":"A material to clone and colour per part"}'
+    - '// @input Asset.Texture skyTexture {"hint":"Sky picture: some tiny men are made of sky"}'
+    - '// @input Asset.ObjectPrefab manPrefab {"hint":"The headless man model (GLB prefab, about 180 cm); placeholder shapes when empty"}'
+    - // @input Asset.ObjectPrefab eyePrefab
+    - // @input Asset.ObjectPrefab faceSpherePrefab
+    - // @input Asset.ObjectPrefab hatPrefab
+    - // @input Asset.ObjectPrefab cloudPrefab
+    - // @input Asset.ObjectPrefab cagePrefab
+    - '// @input bool testAtStart {"hint":"TEST: start it 2 s after the lens starts, catch and grow a man and swap his head by itself"}'

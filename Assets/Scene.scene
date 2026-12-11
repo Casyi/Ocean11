@@ -325,6 +325,7 @@
   Components:
     - !<own> 6c115daf-0938-4a27-b758-8d8171557f1b
     - !<own> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
+    - !<own> 8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54
 - !<SceneObject/03e5d190-5009-4724-a2a6-73358244de01>
   PrefabRemaps:
     []
@@ -2346,9 +2347,10 @@
       leadDelaySeconds: !<float> 12.000000
       magritte: !<MappingBased.AssignableType_1> 6c115daf-0938-4a27-b758-8d8171557f1b
       breadTable: !<MappingBased.AssignableType_2> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
+      weird: !<MappingBased.AssignableType_3> 8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54
       maxPlaceCm: !<float> 150.000000
       roomRadiusCm: !<float> 250.000000
-      apple: !<MappingBased.AssignableType_3> e8fc1af5-d8e6-400e-90ca-fc430936315b
+      apple: !<MappingBased.AssignableType_4> e8fc1af5-d8e6-400e-90ca-fc430936315b
       moveOnAfterPlay: !<float> 6.000000
       moveOnAnyway: !<float> 45.000000
       testLeadAfter: !<float> 0.000000
@@ -3381,6 +3383,37 @@
     - !<own> dd18fbb1-90e3-4f16-a852-1b346be61b63
   Components:
     []
+- !<ScriptComponent/8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54>
+  PrefabRemaps:
+    []
+  Name: WeirdReality
+  Enabled: true
+  ScriptAsset: !<reference> e2dee423-4e05-428f-b4ca-cb99dcd04e17
+  ScriptInputsDefault:
+    manPrefab: true
+    eyePrefab: true
+    faceSpherePrefab: true
+    hatPrefab: true
+    cloudPrefab: true
+    cagePrefab: true
+    testAtStart: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      sphereMesh: !<reference.RenderMesh> ee06c70a-ca3f-459c-8883-dcfcac1553d2
+      material: !<reference.Material> 55a21c28-096f-45d1-9ad8-461c21d3a3cd
+      skyTexture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
+      manPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      eyePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      faceSpherePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      hatPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      cloudPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      cagePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      testAtStart: false
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/8be204be-aa38-4500-b623-2f83036f705e>
   PrefabRemaps:
     []
