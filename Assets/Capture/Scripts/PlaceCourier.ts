@@ -603,7 +603,7 @@ export class PlaceCourier extends BaseScriptComponent {
     Prompts.focusOn(() => this.placeSpot)
     const last = this.visits + 1 >= PlaceCourier.STOPS.length
     Prompts.show(this.placeTitle(),
-      (last ? "One last picture, so it remembers." : "Take a picture, so it remembers.") + " Left palm to you, poke Photo.")
+      (last ? "One last picture, so it remembers." : "Take a picture, so it remembers.") + " Make a peace sign, back of your hand to you.")
     this.log("asking for a picture")
   }
 
