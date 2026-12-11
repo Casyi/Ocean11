@@ -12,8 +12,10 @@
 // Owns: the carrier dove's flight and the place card. Talks to other areas only through GameBus.
 // Must NOT: find other areas' objects by name.
 //
-// Clean flow (branch clean-flow): every stop is a plain photo stop. The dove leads to a light on
-// the floor, the wearer takes a picture there, the dove eats it and grows, then Continue or Home.
+// Clean flow (branch clean-flow): the walk imitates Brussels in the room. When the floor opens, four
+// spots are planned, one per place splat (WALK_PLACES), each a wall-free walk from the last. The dove
+// leads to each in turn; there the place appears, the wearer takes a picture, the dove eats it and
+// grows, then Continue or Home.
 // The add-ons along the way (bread table, Magritte spheres, the apple in the way, the weird
 // reality and its apple ending) were taken out of this branch; they live on integrated-scene.
 
@@ -46,6 +48,22 @@ const PLACE_BLIND_CM = 120
 const PROBE_EVERY_SEC = 0.5
 const PLACE_REACHED_CM = 70
 const BEAM_HEIGHT_CM = 140
+// The walk imitates Brussels inside the room: one spot per place splat (Memories' PlaceStories),
+// all four planned as soon as the floor opens. Each leg is a straight walk from the spot before,
+// checked against the room scan so it never runs into a wall. At a spot its place appears.
+const WALK_PLACES = [
+  { key: "Greenwich", title: "Le Greenwich" },
+  { key: "La Fleur", title: "La Fleur en Papier Doré" },
+  { key: "Magritte Museum", title: "Magritte Museum" },
+  { key: "Pigeon Soldier", title: "Pigeon Soldier" },
+]
+const LEG_MIN_CM = 150
+const LEG_MAX_CM = 300
+const SPOT_SPACING_CM = 140 // the spots stay this far from each other
+const HOLE_CLEAR_CM = 170 // and this far from the middle of the sky hole
+const PLAN_DIRS = 12
+const PLAN_WAIT_SEC = 0.6 // the rays' answers come a frame or more later
+const PLAN_AFTER_OPEN_SEC = 2 // let the room scan settle a moment after the floor opens
 
 enum Stage {
   Waiting,
@@ -180,8 +198,16 @@ export class PlaceCourier extends BaseScriptComponent {
   private placeSpot = vec3.zero()
   private holeCenter: vec3 | null = null
   private arrivedAt = -1
-  // The walk: three plain photo stops.
-  private static readonly STOPS = ["photo", "photo", "photo"]
+  // The walk: four photo stops, one per place (WALK_PLACES).
+  private static readonly STOPS = ["photo", "photo", "photo", "photo"]
+  private planned: vec3[] = []
+  private planState = 0 // 0 waiting for the floor to open, 1 planning a leg, 2 done
+  private planFrom = vec3.zero()
+  private planHeading = new vec3(0, 0, -1)
+  private planFree: number[] = []
+  private planAnswered: boolean[] = []
+  private planAskedAt = 0
+  private floorOpenedAt = -1
   private stopKind(): string {
     return PlaceCourier.STOPS[Math.min(this.visits, PlaceCourier.STOPS.length - 1)]
   }
@@ -205,6 +231,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
     GameBus.floorOpened.add((a) => {
       if (a && a.position) this.holeCenter = a.position
+      if (this.floorOpenedAt < 0) this.floorOpenedAt = getTime()
     })
   }
 
@@ -238,6 +265,7 @@ export class PlaceCourier extends BaseScriptComponent {
     const cam = Head.object()
     if (!cam) return
     const head = cam.getTransform()
+    this.updatePlan(now, head)
     if (this.stage === Stage.Waiting) {
       if (this.doveLeads) {
         const wait = this.visits > 0 ? this.leadDelaySeconds : 2
@@ -389,19 +417,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.lastProbe = now
     this.probeFwd = this.flatForward(head)
     this.probeEye = head.getWorldPosition()
-    if (!this.hitTried) {
-      this.hitTried = true
-      try {
-        const wq = require("LensStudio:WorldQueryModule") as WorldQueryModule
-        const o = HitTestSessionOptions.create()
-        o.filter = false
-        this.hitSession = wq.createHitTestSessionWithOptions(o)
-        this.hitSession.start()
-      } catch (e) {
-        this.hitSession = null
-        this.log("no world mesh here (" + e + "), the light goes straight ahead")
-      }
-    }
+    this.ensureHits()
     if (this.freshProbes) {
       this.free = PROBE_DEG.map(() => PROBE_CM)
       this.freshProbes = false
@@ -423,6 +439,34 @@ export class PlaceCourier extends BaseScriptComponent {
     if (now - this.lastProbe > 2) this.probe(head, now)
     // Every place stays near the spot where the floor broke (inside the room, as the wearer chose
     // it), never past a wall the rays found, and never in the sky hole. Ahead is preferred.
+    // The spot planned when the floor opened; a new one from here only if a wall stands in the way.
+    const planned = this.plannedSpot(head)
+    if (planned) {
+      this.placeSpot = planned
+      this.log("leading to " + this.placeTitle() + " (planned spot)")
+    } else this.chooseSpotFromHere(head)
+    this.walkHint = ""
+    this.freshProbes = true
+    this.buildMarker()
+    if (this.marker) {
+      this.marker.getTransform().setWorldPosition(this.placeSpot)
+      this.marker.enabled = true
+    }
+    if (this.doveLeads) {
+      Prompts.show("Follow your dove", "It knows the way to " + this.placeTitle() + ".")
+      StoryVoice.say(16)
+      GameBus.doveLead.invoke({ target: this.placeSpot })
+    } else {
+      Prompts.focusOn(() => this.placeSpot)
+      Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+    }
+    Sounds.play("egg_place", this.placeSpot)
+    this.setStage(Stage.Walking, now)
+    this.log("place marked at " + this.placeSpot.toString())
+  }
+
+  /** A spot for this stop from where the wearer stands: the most room before a wall, near the hole. */
+  private chooseSpotFromHere(head: Transform) {
     const sawWall = this.free.some((d) => d < PROBE_CM)
     let far = Math.max(PLACE_NEAREST_CM, this.maxPlaceCm || PLACE_MAX_CM)
     if (!sawWall) far = Math.min(far, PLACE_BLIND_CM)
@@ -460,23 +504,6 @@ export class PlaceCourier extends BaseScriptComponent {
     }
     this.walkHint = ""
     this.log("free space " + this.free.map((d, i) => PROBE_DEG[i] + "deg:" + d.toFixed(0)).join(" ") + " -> " + PROBE_DEG[best] + "deg, " + dist.toFixed(0) + " cm" + (sawWall ? "" : " (no wall seen: kept close)"))
-    this.freshProbes = true
-    this.buildMarker()
-    if (this.marker) {
-      this.marker.getTransform().setWorldPosition(this.placeSpot)
-      this.marker.enabled = true
-    }
-    if (this.doveLeads) {
-      Prompts.show("Follow your dove", "It knows a place.")
-      StoryVoice.say(16)
-      GameBus.doveLead.invoke({ target: this.placeSpot })
-    } else {
-      Prompts.focusOn(() => this.placeSpot)
-      Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
-    }
-    Sounds.play("egg_place", this.placeSpot)
-    this.setStage(Stage.Walking, now)
-    this.log("place marked at " + this.placeSpot.toString())
   }
 
   private updateWalking(head: Transform, now: number) {
@@ -493,7 +520,7 @@ export class PlaceCourier extends BaseScriptComponent {
     if (hint !== this.walkHint) {
       this.walkHint = hint
       if (hint === "waiting") Prompts.show("Your dove is waiting", "Follow it!")
-      else if (this.doveLeads && hint === "walk") Prompts.show("Follow your dove", "It knows a place.")
+      else if (this.doveLeads && hint === "walk") Prompts.show("Follow your dove", "It knows the way to " + this.placeTitle() + ".")
       else if (hint === "walk") Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
       else if (hint === "behind") Prompts.show("Turn around", "The light is behind you.")
       else Prompts.show("Look " + hint, "The light is to your " + hint + ".")
@@ -508,6 +535,11 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.doveLeads) GameBus.doveAway.invoke()
     this.arrivedAt = now
     GameBus.photoToBird = false
+    // The wearer is "there": the place appears in front of them (its splat, then its story).
+    const place = WALK_PLACES[this.visits % WALK_PLACES.length]
+    const ahead = eye.add(this.flatForward(head).uniformScale(110)).add(new vec3(0, -20, 0))
+    GameBus.placeRequested.invoke({ place: place.key, position: ahead })
+    this.log("arrived at " + place.title)
     // Every stop is a photo stop: the picture is asked for right away.
     this.askPhoto(now)
     Sounds.play("egg_select", this.placeSpot)
@@ -527,8 +559,8 @@ export class PlaceCourier extends BaseScriptComponent {
     this.askedPhotoAt = now
     Prompts.focusOn(() => this.placeSpot)
     const last = this.visits + 1 >= PlaceCourier.STOPS.length
-    Prompts.show(last ? "One last picture, so it remembers" : "Take a picture, so it remembers",
-      "Turn your left palm to you and poke Photo. Your dove eats pictures.")
+    Prompts.show(this.placeTitle(),
+      (last ? "One last picture, so it remembers." : "Take a picture, so it remembers.") + " Left palm to you, poke Photo.")
     this.log("asking for a picture")
   }
 
@@ -863,6 +895,158 @@ export class PlaceCourier extends BaseScriptComponent {
     const f = this.flatForward(head)
     const r = f.cross(vec3.up()).normalize()
     return head.getWorldPosition().add(f.uniformScale(forward)).add(vec3.up().uniformScale(up)).add(r.uniformScale(right))
+  }
+
+  /** The room scan's ray session (Specs world mesh), made once. False where there is none. */
+  private ensureHits(): boolean {
+    if (!this.hitTried) {
+      this.hitTried = true
+      try {
+        const wq = require("LensStudio:WorldQueryModule") as WorldQueryModule
+        const o = HitTestSessionOptions.create()
+        o.filter = false
+        this.hitSession = wq.createHitTestSessionWithOptions(o)
+        this.hitSession.start()
+      } catch (e) {
+        this.hitSession = null
+        this.log("no world mesh here (" + e + "), the light goes straight ahead")
+      }
+    }
+    return !!this.hitSession
+  }
+
+  // ---- The walk's four spots, planned once, a moment after the floor opens ----
+
+  private updatePlan(now: number, head: Transform) {
+    if (this.planState === 2 || !this.holeCenter || this.floorOpenedAt < 0) return
+    if (this.planState === 0) {
+      if (now - this.floorOpenedAt < PLAN_AFTER_OPEN_SEC) return
+      this.planFrom = Floor.below(head.getWorldPosition())
+      this.planHeading = this.flatForward(head)
+      this.planned = []
+      if (!this.ensureHits()) {
+        this.planPattern()
+        return
+      }
+      this.planState = 1
+      this.castPlanRays(now)
+      return
+    }
+    if (now - this.planAskedAt >= PLAN_WAIT_SEC) this.pickPlanSpot(now)
+  }
+
+  private planDir(i: number): vec3 {
+    return quat.angleAxis((i * 2 * Math.PI) / PLAN_DIRS, vec3.up()).multiplyVec3(this.planHeading)
+  }
+
+  /** Rays all round from the last spot, at waist height: how far is free before a wall. */
+  private castPlanRays(now: number) {
+    this.planAskedAt = now
+    const reach = LEG_MAX_CM + WALL_GAP_CM
+    const free: number[] = []
+    const answered: boolean[] = []
+    this.planFree = free
+    this.planAnswered = answered
+    const from = this.planFrom.add(new vec3(0, 90, 0))
+    for (let i = 0; i < PLAN_DIRS; i++) {
+      free.push(reach)
+      answered.push(false)
+      try {
+        this.hitSession!.hitTest(from, from.add(this.planDir(i).uniformScale(reach)), (hit) => {
+          answered[i] = true
+          if (hit) free[i] = Math.min(free[i], hit.position.sub(from).length)
+        })
+      } catch (e) {}
+    }
+  }
+
+  /** The next spot: a straight, wall-free leg from the last one, inside the room, apart from the others. */
+  private pickPlanSpot(now: number) {
+    const home = this.holeCenter!
+    const radius = Math.max(300, this.roomRadiusCm || 250)
+    const scanned = this.planAnswered.some((a) => a)
+    const k = this.planned.length
+    let best: vec3 | null = null
+    // First try a proper walk; in a small room accept shorter legs and closer spots.
+    for (const [legMin, spacing] of [[LEG_MIN_CM, SPOT_SPACING_CM], [PLACE_NEAREST_CM, 100]]) {
+      let bestScore = -1e9
+      for (let i = 0; i < PLAN_DIRS; i++) {
+        const room = scanned ? this.planFree[i] - WALL_GAP_CM : LEG_MIN_CM + 30
+        const len = Math.min(LEG_MAX_CM, room)
+        if (len < legMin) continue
+        const spot = Floor.below(this.planFrom.add(new vec3(0, 60, 0)).add(this.planDir(i).uniformScale(len)))
+        const fromHome = new vec3(spot.x - home.x, 0, spot.z - home.z).length
+        if (fromHome > radius || fromHome < HOLE_CLEAR_CM) continue
+        let near = 1e9
+        for (const p of this.planned) near = Math.min(near, new vec3(spot.x - p.x, 0, spot.z - p.z).length)
+        if (near < spacing) continue
+        // Longer legs, away from the other spots, and gentle turns (a loop rather than zig-zags).
+        const turn = Math.min(i, PLAN_DIRS - i) * (360 / PLAN_DIRS)
+        const score = len + Math.min(near, 400) * 0.5 - turn * (k === 0 ? 1.5 : 0.4)
+        if (score > bestScore) {
+          bestScore = score
+          best = spot
+        }
+      }
+      if (best) break
+    }
+    if (!best) {
+      this.log("walk: no free spot for place " + (k + 1) + "; it is chosen when the dove leads there")
+      this.planState = 2
+      return
+    }
+    const leg = new vec3(best.x - this.planFrom.x, 0, best.z - this.planFrom.z)
+    if (leg.length > 1) this.planHeading = leg.normalize()
+    this.planned.push(best)
+    this.planFrom = best
+    if (this.planned.length >= WALK_PLACES.length) {
+      this.planState = 2
+      this.log("walk planned: " + this.planned.map((p, i) => WALK_PLACES[i].title + " " + p.toString()).join(", ") + (scanned ? "" : " (no walls seen)"))
+      return
+    }
+    this.castPlanRays(now)
+  }
+
+  /** No room scan (the editor): the four places go round the hole. */
+  private planPattern() {
+    const home = this.holeCenter!
+    const r = Math.max(190, Math.min(250, this.roomRadiusCm || 250))
+    for (let k = 0; k < WALK_PLACES.length; k++) {
+      const dir = quat.angleAxis(Math.PI / 4 + (k * Math.PI) / 2, vec3.up()).multiplyVec3(this.planHeading)
+      this.planned.push(Floor.below(home.add(new vec3(0, 60, 0)).add(dir.uniformScale(r))))
+    }
+    this.planState = 2
+    this.log("walk planned round the hole (no room scan): " + this.planned.map((p) => p.toString()).join(", "))
+  }
+
+  /** The planned spot for this stop, unless the rays from where the wearer stands now see a wall before it. */
+  private plannedSpot(head: Transform): vec3 | null {
+    const p = this.planned[this.visits]
+    if (!p) return null
+    const eye = head.getWorldPosition()
+    const to = new vec3(p.x - eye.x, 0, p.z - eye.z)
+    const dist = to.length
+    if (dist < 1) return p
+    const fwd = this.probeFwd
+    const ang = (Math.atan2(fwd.cross(to).y, fwd.dot(to)) * 180) / Math.PI
+    let best = 0
+    let bestDiff = 1e9
+    PROBE_DEG.forEach((d, i) => {
+      const diff = Math.abs(((d - ang + 540) % 360) - 180)
+      if (diff < bestDiff) {
+        bestDiff = diff
+        best = i
+      }
+    })
+    if (bestDiff <= 20 && this.free[best] < PROBE_CM && this.free[best] - WALL_GAP_CM < dist) {
+      this.log("walk: a wall stands before " + WALK_PLACES[this.visits % WALK_PLACES.length].title + ", choosing a spot from here")
+      return null
+    }
+    return p
+  }
+
+  private placeTitle(): string {
+    return WALK_PLACES[this.visits % WALK_PLACES.length].title
   }
 
   private flatForward(head: Transform): vec3 {
