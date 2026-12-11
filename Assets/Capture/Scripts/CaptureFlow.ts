@@ -183,6 +183,7 @@ export class CaptureFlow extends BaseScriptComponent {
   private doveMat: Material | null = null
   private photoFov: number | null = null
   private pendingShot: GestureShot | null = null
+  private lastGestureP = 0
   private countLeft = 0
   private countShown = -1
   private reviewRoot: SceneObject | null = null
@@ -504,6 +505,8 @@ export class CaptureFlow extends BaseScriptComponent {
 
   private onGestureProgress(gesture: string, p: number): void {
     if (this.phase !== Phase.Idle) return
+    if (p > 0 && this.lastGestureP <= 0) this.sfx("hold_ready", this.cameraObject)
+    this.lastGestureP = p
     if (p > 0) this.setHint("Hold still...", 1)
   }
 
@@ -667,6 +670,7 @@ export class CaptureFlow extends BaseScriptComponent {
     const at = this.dove.getTransform().getWorldPosition()
     const cardAt = this.card.getTransform().getWorldPosition()
     this.addMove(this.card, cardAt, vec3.lerp(cardAt, at, 0.5), at, 0.6, 1, 0.05, false, () => {
+      this.sfx("peck", this.dove)
       this.dove.enabled = false
       this.card.enabled = false
       this.carrier = null
@@ -712,7 +716,8 @@ export class CaptureFlow extends BaseScriptComponent {
     this.sfx("card_to_hand", this.card)
     this.addMove(this.card, at, ctrl, to, 1.4, 1, 0.05, false, () => {
       this.card.enabled = false
-      GameBus.onSfx.invoke({ name: "dove_steal", position: to })
+      GameBus.onSfx.invoke({ name: "peck", position: to })
+      GameBus.onSfx.invoke({ name: "dove_grow", position: to })
       this.courier.keepPhoto(this.photoId, this.photoTex ? this.photoTex : this.demoPhoto, this.photoFov)
       GameBus.onCourierDeparted.invoke({ photoId: this.photoId })
       this.phase = Phase.Idle

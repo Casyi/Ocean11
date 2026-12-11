@@ -24,6 +24,7 @@
 // Other areas can call guideTo(index) or guideToNext(), and listen to onArrived and onGoHome.
 
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
+import {Sounds} from "../Core/Scripts/Sounds"
 import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
 import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
 import {EditableUserPosition} from "NavigationKit.lspkg/NavigationDataComponent/EditableUserPosition"
@@ -242,6 +243,7 @@ export class PlaceGuide extends BaseScriptComponent {
     this.statusText.text = this.arrivedText
     this.count(how)
     print(TAG + `arrived at ${place.name} (${how}).`)
+    Sounds.play("place_reached")
     this.arrivedEvent.invoke(place.name)
     if (this.nextPlaceAfterSeconds <= 0) {
       if (this.askAfterArriving) this.show(this.choiceButtons, true)

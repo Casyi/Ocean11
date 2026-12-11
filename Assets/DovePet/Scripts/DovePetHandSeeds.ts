@@ -23,6 +23,7 @@ import { PalmState } from "InteractionKit.lspkg/Providers/HandInputData/TrackedH
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { sphere } from "./DovePetHatchEffects"
 import { Head } from "../../Core/Scripts/Head"
+import { Sounds } from "../../Core/Scripts/Sounds"
 
 const POP_IN_SEC = 0.4
 const EAT_SEC = 0.6
@@ -238,6 +239,7 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     if (!this.visible || this.eatenAt >= 0) return
     this.eatenAt = getTime()
     this.interactable!.enabled = false
+    Sounds.play("peck", this.pos)
   }
 
   // ---------------------------------------------------------------------------
@@ -502,6 +504,7 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     }
     this.inPalm = hand !== null
     this.fallFrom = this.pos
+    Sounds.play("feed_rain", this.pos)
     this.cloudState = Cloud.Falling
     this.cloudStart = getTime()
   }

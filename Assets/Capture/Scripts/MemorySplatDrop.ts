@@ -8,6 +8,7 @@
 // memory from the memory server or a prepared one.
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { Sounds } from "../../Core/Scripts/Sounds"
 import { InteractableManipulation } from "InteractionKit.lspkg/Components/Interaction/InteractableManipulation/InteractableManipulation"
 
 interface SplatEntry {
@@ -56,6 +57,7 @@ export class MemorySplatDrop extends BaseScriptComponent {
   show(asset: GaussianSplattingAsset, anchor: SceneObject, landing: string, key: string = "default"): void {
     this.clear(key)
     if (!asset || !anchor) return
+    Sounds.play("splat_grow", anchor)
     const limit = Math.max(1, this.maxSplats || 3)
     while (this.splats.length >= limit) {
       const old = this.splats.shift()

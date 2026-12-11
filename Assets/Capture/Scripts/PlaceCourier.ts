@@ -560,7 +560,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.log("arrived at " + this.placeTitle())
     // Every stop is a photo stop: the picture is asked for right away.
     this.askPhoto(now)
-    Sounds.play("egg_select", this.placeSpot)
+    Sounds.play("place_reached", this.placeSpot)
     StoryVoice.say(18)
     this.setStage(Stage.Arrived, now)
     this.log("place reached")

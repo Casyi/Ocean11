@@ -2984,6 +2984,17 @@
         - countdown_tick
         - memory_pull
         - memory_land
+        - dove_grow
+        - feed_rain
+        - grab
+        - hold_ready
+        - peck
+        - place_reached
+        - release
+        - splat_grow
+        - stretch
+        - ui_hover
+        - ui_press
       tracks: !<reference.AudioTrackAsset[]>
         - !<reference> e60d9fa2-0a56-45cc-808b-d064d15f53ad
         - !<reference> 9741a720-fc80-442d-8efb-7f327be7e9d5
@@ -3004,6 +3015,17 @@
         - !<reference> e0733595-f713-487e-b00e-49fb2de0c89f
         - !<reference> 6bc1dc45-4106-496f-8104-323c951dbc5a
         - !<reference> 39eea03d-4c2b-4bc4-9128-c1f1f1b06469
+        - !<reference> a3a1b9cf-4888-4229-b3d5-13f3f47bb8b4
+        - !<reference> a36327aa-7cd0-4ba9-bf9c-418d506c83ef
+        - !<reference> c35b5c30-ec83-4414-8691-c4ea377c0c09
+        - !<reference> c074c397-887f-4e2d-b8c3-5f909fe5db14
+        - !<reference> 02c524fb-fbf4-414b-a140-bb68af24f7e2
+        - !<reference> 5428e0e2-7c87-4731-b855-b3b56deeb0ee
+        - !<reference> 85f9d46f-64a8-4b7a-92cd-5f978f37d040
+        - !<reference> 9f2ce94a-de28-4ee3-9749-c19d1913f7a4
+        - !<reference> e4ee85c2-ed80-49ae-a337-2a579c64fd5a
+        - !<reference> fb68578e-b6e6-4565-931e-a79db7a4d2a0
+        - !<reference> a8b2afe3-abf4-4a90-b413-3a7575fbd222
       ambienceTrack: !<reference.AudioTrackAsset> 48cd32d6-1cf2-4a1c-9c66-c130081fda60
       ambienceVolume: 0.350000
       volume: 0.400000
