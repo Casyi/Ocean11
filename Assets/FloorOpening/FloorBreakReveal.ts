@@ -59,7 +59,8 @@ const UNDER = 0.92 // a piece's underside is this much of its top
 const LIGHT = new vec4(0.9, 0.95, 1.0, 1) // daylight from the sky below
 const SANDY = new vec4(0.86, 0.68, 0.48, 1) // warm tan, like the broken edge of the hole
 
-const GLOW_FADE_IN = 1.0 // s the crack glow takes to spread over the spot
+const GLOW_FADE_IN = 0.6 // s the crack glow takes to spread over the spot
+const GLOW_MIN_SHOW = 1.8 // s the crack glow is always seen before the floor breaks, even when asked to break sooner
 const GLOW_REST = 0.69 // the crack glow's own brightness (his material's)
 const GLOW_FLARE = 1.8 // its brightness as the floor gives way
 const GLOW_OUT = 1.1 // s from the break until it has gone out
@@ -190,7 +191,7 @@ export class FloorBreakReveal extends BaseScriptComponent {
 
   @input
   @hint("Width of the crack glow, as a multiple of the hole's widest diameter")
-  crackGlowSize: number = 1.7
+  crackGlowSize: number = 1.2
 
   @input
   @hint("Keep the thin hint crack line under the crack glow")
@@ -372,6 +373,9 @@ export class FloorBreakReveal extends BaseScriptComponent {
     let time = this.breakAsked
     if (this.testOpenAfter > 0 && t >= Math.max(this.testOpenAfter, HINT_SECONDS)) time = true
     if (this.openDistance > 0 && t >= HINT_SECONDS && this.headDistance() <= this.openDistance) time = true
+    // The crack glow always gets its moment: the opening is built when the spot is chosen, which
+    // can take longer than the delay before the break is asked for.
+    if (this.crackGlowObject && t < GLOW_MIN_SHOW) time = false
     if (time) {
       this.stage = Stage.Arming
       this.stageStart = now

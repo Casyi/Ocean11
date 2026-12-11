@@ -3816,7 +3816,7 @@
       breakMaterial: !<reference.Material> 8e93abcc-3d94-46bb-9eff-2a7d2aa5f192
       glowMaterial: !<reference.Material> f1559f08-b78e-446b-88c6-218824170717
       crackGlowMaterial: !<reference.Material> 758601b4-0a30-47ba-b415-d065fac1596b
-      crackGlowSize: 1.700000
+      crackGlowSize: 1.200000
       keepHintLine: false
       crackSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       breakSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
