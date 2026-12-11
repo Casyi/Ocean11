@@ -62,7 +62,7 @@ export class DovePetMain extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("The old pigeon's voice for steps 3, 4, 6, 7 and 10 (Docs/VOICE.md). Leave empty: one is added at start.")
+  @hint("The old pigeon's voice for steps 3, 4, 6, 7 and 10 (Docs/VOICE.md). Empty: the one on this object, else a new one.")
   voice: DovePetVoice
 
   @input
@@ -97,8 +97,8 @@ export class DovePetMain extends BaseScriptComponent {
   @hint("On: once fed, the dove leads the wearer to the next place (GameBus.doveLead). Off: it follows the wearer's steps.")
   doveLeads: boolean = true
 
-  @input tapTitle: string = "Something is moving inside"
-  @input tapHint: string = "Tap the egg."
+  @input tapTitle: string = "Tap the shell"
+  @input tapHint: string = ""
   @input tapAgainHint: string = "Tap it again."
   @input hatchingTitle: string = "Hatching..."
   @input hatchingHint: string = "Watch closely!"
@@ -115,8 +115,8 @@ export class DovePetMain extends BaseScriptComponent {
   @input walkHint: string = "Walk up to the crack."
   @input skyTitle: string = "Something is coming"
   @input skyHint: string = "Look down into the hole."
-  @input eggTitle: string = "An egg on a cloud"
-  @input eggHint: string = "Pinch it to carry it, then set it down on the floor."
+  @input eggTitle: string = "Tap the shell"
+  @input eggHint: string = ""
   @input feedTitle: string = "Take a walk"
   @input
   @hint("{left} is replaced with the steps still needed to grow")
@@ -216,7 +216,10 @@ export class DovePetMain extends BaseScriptComponent {
     }
     this.hatch.setViewer(cameraTransform)
     if (isNull(this.voice)) {
-      this.voice = this.getSceneObject().createComponent(DovePetVoice.getTypeName()) as DovePetVoice
+      // The one on this object (Scene: HatchAndChick, with the voice files picked), else a new one.
+      const own = this.getSceneObject().getComponent(DovePetVoice.getTypeName()) as DovePetVoice
+      this.voice = own && !isNull(own) ? own : (this.getSceneObject().createComponent(DovePetVoice.getTypeName()) as DovePetVoice)
+      print("[DovePetMain] voice: " + (own && !isNull(own) ? "the DovePetVoice on this object" : "a new DovePetVoice (files loaded by name)"))
     }
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))

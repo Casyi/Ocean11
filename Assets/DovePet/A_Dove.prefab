@@ -91,8 +91,8 @@
       eggCloudTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       eggCloudWidthCm: !<float> 17.000000
       doveLeads: true
-      tapTitle: Something is moving inside
-      tapHint: Tap the egg.
+      tapTitle: Tap the shell
+      tapHint: ""
       tapAgainHint: Tap it again.
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
@@ -105,8 +105,8 @@
       walkHint: Walk up to the crack.
       skyTitle: Something is coming
       skyHint: Look up!
-      eggTitle: An egg!
-      eggHint: Point at it and pinch to crack it open.
+      eggTitle: Tap the shell
+      eggHint: ""
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.

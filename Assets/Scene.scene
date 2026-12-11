@@ -2623,8 +2623,8 @@
       eggCloudTexture: !<reference.Texture> 1479a591-c4b8-452f-a40c-50c126d8bb26
       eggCloudWidthCm: !<float> 17.000000
       doveLeads: true
-      tapTitle: Something is moving inside
-      tapHint: Tap the egg.
+      tapTitle: Tap the shell
+      tapHint: ""
       tapAgainHint: Tap it again.
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
@@ -2637,8 +2637,8 @@
       walkHint: Walk up to the crack.
       skyTitle: Something is coming
       skyHint: Look down into the hole.
-      eggTitle: An egg on a cloud
-      eggHint: "Pinch it to carry it, then set it down on the floor."
+      eggTitle: Tap the shell
+      eggHint: ""
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
@@ -2650,6 +2650,29 @@
       fedHint: Follow it!
       grewTitle: Your dove grew!
       fullGrownHint: "It's fully grown."
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/6d8290d9-5c1e-4f7a-9b2d-0d0e1f2a3b4c>
+  PrefabRemaps:
+    []
+  Name: DovePetVoice
+  Enabled: true
+  ScriptAsset: !<reference> 13b158f9-d1d4-44c6-9784-27f68872d10a
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      voice03: !<reference.AudioTrackAsset> 97805bb0-a596-466f-8ed5-eaa209448207
+      voice04: !<reference.AudioTrackAsset> bf3c309e-3957-4de9-a66e-70200eece23e
+      voice06: !<reference.AudioTrackAsset> 1ea95644-b131-4c57-8494-2923b96f61da
+      voice07: !<reference.AudioTrackAsset> 9503054e-c3d0-49c8-9451-c50bff97775a
+      voice10: !<reference.AudioTrackAsset> da9bf9bf-eb55-457d-b3d3-959c274a087c
+      volume: 1.000000
+      inViewDeg: !<float> 35.000000
+      maxWaitSec: !<float> 10.000000
   ScriptTypes:
     "":
       {}
@@ -3656,6 +3679,7 @@
   Components:
     - !<own> 749d20f7-ab9d-4f00-a5d7-635ab94827bd
     - !<own> 6d8290d8-36b4-4cae-9771-313636cbb640
+    - !<own> 6d8290d9-5c1e-4f7a-9b2d-0d0e1f2a3b4c
 - !<SceneObject/9e877b75-1daf-46e2-8810-e8cf84bd891c>
   PrefabRemaps:
     []
