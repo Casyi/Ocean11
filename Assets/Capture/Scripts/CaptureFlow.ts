@@ -19,6 +19,12 @@ import { Prompts } from "../../Core/Scripts/Prompts"
 import { Pigeon, Pigeons } from "../../Core/Scripts/Pigeons"
 import { Head } from "../../Core/Scripts/Head"
 
+// Offer: how close a pinch must be to take the picture, how close to the bird to give it, and
+// how long the picture waits before the bird comes for it on its own.
+const OFFER_GRAB_CM = 15
+const OFFER_GIVE_CM = 35
+const OFFER_WAIT_SEC = 25
+
 enum Phase {
   Idle,
   CardAppear,
@@ -26,7 +32,8 @@ enum Phase {
   DoveApproach,
   FlyOff,
   Countdown,
-  Review
+  Review,
+  Offer // the kept picture floats in front: pinch it and give it to the pet bird
 }
 
 interface Move {
@@ -399,7 +406,8 @@ export class CaptureFlow extends BaseScriptComponent {
     if (this.reviewRoot) this.reviewRoot.enabled = false
     print("[CaptureFlow] photo " + (choice === "keep" ? "kept" : choice === "cancel" ? "cancelled" : "retry"))
     if (choice === "keep") {
-      if (this.stealFrom === "air") this.doveSteal()
+      if (this.feedPetDove && GameBus.dovePosition && GameBus.dovePosition()) this.offerToBird()
+      else if (this.stealFrom === "air") this.doveSteal()
       else this.cardToHand()
       return
     }
@@ -586,7 +594,9 @@ export class CaptureFlow extends BaseScriptComponent {
     this.sfx("card_appear", this.card)
     this.addMove(this.card, p, p, p, 0.5, 0.01, 1, false, () => {
       if (this.feedPetDove && GameBus.dovePosition && GameBus.dovePosition()) {
-        this.feedThePetDove(0)
+        // Look at it first (Keep / Retry), then pinch it and give it to the bird.
+        if (this.photoCheck !== "none" && !this.demoMode) this.showReview()
+        else this.offerToBird()
       } else if (this.photoCheck !== "none" && !this.demoMode) {
         this.showReview()
       } else if (this.stealFrom === "air") {
@@ -682,6 +692,78 @@ export class CaptureFlow extends BaseScriptComponent {
       this.placeButton()
       print("[CaptureFlow] the dove ate photo " + this.photoId)
     })
+  }
+
+  // ---- Offer: pinch the kept picture and give it to the pet bird (on the floor) ----
+
+  private offerStart = 0
+  private heldBy = ""
+  private offerHome: vec3 = vec3.zero()
+
+  /** The kept picture floats in front; the bird comes to stand on the floor in front of the wearer. */
+  private offerToBird(): void {
+    this.phase = Phase.Offer
+    this.offerStart = getTime()
+    this.heldBy = ""
+    this.offerHome = this.card.getTransform().getWorldPosition()
+    if (!GameBus.photoToBird) GameBus.doveBack.invoke()
+    this.setHint("Pinch the picture\nand give it to your bird", 30)
+    print("[CaptureFlow] photo " + this.photoId + " offered: pinch it and give it to the bird")
+  }
+
+  /** The pinch point of a hand (between thumb and index tips), or null when not pinching. */
+  private pinchPoint(side: string): vec3 | null {
+    try {
+      const hand = IK.HandInputData.getHand(side as any)
+      if (!hand || !hand.isTracked() || !hand.isPinching()) return null
+      return vec3.lerp(hand.thumbTip.position, hand.indexTip.position, 0.5)
+    } catch (e) {
+      return null
+    }
+  }
+
+  private updateOffer(dt: number): void {
+    const t = this.card.getTransform()
+    const at = t.getWorldPosition()
+    const dove = GameBus.dovePosition ? GameBus.dovePosition() : null
+    if (this.heldBy) {
+      const p = this.pinchPoint(this.heldBy)
+      if (!p) {
+        // Let go: it glides down to the bird.
+        this.sfx("release", this.card)
+        this.giveToBird()
+        return
+      }
+      t.setWorldPosition(vec3.lerp(at, p.add(new vec3(0, 4, 0)), Math.min(1, dt * 14)))
+      this.faceCamera(this.card)
+      if (dove && at.distance(dove) < OFFER_GIVE_CM) this.giveToBird()
+      return
+    }
+    for (const side of ["right", "left"]) {
+      const p = this.pinchPoint(side)
+      if (p && p.distance(at) < OFFER_GRAB_CM) {
+        this.heldBy = side
+        this.sfx("grab", this.card)
+        this.setHint("Now give it to your bird.\nBring it down, or let go.", 20)
+        return
+      }
+    }
+    // Waiting to be taken: a gentle float in place.
+    const now = getTime()
+    t.setWorldPosition(this.offerHome.add(new vec3(0, 1.2 * Math.sin(now * 2.2), 0)))
+    this.faceCamera(this.card)
+    // Nobody takes it (or no hands): the bird comes for it.
+    if (now - this.offerStart > OFFER_WAIT_SEC) {
+      this.setHint("Your bird takes it", 3)
+      this.giveToBird()
+    }
+  }
+
+  /** The picture flies down into the pet bird on the floor, which eats it (and grows). */
+  private giveToBird(): void {
+    this.phase = Phase.FlyOff
+    this.heldBy = ""
+    this.feedThePetDove(1.6)
   }
 
   /** The picture stays a moment (until the photo is in), then flies into the pet dove, which eats it. */
@@ -789,6 +871,7 @@ export class CaptureFlow extends BaseScriptComponent {
     if (!this.ready) return
     const dt = getDeltaTime()
     if (this.phase === Phase.Countdown) this.updateCountdown(dt)
+    if (this.phase === Phase.Offer) this.updateOffer(dt)
     // Run moves (copy: callbacks may add new moves).
     const active = this.moves.slice()
     for (let i = 0; i < active.length; i++) {

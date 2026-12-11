@@ -17,7 +17,7 @@ import { Sounds } from "../../Core/Scripts/Sounds"
 import { MemoryCourier } from "./MemoryCourier"
 import { Floor } from "../../Core/Scripts/Floor"
 
-const PER_ROW = 4
+const ARC_STEP_DEG = 40 // between two pictures of the half circle
 const MAX_PAINTINGS = 8
 const GAP_CM = 12
 const SPLAT_GROW_SEC = 1.4
@@ -147,28 +147,38 @@ export class MemoryMuseum extends BaseScriptComponent {
     }
     const wall = global.scene.createSceneObject("MemoryMuseumWall")
     wall.setParent(this.getSceneObject())
-    const at = Head.inFront(this.wallDistanceCm || 150, -8)
-    wall.getTransform().setWorldPosition(at)
-    wall.getTransform().setWorldRotation(Head.faceUser(at))
+    // The pictures stand in a half circle around the wearer, at eye height, each turned to them.
+    const at = this.placeArc(wall)
     this.wall = wall
     this.paintings = []
 
     const list = photos.slice(Math.max(0, photos.length - MAX_PAINTINGS))
     const w = this.paintingWidthCm || 36
-    const rows = Math.ceil(list.length / PER_ROW)
+    const r = this.wallDistanceCm || 150
+    // Up to a full half circle: a few pictures sit closer together, around the middle.
+    const span = Math.min(180, Math.max(0, list.length - 1) * ARC_STEP_DEG) * MathUtils.DegToRad
     for (let i = 0; i < list.length; i++) {
-      const row = Math.floor(i / PER_ROW)
-      const inRow = Math.min(PER_ROW, list.length - row * PER_ROW)
-      const col = i % PER_ROW
-      const x = (col - (inRow - 1) / 2) * (w + GAP_CM)
-      const y = ((rows - 1) / 2 - row) * (w * 1.25 + GAP_CM)
-      this.paintings.push(this.makePainting(wall, list[i].id, list[i].photo, new vec3(x, y, 0)))
+      const a = list.length > 1 ? -span / 2 + (span * i) / (list.length - 1) : 0
+      const pos = new vec3(r * Math.sin(a), 0, -r * Math.cos(a))
+      const painting = this.makePainting(wall, list[i].id, list[i].photo, pos)
+      // Turned to the middle of the circle (the wearer).
+      painting.root.getTransform().setLocalRotation(quat.lookAt(new vec3(-Math.sin(a), 0, Math.cos(a)), vec3.up()))
+      this.paintings.push(painting)
     }
     this.phase = "wall"
     this.refreshLabels()
     this.wallHint()
     Sounds.play("memory_open", at)
     print("[MemoryMuseum] open, " + list.length + " paintings")
+  }
+
+  /** The half circle's middle is the wearer, a little below the eyes; its front is where they look. Returns its front point. */
+  private placeArc(wall: SceneObject): vec3 {
+    const fwd = Head.flatForward()
+    const centre = Head.position().add(new vec3(0, -8, 0))
+    wall.getTransform().setWorldPosition(centre)
+    wall.getTransform().setWorldRotation(quat.lookAt(fwd.uniformScale(-1), vec3.up()))
+    return centre.add(fwd.uniformScale(this.wallDistanceCm || 150))
   }
 
   private close(): void {
@@ -188,9 +198,7 @@ export class MemoryMuseum extends BaseScriptComponent {
     // Put the wall back in front of you, every painting home again.
     if (this.wall && !isNull(this.wall)) {
       this.wall.enabled = true
-      const at = Head.inFront(this.wallDistanceCm || 150, -8)
-      this.wall.getTransform().setWorldPosition(at)
-      this.wall.getTransform().setWorldRotation(Head.faceUser(at))
+      this.placeArc(this.wall)
       for (const p of this.paintings) {
         p.root.enabled = true
         p.root.getTransform().setLocalPosition(p.home)

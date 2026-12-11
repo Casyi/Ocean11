@@ -619,7 +619,7 @@ export class PlaceCourier extends BaseScriptComponent {
     Sounds.play("chick_chirp", this.placeSpot)
     GameBus.placeVisited.invoke()
     if (this.visits >= PlaceCourier.STOPS.length) {
-      this.goHome(now)
+      this.endJourney()
       return
     }
     Prompts.flash("Follow your dove", "It knows another place.", 4)
@@ -696,8 +696,13 @@ export class PlaceCourier extends BaseScriptComponent {
   private showChoice() {
     this.choiceShown = true
     const last = this.isLastStop()
-    if (last) Prompts.show("That was the last place.", "Poke Go home to see your pictures.")
-    else Prompts.show("Go on, or go home?", "Next place, or Go home to see your pictures.")
+    if (last) {
+      // The last place: straight to the ending, every picture in a half circle.
+      this.log("last place: the ending")
+      this.endJourney()
+      return
+    }
+    Prompts.show("Go on, or go home?", "Next place, or Go home to see your pictures.")
     StoryVoice.say(22)
     if (!this.buildChoice()) {
       this.log("no choice buttons (buttonTemplate not set): carrying on")
@@ -724,7 +729,7 @@ export class PlaceCourier extends BaseScriptComponent {
       Sounds.play("goodbye")
       this.visits++
       GameBus.placeVisited.invoke()
-      this.goHome(getTime())
+      this.endJourney()
     } else this.leadOn(getTime(), "continue")
   }
 
@@ -778,6 +783,14 @@ export class PlaceCourier extends BaseScriptComponent {
   }
 
   /** The dove leads back to where the floor broke; there the pictures it ate hang like paintings. */
+  /** The end (the last place, or Go home): no walk back, the pictures stand around the wearer. */
+  private endJourney() {
+    if (this.marker) this.marker.enabled = false
+    if (this.arrow) this.arrow.show(false)
+    Prompts.focusOn(null)
+    this.arriveHome()
+  }
+
   private goHome(now: number) {
     if (this.marker) this.marker.enabled = false
     const eye = Head.position()
@@ -812,8 +825,8 @@ export class PlaceCourier extends BaseScriptComponent {
     StoryVoice.say(24)
     this.stage = Stage.Done
     GameBus.museumToggle.invoke()
-    Prompts.flash("Home", "Every picture your dove ate. Poke Museum on your left hand to close.", 8)
-    this.log("home: the museum opens")
+    Prompts.flash("The places you carried home", "Look around: every picture your bird took in.", 10)
+    this.log("the ending: the pictures in a half circle")
   }
 
   private pulseMarker(now: number) {
