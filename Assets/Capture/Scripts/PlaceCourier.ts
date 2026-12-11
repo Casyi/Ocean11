@@ -66,6 +66,7 @@ const PLAN_DIRS = 12
 const PLAN_WAIT_SEC = 0.6 // the rays' answers come a frame or more later
 const PLAN_AFTER_OPEN_SEC = 2 // let the room scan settle a moment after the floor opens
 const PLACE_STORY_SEC = 27 // the place's view stays up this long: its story starts after 5 s and runs about 20 s
+const FIRST_EXPLAIN_SEC = 27 // lines 12, 13 and 14 with breaths, before the first place's story
 const STEP_CM = 70 // one walking step, for the "steps left" count
 const ARROW_SIZE_CM = 18
 const WALK_OFF_CM = 60 // walking this far from where the picture was taken ends the place view
@@ -256,6 +257,8 @@ export class PlaceCourier extends BaseScriptComponent {
       return
     }
     if (this.testLeadAfter > 0) this.armedAt = getTime() + this.testLeadAfter - 2
+    // The title, for 3 seconds as the Lens starts (Docs/TEXT_HINTS.md).
+    Prompts.flash("Le Pigeon Voyageur", "For the birds that carried our messages home.", 3)
     const arrow = new WalkCloudArrow()
     if (arrow.build(this.getSceneObject(), ARROW_SIZE_CM)) this.arrow = arrow
     else this.log("no cloud arrow: the prompt alone guides the walk")
@@ -289,9 +292,6 @@ export class PlaceCourier extends BaseScriptComponent {
             // The old pigeon tells the keeper the job (storyboard steps 11 to 14).
             Prompts.show("Keeper...", "Listen to the old pigeon")
             StoryVoice.say(11)
-            StoryVoice.say(12)
-            StoryVoice.say(13)
-            StoryVoice.say(14)
           }
         }
       } else if (this.armedAt >= 0 && now - this.armedAt >= this.delaySeconds) this.arrive(head, now)
@@ -380,7 +380,17 @@ export class PlaceCourier extends BaseScriptComponent {
     this.viewFor = Math.max(this.viewSeconds, PLACE_STORY_SEC)
     // The picture opens into the place itself (Memories' PlaceStories, where the card opens).
     const cam0 = Head.object().getTransform()
-    GameBus.placeRequested.invoke({ place: place.key, position: this.inFront(cam0, 90, 0, 0) })
+    // The first time, the old pigeon explains (VOICE.md 12 as the bird leaves, 13 as the place
+    // appears, 14 after): the place's own story waits until he is done, and the view stays longer.
+    let storyDelay = -1
+    if (this.visits === 0) {
+      StoryVoice.say(12)
+      StoryVoice.say(13)
+      StoryVoice.say(14)
+      storyDelay = FIRST_EXPLAIN_SEC
+      this.viewFor = Math.max(this.viewFor, FIRST_EXPLAIN_SEC + PLACE_STORY_SEC - 5)
+    }
+    GameBus.placeRequested.invoke({ place: place.key, position: this.inFront(cam0, 90, 0, 0), storyDelaySeconds: storyDelay >= 0 ? storyDelay : undefined })
     this.placeShown = true
     this.log("place requested: " + place.title)
     this.takenAt = cam0.getWorldPosition()
@@ -576,6 +586,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.askPhoto(now)
     Sounds.play("egg_select", this.placeSpot)
     StoryVoice.say(18)
+    if (WALK_PLACES[this.visits % WALK_PLACES.length].key === "Pigeon Soldier") StoryVoice.say(23)
     this.setStage(Stage.Arrived, now)
     this.log("place reached")
   }
@@ -681,8 +692,8 @@ export class PlaceCourier extends BaseScriptComponent {
   private showChoice() {
     this.choiceShown = true
     const last = this.isLastStop()
-    if (last) Prompts.show("Your dove has seen it all", "Poke Home to see your pictures.")
-    else Prompts.show("Go on, or go home?", "Continue: a new place. Home: see your pictures.")
+    if (last) Prompts.show("That was the last place.", "Poke Go home to see your pictures.")
+    else Prompts.show("Go on, or go home?", "Next place, or Go home to see your pictures.")
     StoryVoice.say(22)
     if (!this.buildChoice()) {
       this.log("no choice buttons (buttonTemplate not set): carrying on")
@@ -705,6 +716,7 @@ export class PlaceCourier extends BaseScriptComponent {
     Sounds.play("egg_select", Head.position())
     this.log("chose " + which)
     if (which === "home" || this.isLastStop()) {
+      Prompts.flash("See you next time.", "", 3)
       this.visits++
       GameBus.placeVisited.invoke()
       this.goHome(getTime())
@@ -753,8 +765,8 @@ export class PlaceCourier extends BaseScriptComponent {
       inter.colliders = [collider]
       inter.onTriggerStart.add(() => this.choose(which))
     }
-    make("Continue", "Continue", new vec4(0.45, 1.0, 0.55, 1), -9, "continue")
-    make("Home", "Home", new vec4(1.0, 0.75, 0.35, 1), 9, "home")
+    make("Continue", "Next place", new vec4(0.45, 1.0, 0.55, 1), -9, "continue")
+    make("Home", "Go home", new vec4(1.0, 0.75, 0.35, 1), 9, "home")
     root.enabled = false
     this.choiceRoot = root
     return true
@@ -791,6 +803,8 @@ export class PlaceCourier extends BaseScriptComponent {
 
   private arriveHome() {
     if (this.doveLeads) GameBus.doveLead.invoke({ target: null })
+    GameBus.doveCompanion.invoke(false)
+    StoryVoice.say(24)
     this.stage = Stage.Done
     GameBus.museumToggle.invoke()
     Prompts.flash("Home", "Every picture your dove ate. Poke Museum on your left hand to close.", 8)

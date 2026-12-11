@@ -5,9 +5,15 @@
 // once per run, and a line that has waited too long is dropped (the moment has passed).
 // The lines are WAV copies of Assets/Memories/Stories/Voice (SPECS sometimes refuses the MP3s).
 
-export type StoryStep = 11 | 12 | 13 | 14 | 16 | 18 | 20 | 21 | 22 | 23 | 24
+import { GameBus } from "../Core/Scripts/GameBus"
+
+// 1 is 01a, 101 is 01b, 2 is 02 (the opening, files in Memories/Stories/Voice).
+export type StoryStep = 1 | 101 | 2 | 11 | 12 | 13 | 14 | 16 | 18 | 20 | 21 | 22 | 23 | 24
 
 const FILES: { [step: number]: string } = {
+  1: "voice_01a_you_know_us_you",
+  101: "voice_01b_once_you_trusted_us",
+  2: "voice_02_that_is_the_one",
   11: "voice_11_keeper_i_cant_stay",
   12: "voice_12_a_carrier_pigeon_cannot",
   13: "voice_13_so_a_keeper_carries",
@@ -21,7 +27,7 @@ const FILES: { [step: number]: string } = {
   24: "voice_24_it_came_back_we",
 }
 // Lengths from Docs/VOICE.md: a line is never treated as over before this.
-const SECONDS: { [step: number]: number } = { 11: 3.6, 12: 4.5, 13: 12.4, 14: 6.9, 16: 3.3, 18: 3.3, 20: 6.0, 21: 2.4, 22: 6.3, 23: 8.7, 24: 4.0 }
+const SECONDS: { [step: number]: number } = { 1: 4.3, 101: 9.0, 2: 4.9, 11: 3.6, 12: 4.5, 13: 12.4, 14: 6.9, 16: 3.3, 18: 3.3, 20: 6.0, 21: 2.4, 22: 6.3, 23: 8.7, 24: 4.0 }
 const GAP = 0.6 // a breath between two lines
 const MAX_WAIT = 25 // a line not started within this many seconds is dropped
 
@@ -43,6 +49,10 @@ export class StoryVoice extends BaseScriptComponent {
   onAwake(): void {
     StoryVoice.me = this
     this.createEvent("OnStartEvent").bind(() => this.makePlayers())
+    // The floor has opened and the sky shows (VOICE.md step 2).
+    const onOpen = () => StoryVoice.say(2)
+    GameBus.floorOpened.add(onOpen)
+    this.createEvent("OnDestroyEvent").bind(() => GameBus.floorOpened.remove(onOpen))
     this.createEvent("UpdateEvent").bind(() => this.update())
     this.createEvent("OnDestroyEvent").bind(() => {
       for (const k in this.players) {
@@ -71,6 +81,9 @@ export class StoryVoice extends BaseScriptComponent {
   }
 
   /** Is a line playing (or waiting)? */
+  /** Another voice (DovePetVoice) that must not be talked over; set by that voice. */
+  static otherSpeaking: (() => boolean) | null = null
+
   static busy(): boolean {
     const me = StoryVoice.me
     return !!me && (me.current !== null || me.queue.length > 0)
@@ -95,6 +108,9 @@ export class StoryVoice extends BaseScriptComponent {
         print("[StoryVoice] missing the line for step " + k)
       }
     }
+      add(1, () => requireAsset("../Memories/Stories/Voice/voice_01a_you_know_us_you.mp3") as AudioTrackAsset)
+      add(101, () => requireAsset("../Memories/Stories/Voice/voice_01b_once_you_trusted_us.mp3") as AudioTrackAsset)
+      add(2, () => requireAsset("../Memories/Stories/Voice/voice_02_that_is_the_one.mp3") as AudioTrackAsset)
       add(11, () => requireAsset("./Voice/voice_11_keeper_i_cant_stay.mp3") as AudioTrackAsset)
       add(12, () => requireAsset("./Voice/voice_12_a_carrier_pigeon_cannot.mp3") as AudioTrackAsset)
       add(13, () => requireAsset("./Voice/voice_13_so_a_keeper_carries.mp3") as AudioTrackAsset)
@@ -109,29 +125,43 @@ export class StoryVoice extends BaseScriptComponent {
     return out
   }
 
+  private pendingTracks: { [step: number]: AudioTrackAsset } = {}
+
+  // Opening an MP3 takes about half a second: all players at once ran past the script time limit
+  // (as in Sounds). The tracks are found here; the players are made one per frame in update().
   private makePlayers(): void {
-    let n = 0
     const all = this.tracks()
+    let n = 0
     for (const k in FILES) {
       const track = all[k]
       if (!track) continue
-      const o = global.scene.createSceneObject("StoryVoice_" + k)
-      o.setParent(this.getSceneObject())
-      const a = o.createComponent("Component.AudioComponent") as AudioComponent
-      a.audioTrack = track
-      a.volume = this.volume
-      const step = Number(k)
-      a.setOnFinish(() => {
-        if (this.current && this.current.step === step) this.finished = true
-      })
-      this.players[step] = a
+      this.pendingTracks[Number(k)] = track
       n++
     }
     print("[StoryVoice] ready: " + n + " lines")
   }
 
+  private player(step: number): AudioComponent | undefined {
+    const track = this.pendingTracks[step]
+    if (track) {
+      delete this.pendingTracks[step]
+      const o = global.scene.createSceneObject("StoryVoice_" + step)
+      o.setParent(this.getSceneObject())
+      const a = o.createComponent("Component.AudioComponent") as AudioComponent
+      a.audioTrack = track
+      a.volume = this.volume
+      a.setOnFinish(() => {
+        if (this.current && this.current.step === step) this.finished = true
+      })
+      this.players[step] = a
+    }
+    return this.players[step]
+  }
+
   private update(): void {
     const now = getTime()
+    const next = Object.keys(this.pendingTracks)[0]
+    if (next !== undefined && !this.current) this.player(Number(next))
     if (this.current) {
       const p = this.players[this.current.step]
       let playing = false
@@ -147,6 +177,11 @@ export class StoryVoice extends BaseScriptComponent {
       return
     }
     if (now < this.endsAt) return
+    if (this.queue.length > 0 && StoryVoice.otherSpeaking && StoryVoice.otherSpeaking()) {
+      // Wait for the dove's voice to finish; the wait does not count against a line's moment.
+      for (const l of this.queue) l.at = Math.max(l.at, now - 1)
+      return
+    }
     while (this.queue.length > 0) {
       const l = this.queue.shift()!
       if (now - l.at > MAX_WAIT) {
@@ -154,7 +189,7 @@ export class StoryVoice extends BaseScriptComponent {
         if (l.then) l.then()
         continue
       }
-      const p = this.players[l.step]
+      const p = this.player(l.step)
       this.current = l
       this.finished = false
       this.endsAt = now + (SECONDS[l.step] || 3)

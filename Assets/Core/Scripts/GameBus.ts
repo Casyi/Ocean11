@@ -45,6 +45,8 @@ export interface PhotoTakenArgs {
 export interface PlaceRequestedArgs {
   place: string
   position?: vec3
+  /** Seconds before the place's own story starts (default: PlaceStories' Story Delay Seconds). */
+  storyDelaySeconds?: number
 }
 
 export interface PhotoIdArgs {

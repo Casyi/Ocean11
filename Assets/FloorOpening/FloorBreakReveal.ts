@@ -32,6 +32,7 @@
 // angles measured from +x toward +z, as in FloorWindowController.
 
 import { FloorWindowController } from "./FloorWindowController"
+import { StoryVoice } from "../World/StoryVoice"
 import { buildLineTexture, Line, LineMesh, LineNode, seededRandom } from "../Behaviour/GroundLines"
 
 const TWO_PI = Math.PI * 2
@@ -364,6 +365,9 @@ export class FloorBreakReveal extends BaseScriptComponent {
     this.stageStart = now
     this.play(this.crackVoice, this.crackSound, 0.45)
     this.log("the first crack appears")
+    // The old pigeon speaks as the crack appears and grows (VOICE.md 01a, then 01b).
+    StoryVoice.say(1)
+    StoryVoice.say(101)
   }
 
   private updateHint(now: number) {

@@ -102,7 +102,7 @@ export class PlaceStories extends BaseScriptComponent {
     if (this.showTestButtons) this.buildTestButtons()
     // Area C's sky dove asks for a place when the wearer takes its picture (storyboard 14).
     const onPlace = (e: PlaceRequestedArgs) => {
-      if (!this.openPlaceByName(e.place)) print(`PlaceStories: no place called ${e.place}.`)
+      if (!this.openPlaceByName(e.place, e.storyDelaySeconds)) print(`PlaceStories: no place called ${e.place}.`)
     }
     GameBus.placeRequested.add(onPlace, true) // Places sits outside the area Restart rebuilds
     // Area C: the walk to the place starts, so the place view is over.
@@ -117,7 +117,8 @@ export class PlaceStories extends BaseScriptComponent {
   }
 
   /** Opens place number index: shows its splat now and starts its story after storyDelaySeconds. */
-  public openPlace(index: number): void {
+  public openPlace(index: number, storyDelay: number = -1): void {
+    const wait = storyDelay >= 0 ? storyDelay : this.storyDelaySeconds
     const splat = this.splats[index]
     if (!splat) {
       print(`PlaceStories: no place ${index}.`)
@@ -134,17 +135,17 @@ export class PlaceStories extends BaseScriptComponent {
     this.count("place_opened", index)
     if (this.stories[index]) {
       this.pending = index
-      this.delay.reset(Math.max(0, this.storyDelaySeconds))
+      this.delay.reset(Math.max(0, wait))
     }
-    print(`PlaceStories: opened ${this.nameOf(index)}; story in ${this.storyDelaySeconds}s.`)
+    print(`PlaceStories: opened ${this.nameOf(index)}; story in ${wait}s.`)
   }
 
   /** Opens the place whose name contains the given text (case does not matter). False if none does. */
-  public openPlaceByName(name: string): boolean {
+  public openPlaceByName(name: string, storyDelay: number = -1): boolean {
     const wanted = name.toLowerCase()
     for (let i = 0; i < this.splats.length; i++) {
       if (this.nameOf(i).toLowerCase().indexOf(wanted) >= 0) {
-        this.openPlace(i)
+        this.openPlace(i, storyDelay)
         return true
       }
     }
