@@ -15,6 +15,10 @@
 //     (slow: about 2 s in the editor), so pass the PNG.
 //   baseMaterial: an unlit material with a base texture, e.g. FloorOpening/Materials/FW_Concrete.
 //     Cloned per puff and made see-through (Normal blend, no depth write, depth test on).
+//   reshapePillowCloud(cloud, toCumulus, seconds)
+//     Morphs a built cloud into a classic cumulus (about 25 x 14 cm for a 17 cm pillow, flat
+//     base at the root, dish filled in) or back. Sizes stay in world cm: after reparenting,
+//     keep the root's world scale at 1 (reshape does this when it starts).
 
 import { Head } from "../../Core/Scripts/Head"
 
@@ -43,6 +47,23 @@ const FRONT: number[][] = [
   [3.4, -3.8, 0.4, 9.6, 1.35, 5, 0.8, 0.99, 1],
   [0.2, -4.1, 0.8, 8.4, 1.18, -1, 0.45, 0.96, 0]
 ]
+// The cumulus the pillow becomes, one row per puff above (same order, same mirroring), in cm
+// for a 17 cm pillow, around the base centre, all in the level frame: a tall rounded crown,
+// shoulders, a flat blue-grey base, and the dish filled in front.
+// x, z, bottom, width, squash, tilt, warmth, brightness.
+const CUMULUS: number[][] = [
+  [0.5, -3.0, 5.5, 12.0, 1.15, 2, 1.0, 1.0], // crown
+  [-4.5, -2.0, 4.0, 10.5, 1.0, -5, 1.0, 1.0], // upper left
+  [5.0, -2.5, 3.6, 10.0, 1.0, 6, 0.95, 0.99], // upper right
+  [-8.5, 0.0, 0.6, 8.4, 0.95, -6, 0.7, 0.97], // left shoulder
+  [8.8, 0.5, 0.5, 8.0, 0.95, 6, 0.65, 0.96], // right shoulder
+  [0.0, 1.5, 0.0, 14.0, 0.55, 0, 0.0, 0.92], // flat base
+  [-3.2, 3.5, 1.0, 10.0, 1.0, -3, 0.6, 0.98], // front left
+  [3.6, 3.8, 0.8, 9.6, 1.0, 4, 0.55, 0.97], // front right
+  [0.3, 4.5, 1.2, 10.4, 1.1, -1, 0.5, 0.96] // front middle, fills the dish
+]
+const RESHAPE_SEC = 1.4
+
 // How far the egg's front reaches towards the viewer near its base (cm, 10 cm egg), straight on
 // and per degree of looking down; plus a margin.
 const FRONT_DEPTH_CM = 4.4
@@ -103,12 +124,8 @@ export function makePillowCloud(
     const mat = baseMaterial.clone()
     const pass = mat.mainPass
     pass.baseTex = tex
-    pass.baseColor = new vec4(
-      (COOL[0] + (WARM[0] - COOL[0]) * warmth) * bright,
-      (COOL[1] + (WARM[1] - COOL[1]) * warmth) * bright,
-      (COOL[2] + (WARM[2] - COOL[2]) * warmth) * bright,
-      1
-    )
+    const col = tint(warmth, bright)
+    pass.baseColor = col
     pass.blendMode = BlendMode.Normal
     pass.depthWrite = false
     pass.depthTest = true
@@ -131,11 +148,55 @@ export function makePillowCloud(
       w: w * f * (mirror > 0 ? -1 : 1),
       h: h * f,
       tilt: tilt,
+      mat: mat,
+      col: col,
+      cu: cumulusSpec(i, f, mirror > 0),
       speeds: [0.55 + 0.016 * ((i * 5) % 7), 0.45 + 0.026 * ((i * 3) % 5), 0.5 + 0.033 * ((i * 2) % 3), 0.42 + 0.022 * (i % 4)],
       phases: [s, s * 2.3 + 1, s * 0.7 + 2, s * 1.9 + 3]
     })
   }
   return root
+}
+
+/** Morphs a built cloud into the cumulus (true) or back into the pillow (false). */
+export function reshapePillowCloud(cloud: SceneObject, toCumulus: boolean, seconds: number = RESHAPE_SEC): void {
+  if (!cloud || isNull(cloud)) return
+  const bb = cloud.getComponent(PillowCloudBillboards.getTypeName()) as PillowCloudBillboards
+  if (bb) bb.reshape(toCumulus, seconds)
+}
+
+function tint(warmth: number, bright: number): vec4 {
+  return new vec4(
+    (COOL[0] + (WARM[0] - COOL[0]) * warmth) * bright,
+    (COOL[1] + (WARM[1] - COOL[1]) * warmth) * bright,
+    (COOL[2] + (WARM[2] - COOL[2]) * warmth) * bright,
+    1
+  )
+}
+
+/** Puff i of the cumulus, in the level frame. */
+function cumulusSpec(i: number, f: number, mirror: boolean): CumulusSpec {
+  const [x, z, bottom, w, squash, tilt, warmth, bright] = CUMULUS[Math.min(i, CUMULUS.length - 1)]
+  const h = w * squash
+  return {
+    x: x * f,
+    y: (bottom + h * (0.5 - TEX_BASE_V)) * f,
+    z: z * f,
+    w: w * f * (mirror ? -1 : 1),
+    h: h * f,
+    tilt: tilt,
+    col: tint(warmth, bright)
+  }
+}
+
+interface CumulusSpec {
+  x: number
+  y: number
+  z: number
+  w: number
+  h: number
+  tilt: number
+  col: vec4
 }
 
 interface PuffSpec {
@@ -146,6 +207,9 @@ interface PuffSpec {
   w: number
   h: number
   tilt: number
+  mat: Material
+  col: vec4
+  cu: CumulusSpec
   speeds: number[]
   phases: number[]
 }
@@ -159,6 +223,12 @@ export class PillowCloudBillboards extends BaseScriptComponent {
   scale = 1
 
   private puffs: {t: Transform; p: PuffSpec}[] = []
+  // 0 pillow .. 1 cumulus, eased from `mixFrom` to `mixTo`.
+  private mix = 0
+  private mixFrom = 0
+  private mixTo = 0
+  private mixStart = 0
+  private mixSec = 1
 
   onAwake(): void {
     this.createEvent("LateUpdateEvent").bind(() => this.onLate())
@@ -172,6 +242,20 @@ export class PillowCloudBillboards extends BaseScriptComponent {
     t.setLocalPosition(new vec3(p.x, y, z))
     t.setLocalScale(new vec3(p.w, p.h, 1))
     t.setLocalRotation(quat.angleAxis(p.tilt * MathUtils.DegToRad, vec3.forward()))
+  }
+
+  /** Morph into the cumulus (true) or back into the pillow (false), with a soft ease. */
+  reshape(toCumulus: boolean, seconds: number = RESHAPE_SEC): void {
+    // Sizes are world cm: keep the root at world scale 1 wherever it now hangs.
+    this.getTransform().setWorldScale(vec3.one())
+    this.mixFrom = this.mix
+    this.mixTo = toCumulus ? 1 : 0
+    this.mixStart = getTime()
+    this.mixSec = Math.max(0.01, seconds)
+  }
+
+  isCumulus(): boolean {
+    return this.mixTo > 0.5
   }
 
   /** Draw all puffs at this render order (they keep their back-to-front order among themselves). */
@@ -207,6 +291,13 @@ export class PillowCloudBillboards extends BaseScriptComponent {
     const frontDepth = (FRONT_DEPTH_CM + FRONT_DEPTH_PER_DEG * pitch + FRONT_MARGIN_CM) * this.scale
     const drift = DRIFT_CM * this.scale
     const t = getTime()
+    const prevMix = this.mix
+    if (this.mix !== this.mixTo) {
+      const u = Math.min(1, (t - this.mixStart) / this.mixSec)
+      const e = u * u * u * (u * (u * 6 - 15) + 10) // smootherstep
+      this.mix = u >= 1 ? this.mixTo : this.mixFrom + (this.mixTo - this.mixFrom) * e
+    }
+    const m = this.mix
     for (let i = 0; i < this.puffs.length; i++) {
       const pf = this.puffs[i]
       const p = pf.p
@@ -221,15 +312,30 @@ export class PillowCloudBillboards extends BaseScriptComponent {
       } else {
         pos = base.add(right.uniformScale(x * sr)).add(up.uniformScale(y * sr)).add(fwd.uniformScale(z * sr))
       }
+      const q = p.cu
+      if (m > 0) {
+        // The cumulus spot, in the level frame, breathing the same way.
+        const cx = x - p.x + q.x
+        const cy = y - p.y + q.y
+        const cz = z - p.z + q.z
+        const cpos = base.add(right.uniformScale(cx * sr)).add(up.uniformScale(cy * sr)).add(fwd.uniformScale(cz * sr))
+        pos = m >= 1 ? cpos : vec3.lerp(pos, cpos, m)
+      }
+      if (m !== prevMix) {
+        const col = vec4.lerp(p.col, q.col, m)
+        p.mat.mainPass.baseColor = col
+      }
       pf.t.setWorldPosition(pos)
       const swell = 1 + Math.sin(t * a[3] * 0.8 + ph[3]) * SWELL
-      pf.t.setLocalScale(new vec3(p.w * swell, p.h * swell, 1))
+      const pw = p.w + (q.w - p.w) * m
+      const phh = p.h + (q.h - p.h) * m
+      pf.t.setLocalScale(new vec3(pw * swell, phh * swell, 1))
       // Face the viewer, with the puff's flat base kept level.
       const to = cam.sub(pos)
       if (to.lengthSquared < 0.0001) continue
       const dir = to.normalize()
       const lookUp = Math.abs(dir.y) > 0.97 ? fwd : vec3.up()
-      const tilt = (p.tilt + Math.sin(t * a[3] + ph[0]) * TURN_DEG) * MathUtils.DegToRad
+      const tilt = (p.tilt + (q.tilt - p.tilt) * m + Math.sin(t * a[3] + ph[0]) * TURN_DEG) * MathUtils.DegToRad
       pf.t.setWorldRotation(quat.lookAt(dir, lookUp).multiply(quat.angleAxis(tilt, vec3.forward())))
     }
   }

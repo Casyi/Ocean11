@@ -15,7 +15,7 @@ import { Sounds } from "../../Core/Scripts/Sounds"
 import { DovePetSkyHole } from "./DovePetSkyHole"
 import { DovePetTreatTrail, TreatProgress } from "./DovePetTreatTrail"
 import { DovePetHandSeeds, makePuffCloud } from "./DovePetHandSeeds"
-import { makePillowCloud } from "./PillowCloud"
+import { makePillowCloud, reshapePillowCloud } from "./PillowCloud"
 import { Floor } from "../../Core/Scripts/Floor"
 import { DovePetPhase, DovePetState } from "./DovePetState"
 import { EggElement, EGG_ELEMENTS, ELEMENT_DISPLAY_NAMES, PlacementResult } from "./DovePetSceneContracts"
@@ -113,8 +113,8 @@ export class DovePetMain extends BaseScriptComponent {
   @hint("{left} is replaced with the steps still needed to grow")
   feedHint: string = "It eats the treats in your steps. {left} steps to grow."
   @input seedsHint: string = "Pinch the glowing seeds to pick them up."
-  @input cloudTitle: string = "A cloud brings a treat"
-  @input cloudHint: string = "Put your hand below the cloud."
+  @input cloudTitle: string = "Hold out your hand"
+  @input cloudHint: string = "Palm up, under the little cloud."
   @input holdSeedsTitle: string = "Hold out your hand"
   @input holdSeedsHint: string = "Your dove is coming to eat."
   @input fedTitle: string = "It loves you!"
@@ -329,6 +329,8 @@ export class DovePetMain extends BaseScriptComponent {
       away = away.length > 0.01 ? away.normalize() : new vec3(0, 0, -1)
       // The chick hops off the cloud onto the floor, a little toward the wearer.
       const land = new vec3(eggAt.x - away.x * 22, eggAt.y - CLOUD_UNDER_EGG_CM, eggAt.z - away.z * 22)
+      // The hatch hides the egg slot: the cloud stays where the egg was, the chick hatches out of it.
+      if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.setParentPreserveWorldTransform(this.getSceneObject())
       this.hatch.playHatch(this.picker.getEggObject(element), element, eggAt, v, land)
     }
   }
@@ -348,7 +350,14 @@ export class DovePetMain extends BaseScriptComponent {
       const dir = toViewer.length > 1 ? toViewer.normalize() : vec3.forward()
       // A small cloud brings the treat from above the chick to hang in front of the wearer;
       // a hand held under it gets the seeds (storyboard 8).
-      this.handSeeds.showCloud(dove.add(new vec3(0, 45, 0)).add(dir.uniformScale(-20)), () => this.cloudSpot())
+      // The egg's pillow becomes a little cumulus and brings it, if there is one.
+      let cloud: SceneObject | null = null
+      if (this.eggCloud !== null && !isNull(this.eggCloud) && this.eggPillowMaterial) {
+        cloud = this.eggCloud
+        reshapePillowCloud(cloud, true)
+        this.eggCloud = null // the seeds now own it
+      }
+      this.handSeeds.showCloud(dove.add(new vec3(0, 45, 0)).add(dir.uniformScale(-20)), () => this.cloudSpot(), cloud)
       this.seedStage = 1
       Prompts.show(this.cloudTitle, this.cloudHint)
       return

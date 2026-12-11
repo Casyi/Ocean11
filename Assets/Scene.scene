@@ -2621,8 +2621,8 @@
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
-      cloudTitle: Food is raining
-      cloudHint: Hold your hand under the cloud.
+      cloudTitle: Hold out your hand
+      cloudHint: "Palm up, under the little cloud."
       holdSeedsTitle: Keep your hand still
       holdSeedsHint: Your chick is coming to eat.
       fedTitle: It loves you!
