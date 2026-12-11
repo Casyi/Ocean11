@@ -368,7 +368,7 @@ export class BreadTable extends BaseScriptComponent {
       // The line above the bread: seen from afar, so the wearer knows what the table is for.
       const l = root.copySceneObject(this.labelTemplate.getSceneObject())
       l.name = "BreadLabel"
-      l.getTransform().setLocalPosition(new vec3(0, TABLE_TOP_CM + 32, 0))
+      l.getTransform().setLocalPosition(new vec3(-TOP_W * 0.12, TABLE_TOP_CM + 22, 0))
       l.getTransform().setWorldScale(this.labelTemplate.getSceneObject().getTransform().getWorldScale().uniformScale(2.2))
       this.label = l
       this.say("Pinch the bread and pull")

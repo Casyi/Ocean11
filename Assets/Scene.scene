@@ -2281,6 +2281,9 @@
     "":
       sphereMesh: !<reference.RenderMesh> ee06c70a-ca3f-459c-8883-dcfcac1553d2
       material: !<reference.Material> 55a21c28-096f-45d1-9ad8-461c21d3a3cd
+      tablePrefab: !<reference.ObjectPrefab> 3d2cf98b-bf17-4e19-ad0b-bdb74c280192
+      breadPrefab: !<reference.ObjectPrefab> a33fd54e-3013-4b37-bc6a-b6681f325a57
+      baguettePrefab: !<reference.ObjectPrefab> 9722817a-3c69-4776-aee9-0d97a885d57e
       skyTexture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
       labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
       testAtStart: false
