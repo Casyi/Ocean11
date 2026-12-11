@@ -14,6 +14,7 @@ import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/Elemen
 import {MemoryHandle} from "./MemoryHandle"
 import {MemoryBounds} from "./MemorySplatDecoder"
 import {GameBus, PlaceRequestedArgs} from "../../Core/Scripts/GameBus"
+import {Sounds} from "../../Core/Scripts/Sounds"
 
 // Middle and size of each prepared splat in its own units (cm), ignoring the outer 2% of splats,
 // the same measure MemorySplatDecoder.bounds() gives for a live memory. An imported .ply cannot be
@@ -107,7 +108,10 @@ export class PlaceStories extends BaseScriptComponent {
     GameBus.placeRequested.add(onPlace, true) // Places sits outside the area Restart rebuilds
     // Area C: the walk to the place starts, so the place view is over.
     const onDone = () => {
-      if (this.handle) this.handle.fadeOut(FADE_SECONDS)
+      if (this.handle) {
+        Sounds.play("memory_fade", this.handle.getSceneObject())
+        this.handle.fadeOut(FADE_SECONDS)
+      }
     }
     GameBus.placeDone.add(onDone, true)
     this.createEvent("OnDestroyEvent").bind(() => {
@@ -125,6 +129,7 @@ export class PlaceStories extends BaseScriptComponent {
       return
     }
     this.stopStory()
+    Sounds.play("place_appear", this.handle ? this.handle.getSceneObject() : null)
     const b = BOUNDS[splat.name]
     if (b) {
       this.handle.showMemory(splat, {center: new vec3(b[0], b[1], b[2]), size: new vec3(b[3], b[4], b[5])} as MemoryBounds)

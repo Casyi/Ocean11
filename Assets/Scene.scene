@@ -2971,6 +2971,10 @@
   ScriptInputs:
     "":
       names: !<string[]>
+        - goodbye
+        - memory_fade
+        - place_appear
+        - title_chime
         - egg_select
         - egg_place
         - egg_crack
@@ -3002,6 +3006,10 @@
         - ui_hover
         - ui_press
       tracks: !<reference.AudioTrackAsset[]>
+        - !<reference> 0d5ec4db-b687-4c50-9c37-2eeba1691482
+        - !<reference> 46b310ab-676f-4370-8c3c-ebe98ec32fb5
+        - !<reference> 3512bdfe-b54d-4257-9179-bd893f5aacca
+        - !<reference> e7034a39-6a52-4585-accc-5e85004b490b
         - !<reference> e60d9fa2-0a56-45cc-808b-d064d15f53ad
         - !<reference> 9741a720-fc80-442d-8efb-7f327be7e9d5
         - !<reference> 132b3504-b741-44e9-b111-995c98226f13
