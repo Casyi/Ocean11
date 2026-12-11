@@ -68,6 +68,21 @@ export class BreadTable extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("The table model (a GLB prefab); placeholder boxes when empty")
+  tablePrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
+  @hint("The round bread model; a squashed sphere when empty")
+  breadPrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
+  @hint("The baguette model; a long sphere when empty")
+  baguettePrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
   @hint("Sky picture for the water in the bottle and the glass")
   skyTexture: Texture
 
@@ -100,6 +115,8 @@ export class BreadTable extends BaseScriptComponent {
   private onEating: (() => void) | null = null
   private lastPoke = -10
   private label: SceneObject | null = null
+  private loafModel: SceneObject | null = null
+  private baguetteShown = false
   private onDrank: (() => void) | null = null
   private glass: SceneObject | null = null
   private glassWater: SceneObject | null = null
@@ -295,16 +312,33 @@ export class BreadTable extends BaseScriptComponent {
     root.getTransform().setWorldRotation(quat.lookAt(tv, vec3.up()))
     this.root = root
     const wood = new vec4(0.62, 0.45, 0.3, 1)
+    if (this.tablePrefab) {
+      const t = global.scene.createSceneObject("TableModel")
+      t.setParent(root)
+      this.fitModel(t, this.tablePrefab, new vec3(TOP_W, TABLE_TOP_CM, TOP_D), true)
+    } else {
     this.part(root, "TableTop", new vec3(0, TABLE_TOP_CM - 2, 0), new vec3(TOP_W, 4, TOP_D), wood)
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       this.part(root, "Leg", new vec3(x * (TOP_W / 2 - 8), (TABLE_TOP_CM - 4) / 2, z * (TOP_D / 2 - 8)), new vec3(4, TABLE_TOP_CM - 4, 4), wood.uniformScale(0.85))
+    }
     }
     this.topCenter = new vec3(spot.x, floorY + TABLE_TOP_CM, spot.z)
     // The bread: a round loaf on the middle of the table, poke- and pinch-able.
     const bread = global.scene.createSceneObject("Bread")
     bread.setParent(root)
     bread.getTransform().setLocalPosition(new vec3(0, TABLE_TOP_CM + BREAD.y / 2, 0))
-    this.breadBody = this.part(bread, "BreadBody", vec3.zero(), BREAD, new vec4(0.85, 0.6, 0.3, 1))
+    if (this.breadPrefab) {
+      // The holder is sized like the placeholder sphere, so the stretch works the same on the model.
+      const h = global.scene.createSceneObject("BreadBody")
+      h.setParent(bread)
+      h.getTransform().setLocalScale(this.scaleFor(BREAD))
+      this.loafModel = global.scene.createSceneObject("Loaf")
+      this.loafModel.setParent(h)
+      this.fitModel(this.loafModel, this.breadPrefab, new vec3(2 * this.meshR, 2 * this.meshR, 2 * this.meshR), false)
+      this.breadBody = h
+    } else {
+      this.breadBody = this.part(bread, "BreadBody", vec3.zero(), BREAD, new vec4(0.85, 0.6, 0.3, 1))
+    }
     const col = bread.createComponent("Physics.ColliderComponent") as ColliderComponent
     const shape = Shape.createBoxShape()
     shape.size = new vec3(BAGUETTE.x + 6, 16, 16)
@@ -364,6 +398,8 @@ export class BreadTable extends BaseScriptComponent {
     this.bread = null
     this.breadBody = null
     this.label = null
+    this.loafModel = null
+    this.baguetteShown = false
     this.glass = null
     this.glassWater = null
     this.bottle = null
@@ -465,6 +501,14 @@ export class BreadTable extends BaseScriptComponent {
       const sz = vec3.lerp(BREAD, BAGUETTE, Math.min(1.08, e))
       bt.setLocalScale(this.scaleFor(sz))
       if (this.bread) this.bread.getTransform().setLocalPosition(new vec3(0, TABLE_TOP_CM + sz.y / 2, 0))
+      if (u >= 0.45 && this.baguettePrefab && this.loafModel && !this.baguetteShown) {
+        // Halfway through the stretch the loaf is a baguette.
+        this.baguetteShown = true
+        this.loafModel.enabled = false
+        const b = global.scene.createSceneObject("Baguette")
+        b.setParent(this.breadBody!)
+        this.fitModel(b, this.baguettePrefab, new vec3(2 * this.meshR, 2 * this.meshR, 2 * this.meshR), false)
+      }
       if (u >= 1) {
         bt.setLocalScale(this.scaleFor(BAGUETTE))
         this.stage = 3
@@ -530,6 +574,53 @@ export class BreadTable extends BaseScriptComponent {
       this.stage = 5
       if (this.onEating) this.onEating()
     }
+  }
+
+  /** Puts the prefab inside `holder`, stretched to fill a box of `size` (holder space; centred, or
+   *  standing on y = 0 when `standing`). Long axis of the model goes along X. */
+  private fitModel(holder: SceneObject, prefab: ObjectPrefab, size: vec3, standing: boolean): void {
+    const wrap = global.scene.createSceneObject("Fit")
+    wrap.setParent(holder)
+    const turn = global.scene.createSceneObject("Turn")
+    turn.setParent(wrap)
+    const inst = prefab.instantiate(turn)
+    let lo = vec3.zero()
+    let hi = vec3.zero()
+    const measure = () => {
+      lo = new vec3(1e9, 1e9, 1e9)
+      hi = new vec3(-1e9, -1e9, -1e9)
+      const inv = wrap.getTransform().getInvertedWorldTransform()
+      const visit = (o: SceneObject) => {
+        const n = o.getComponentCount("Component.RenderMeshVisual")
+        for (let i = 0; i < n; i++) {
+          const v = o.getComponentByIndex("Component.RenderMeshVisual", i) as RenderMeshVisual
+          if (!v || !v.mesh) continue
+          const m = inv.mult(o.getTransform().getWorldTransform())
+          const a = v.mesh.aabbMin
+          const b = v.mesh.aabbMax
+          for (let k = 0; k < 8; k++) {
+            const c = m.multiplyPoint(new vec3(k & 1 ? b.x : a.x, k & 2 ? b.y : a.y, k & 4 ? b.z : a.z))
+            lo = new vec3(Math.min(lo.x, c.x), Math.min(lo.y, c.y), Math.min(lo.z, c.z))
+            hi = new vec3(Math.max(hi.x, c.x), Math.max(hi.y, c.y), Math.max(hi.z, c.z))
+          }
+        }
+        for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i))
+      }
+      visit(inst)
+    }
+    measure()
+    if (lo.x > hi.x) return
+    // Long side along X (the baguette lies across the table).
+    if (hi.z - lo.z > (hi.x - lo.x) * 1.3) {
+      turn.getTransform().setLocalRotation(quat.angleAxis(Math.PI / 2, vec3.up()))
+      measure()
+    }
+    const ext = hi.sub(lo)
+    const sc = new vec3(size.x / Math.max(0.001, ext.x), size.y / Math.max(0.001, ext.y), size.z / Math.max(0.001, ext.z))
+    wrap.getTransform().setLocalScale(sc)
+    const c = lo.add(hi).uniformScale(0.5)
+    const y = standing ? -lo.y * sc.y : -c.y * sc.y
+    wrap.getTransform().setLocalPosition(new vec3(-c.x * sc.x, y, -c.z * sc.z))
   }
 
   /** A local scale that makes the sphere mesh this size in cm. */
