@@ -5863,7 +5863,7 @@
     {}
   ScriptInputs:
     "":
-      mode: none
+      mode: peace
       holdSeconds: 0.800000
       cooldownSeconds: !<float> 2.000000
   ScriptTypes:
