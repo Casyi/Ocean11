@@ -8,18 +8,23 @@
 //
 // Rules: one line at a time, and a line is never cut off: a new one waits until the last has
 // ended (its own sound said so, or its whole length has passed) and no line's sound still plays.
-// A line starts only once what it talks about is in view; if that does not happen within
-// Max Wait Sec it is skipped. Each line plays once per run (Restart builds a new copy of this
+// A line starts only once what it talks about has been in view (since it was asked); if that
+// does not happen within Max Wait Sec it is skipped. Each line plays once per run (Restart builds a new copy of this
 // script, so a new run plays them again). When the area is destroyed, the voice stops.
 //
 // DovePetMain calls say(step, where). The files are inputs; an empty input loads the file from
 // Assets/Memories/Stories/Voice/ by name, so the voice works even before the inputs are picked.
+//
+// On SPECS, after the hatch, the MP3s would not load (length 0.0, never playing). Like the place
+// stories, each line has a WAV copy (Assets/DovePet/Voice): if the MP3 is not playing 0.6 s after
+// it started, the WAV plays instead. All players are made at start, before the hatch's sounds.
 
 import { Head } from "../../Core/Scripts/Head"
 
 export type DoveVoiceStep = 3 | 4 | 6 | 7 | 10
 
-type Line = { step: DoveVoiceStep; where: (() => vec3 | null) | null; queuedAt: number }
+// seen: its subject was in view at some moment while the line waited (it may be gone by its turn).
+type Line = { step: DoveVoiceStep; where: (() => vec3 | null) | null; queuedAt: number; seen: boolean }
 
 const FILES: { [step: number]: string } = {
   3: "voice_03_but_there_is_no",
@@ -28,6 +33,17 @@ const FILES: { [step: number]: string } = {
   7: "voice_07_offer_it_food_that",
   10: "voice_10_there_now_you_are",
 }
+
+// WAV copies of the same five files (converted, not re-recorded), for when SPECS refuses the MP3.
+const WAVS: { [step: number]: AudioTrackAsset } = {
+  3: requireAsset("../Voice/voice_03_but_there_is_no.wav") as AudioTrackAsset,
+  4: requireAsset("../Voice/voice_04_so_we_are_sending.wav") as AudioTrackAsset,
+  6: requireAsset("../Voice/voice_06_it_has_never_seen.wav") as AudioTrackAsset,
+  7: requireAsset("../Voice/voice_07_offer_it_food_that.wav") as AudioTrackAsset,
+  10: requireAsset("../Voice/voice_10_there_now_you_are.wav") as AudioTrackAsset,
+}
+const STEPS: DoveVoiceStep[] = [3, 4, 6, 7, 10]
+const CHECK_SEC = 0.6
 
 // Lengths from Docs/VOICE.md: a line is never treated as over before this.
 const SECONDS: { [step: number]: number } = { 3: 3.3, 4: 5.9, 6: 3.8, 7: 4.8, 10: 4.7 }
@@ -72,15 +88,17 @@ export class DovePetVoice extends BaseScriptComponent {
   maxWaitSec: number = 10
 
   private players: { [step: number]: AudioComponent } = {}
+  private wavPlayers: { [step: number]: AudioComponent } = {}
   private queue: Line[] = []
   private asked: { [step: number]: boolean } = {}
   private current: DoveVoiceStep | null = null
+  private onWav = false
   private startedAt = 0
   private checked = false
-  private retried = false
   private doneByCallback = false
 
   onAwake(): void {
+    this.createEvent("OnStartEvent").bind(() => this.makePlayers())
     this.createEvent("UpdateEvent").bind(() => this.update())
     this.createEvent("OnDestroyEvent").bind(() => this.stop())
   }
@@ -89,11 +107,51 @@ export class DovePetVoice extends BaseScriptComponent {
   say(step: DoveVoiceStep, where: (() => vec3 | null) | null = null): void {
     if (this.asked[step]) return
     this.asked[step] = true
-    this.queue.push({ step, where, queuedAt: getTime() })
+    this.queue.push({ step, where, queuedAt: getTime(), seen: false })
     print("[DovePetVoice] step " + step + " queued (" + FILES[step] + ")")
   }
 
+  /** Every line's MP3 and WAV player, made at start so they are loaded before the hatch. */
+  private makePlayers(): void {
+    if (Object.keys(this.players).length > 0) return
+    let n = 0
+    for (const step of STEPS) {
+      const mp3 = this.trackFor(step)
+      if (mp3) {
+        this.players[step] = this.makePlayer("Voice_" + step, step, mp3, false)
+        n++
+      }
+      const wav = WAVS[step]
+      if (wav && !isNull(wav)) this.wavPlayers[step] = this.makePlayer("VoiceWav_" + step, step, wav, true)
+    }
+    print("[DovePetVoice] ready: " + n + " lines, each with a WAV copy")
+  }
+
+  /** One player per file: a late "finished" from one line can never end another. */
+  private makePlayer(name: string, step: DoveVoiceStep, track: AudioTrackAsset, wav: boolean): AudioComponent {
+    const host = global.scene.createSceneObject(name)
+    host.setParent(this.getSceneObject())
+    const p = host.createComponent("Component.AudioComponent") as AudioComponent
+    p.audioTrack = track
+    try {
+      // Same set-up as the place stories, which play to the end on SPECS.
+      p.playbackMode = Audio.PlaybackMode.LowLatency
+    } catch (e) {
+      print("[DovePetVoice] low-latency mode not available: " + e)
+    }
+    p.setOnFinish(() => {
+      if (this.current === step && this.onWav === wav) this.doneByCallback = true
+    })
+    return p
+  }
+
   private update(): void {
+    // Every waiting line notes when its subject is in view (step 7's cloud may leave while 6 plays).
+    for (const l of this.queue) {
+      if (l.seen || !l.where) continue
+      const w = l.where()
+      if (w !== null && Head.sees(w, this.inViewDeg)) l.seen = true
+    }
     if (this.current !== null && !this.updateCurrent()) return
     if (this.queue.length === 0) return
     // Never two at once: wait while any line's sound still plays.
@@ -101,7 +159,7 @@ export class DovePetVoice extends BaseScriptComponent {
     const line = this.queue[0]
     // No `where`: start now. A `where` that returns null: its subject is not there yet, so wait.
     const at = line.where ? line.where() : null
-    if (line.where && (at === null || !Head.sees(at, this.inViewDeg))) {
+    if (line.where && !line.seen && (at === null || !Head.sees(at, this.inViewDeg))) {
       if (getTime() - line.queuedAt < this.maxWaitSec) return
       this.queue.shift()
       print("[DovePetVoice] step " + line.step + " skipped: its subject was not in view within " + this.maxWaitSec + " s")
@@ -113,30 +171,20 @@ export class DovePetVoice extends BaseScriptComponent {
 
   /**
    * The line now playing. Returns true once it is over: its own sound said it finished, or its
-   * whole length has passed. "Not playing" alone never ends a line (after the hatch, SPECS said
-   * so a moment after a line started, and the next line cut in).
+   * whole length has passed. "Not playing" alone never ends a line.
    */
   private updateCurrent(): boolean {
     const step = this.current!
-    const p = this.players[step]
+    const p = this.onWav ? this.wavPlayers[step] : this.players[step]
     const elapsed = getTime() - this.startedAt
     const playing = this.isPlaying(p)
     const length = Math.max(p && !isNull(p) ? p.duration : 0, SECONDS[step])
-    if (!this.checked && elapsed >= 1) {
-      // Proof that the sound really runs (SPECS once refused MP3s that loaded fine).
+    if (!this.checked && elapsed >= CHECK_SEC) {
+      // Proof that the sound really runs; if the MP3 does not, the WAV copy plays.
       this.checked = true
-      print("[DovePetVoice] step " + step + " check at 1 s: playing=" + playing + this.where(p))
-      if (!playing && !this.doneByCallback && !this.retried && p && !isNull(p)) {
-        this.retried = true
-        try {
-          p.play(1)
-          print("[DovePetVoice] step " + step + " was not playing: started it again")
-          this.startedAt = getTime()
-          return false
-        } catch (e) {
-          print("[DovePetVoice] step " + step + " could not start again: " + e)
-        }
-      }
+      const pos = p && !isNull(p) ? p.position : 0
+      print("[DovePetVoice] step " + step + " check: " + (this.onWav ? "wav" : "mp3") + " playing=" + playing + this.where(p))
+      if (!this.onWav && (!playing || pos < 0.05) && this.playWav(step)) return false
     }
     if (this.doneByCallback && elapsed >= Math.min(length, 1)) {
       this.ended("its sound finished")
@@ -153,53 +201,58 @@ export class DovePetVoice extends BaseScriptComponent {
     return false
   }
 
+  private playWav(step: DoveVoiceStep): boolean {
+    const w = this.wavPlayers[step]
+    if (!w || isNull(w)) return false
+    const m = this.players[step]
+    if (this.isPlaying(m)) m.stop(false)
+    w.volume = Math.max(0, Math.min(1, this.volume))
+    this.onWav = true
+    this.doneByCallback = false
+    this.checked = false
+    this.startedAt = getTime()
+    try {
+      w.play(1)
+    } catch (e) {
+      print("[DovePetVoice] step " + step + " WAV could not start: " + e)
+      return false
+    }
+    print("[DovePetVoice] step " + step + ": the MP3 did not play, playing the WAV copy")
+    return true
+  }
+
   private start(step: DoveVoiceStep): void {
-    const track = this.trackFor(step)
-    if (!track) {
-      print("[DovePetVoice] step " + step + ": no audio file (" + FILES[step] + ".mp3)")
-      return
-    }
-    let p = this.players[step]
-    if (!p || isNull(p)) {
-      // One player per line: a late "finished" from one line can never end another.
-      const host = global.scene.createSceneObject("Voice_" + step)
-      host.setParent(this.getSceneObject())
-      p = host.createComponent("Component.AudioComponent") as AudioComponent
-      p.audioTrack = track
-      try {
-        // Same set-up as the place stories, which play to the end on SPECS.
-        p.playbackMode = Audio.PlaybackMode.LowLatency
-      } catch (e) {
-        print("[DovePetVoice] low-latency mode not available: " + e)
-      }
-      p.setOnFinish(() => {
-        if (this.current === step) this.doneByCallback = true
-      })
-      this.players[step] = p
-    }
-    p.volume = Math.max(0, Math.min(1, this.volume))
+    this.makePlayers()
+    const p = this.players[step]
     this.current = step
+    this.onWav = false
     this.startedAt = getTime()
     this.checked = false
-    this.retried = false
     this.doneByCallback = false
+    if (!p || isNull(p)) {
+      if (!this.playWav(step)) {
+        print("[DovePetVoice] step " + step + ": no audio file (" + FILES[step] + ")")
+        this.current = null
+      }
+      return
+    }
+    p.volume = Math.max(0, Math.min(1, this.volume))
     try {
       p.play(1)
     } catch (e) {
-      print("[DovePetVoice] step " + step + " could not start: " + e)
-      this.current = null
-      return
+      print("[DovePetVoice] step " + step + " MP3 could not start: " + e)
     }
     print("[DovePetVoice] step " + step + " started: " + FILES[step] + " (" + SECONDS[step] + " s)")
   }
 
   private ended(why: string): void {
-    print("[DovePetVoice] step " + this.current + " ended after " + (getTime() - this.startedAt).toFixed(1) + " s: " + why)
+    print("[DovePetVoice] step " + this.current + " ended after " + (getTime() - this.startedAt).toFixed(1) + " s" + (this.onWav ? " (wav)" : "") + ": " + why)
     this.current = null
   }
 
   private anyPlaying(): boolean {
     for (const k in this.players) if (this.isPlaying(this.players[k])) return true
+    for (const k in this.wavPlayers) if (this.isPlaying(this.wavPlayers[k])) return true
     return false
   }
 
@@ -215,11 +268,13 @@ export class DovePetVoice extends BaseScriptComponent {
   private stop(): void {
     this.queue = []
     let stopped = false
-    for (const k in this.players) {
-      const p = this.players[k]
-      if (this.isPlaying(p)) {
-        p.stop(false)
-        stopped = true
+    for (const list of [this.players, this.wavPlayers]) {
+      for (const k in list) {
+        const p = list[k]
+        if (this.isPlaying(p)) {
+          p.stop(false)
+          stopped = true
+        }
       }
     }
     if (stopped) print("[DovePetVoice] stopped: the area was destroyed")
