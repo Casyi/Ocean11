@@ -5,6 +5,8 @@
 //                opposite diagonal corners), held still for holdSeconds.
 //   - pinchHold: either hand pinches and keeps the pinch still for holdSeconds
 //                (a short pinch is NOT a shot: pinches also press buttons / catch the bird).
+//   - peace:     either hand makes a peace sign (index + middle straight and spread in a V, ring +
+//                pinky curled), back of the hand toward you, held still for holdSeconds.
 //   - palmTap:   GestureModule palm tap (index of one hand taps the other palm).
 //   - any:       all three. none: nothing (button-only mode).
 //   Reports hold progress (0..1) for a "hold still..." hint; progress 0 when idle.
@@ -33,6 +35,13 @@ const FRAME_MAX_HANDS_CM = 60
 const FRAME_MIN_DIAGONAL_CM = 3 // one hand's L must be at least this much higher than the other's
 const FRAME_MAX_DRIFT_CM = 3
 const FRAME_GRACE_SECONDS = 0.2 // tolerate short tracking flicker before resetting the hold
+// Peace sign: a finger counts as straight when its tip is this many times farther from the wrist
+// than its knuckle (about 1.8 when straight, about 1 when curled), and curled below PEACE_CURLED.
+const PEACE_STRAIGHT = 1.45
+const PEACE_CURLED = 1.25
+const PEACE_MIN_SPREAD_CM = 3 // index tip to middle tip: the V is open
+const PEACE_MAX_DRIFT_CM = 4
+const PEACE_GRACE_SECONDS = 0.25
 
 interface PinchState {
   hand: TrackedHand
@@ -49,6 +58,7 @@ export class PhotoGestureDetector extends BaseScriptComponent {
   @widget(
     new ComboBoxWidget([
       new ComboBoxItem("Two-hand frame", "frame"),
+      new ComboBoxItem("Peace sign", "peace"),
       new ComboBoxItem("Pinch and hold", "pinchHold"),
       new ComboBoxItem("Palm tap", "palmTap"),
       new ComboBoxItem("Any of them", "any"),
@@ -88,6 +98,12 @@ export class PhotoGestureDetector extends BaseScriptComponent {
   private frameRefLeft: vec3 | null = null
   private frameRefRight: vec3 | null = null
   private frameConsumed = false
+
+  // peace sign hold (per hand index 0 = left, 1 = right)
+  private peaceStart: number[] = [-1, -1]
+  private peaceRef: (vec3 | null)[] = [null, null]
+  private peaceLastOk: number[] = [0, 0]
+  private peaceConsumed: boolean[] = [false, false]
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
@@ -266,6 +282,16 @@ export class PhotoGestureDetector extends BaseScriptComponent {
       this.resetPinches()
     }
 
+    if (this.wants("peace")) {
+      const r = this.updatePeace(now, hold, inCooldown)
+      if (r > bestProgress) {
+        bestProgress = r
+        bestGesture = "peace"
+      }
+    } else {
+      this.resetPeace()
+    }
+
     if (this.wants("frame")) {
       const r = this.updateFrame(now, hold, inCooldown)
       if (r > bestProgress) {
@@ -374,6 +400,69 @@ export class PhotoGestureDetector extends BaseScriptComponent {
       return 0
     }
     return prog
+  }
+
+  // Peace sign on either hand, held still for `hold`. Returns progress 0..1; fires when complete.
+  private updatePeace(now: number, hold: number, inCooldown: boolean): number {
+    let best = 0
+    for (let i = 0; i < this.pinchStates.length && i < 2; i++) {
+      const tip = this.peaceTip(this.pinchStates[i].hand)
+      if (!tip) {
+        if (now - this.peaceLastOk[i] > PEACE_GRACE_SECONDS) {
+          this.peaceStart[i] = -1
+          this.peaceRef[i] = null
+          this.peaceConsumed[i] = false
+        }
+        continue
+      }
+      this.peaceLastOk[i] = now
+      if (this.peaceConsumed[i]) continue
+      const ref = this.peaceRef[i]
+      if (this.peaceStart[i] < 0 || !ref || tip.distance(ref) > PEACE_MAX_DRIFT_CM || inCooldown) {
+        this.peaceStart[i] = now
+        this.peaceRef[i] = tip
+        continue
+      }
+      const prog = Math.min(1, (now - this.peaceStart[i]) / hold)
+      if (prog >= 1) {
+        this.peaceConsumed[i] = true
+        this.peaceStart[i] = -1
+        this.peaceRef[i] = null
+        print("[PhotoGesture] peace sign (" + (i === 0 ? "left" : "right") + " hand)")
+        this.fire({ gesture: "peace", frameCorners: null })
+        return 0
+      }
+      best = Math.max(best, prog)
+    }
+    return best
+  }
+
+  /** Middle of the V (index and middle tips) when this hand makes a peace sign, else null. */
+  private peaceTip(hand: TrackedHand): vec3 | null {
+    try {
+      if (!hand || !hand.isTracked() || hand.isPinching()) return null
+      // Palm toward the eyes is the hand menu's pose; the peace sign is shown back of hand to you.
+      if (hand.isFacingCamera && hand.isFacingCamera()) return null
+      const w = hand.wrist.position
+      const ext = (tip: vec3, knuckle: vec3) => tip.distance(w) > PEACE_STRAIGHT * knuckle.distance(w)
+      const curl = (tip: vec3, knuckle: vec3) => tip.distance(w) < PEACE_CURLED * knuckle.distance(w)
+      const it = hand.indexTip.position
+      const mt = hand.middleTip.position
+      if (!w || !it || !mt) return null
+      if (!ext(it, hand.indexKnuckle.position) || !ext(mt, hand.middleKnuckle.position)) return null
+      if (!curl(hand.ringTip.position, hand.ringKnuckle.position)) return null
+      if (!curl(hand.pinkyTip.position, hand.pinkyKnuckle.position)) return null
+      if (it.distance(mt) < PEACE_MIN_SPREAD_CM) return null
+      return this.mid(it, mt)
+    } catch (e) {
+      return null
+    }
+  }
+
+  private resetPeace(): void {
+    this.peaceStart = [-1, -1]
+    this.peaceRef = [null, null]
+    this.peaceConsumed = [false, false]
   }
 
   // [leftIndexTip, leftThumbTip, rightIndexTip, rightThumbTip] when the frame pose is held, else null.
@@ -519,6 +608,7 @@ export class PhotoGestureDetector extends BaseScriptComponent {
   private resetAll(): void {
     this.resetPinches()
     this.resetFrame()
+    this.resetPeace()
     this.frameConsumed = false
     this.emitProgress("", 0)
   }
