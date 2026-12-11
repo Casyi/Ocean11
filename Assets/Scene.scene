@@ -13,6 +13,9 @@
       - id: 1
         name: Layer 1
         color: 0
+      - id: 5
+        name: Layer 2
+        color: 1
   RenderOutput: !<reference> 923415f5-4245-4675-ade1-6d69d6d23e71
   RenderPreviewOutput: !<reference> 923415f5-4245-4675-ade1-6d69d6d23e71
   RenderOverlayOutput: !<reference> 00000000-0000-0000-0000-000000000000
@@ -2588,6 +2591,9 @@
     eggCloudScale: true
     eggCloudWidthCm: true
     doveLeads: true
+    tapTitle: true
+    tapHint: true
+    tapAgainHint: true
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
@@ -2617,6 +2623,9 @@
       eggCloudTexture: !<reference.Texture> 1479a591-c4b8-452f-a40c-50c126d8bb26
       eggCloudWidthCm: !<float> 17.000000
       doveLeads: true
+      tapTitle: Something is moving inside
+      tapHint: Tap the egg.
+      tapAgainHint: Tap it again.
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
@@ -2842,6 +2851,7 @@
     doveMaterial: true
     wobbleCount: true
     hatchDelaySec: true
+    tapToCrack: true
     dropHeightCm: true
     proceduralIdle: true
     doveFrontIsPlusZ: true
@@ -2874,6 +2884,7 @@
       waterTint: !<Vec4> {x: 0.450000, y: 0.720000, z: 1.000000, w: 1.000000}
       wobbleCount: !<float> 3.000000
       hatchDelaySec: 2.500000
+      tapToCrack: true
       dropHeightCm: !<float> 15.000000
       proceduralIdle: true
       doveFrontIsPlusZ: true
@@ -3786,6 +3797,8 @@
   Enabled: true
   ScriptAsset: !<reference> 11d3e8a7-94a5-4eba-901e-10062b37b27e
   ScriptInputsDefault:
+    crackGlowSize: true
+    keepHintLine: true
     crackSound: true
     breakSound: true
     openDistance: true
@@ -3802,6 +3815,9 @@
       controller: !<MappingBased.AssignableType_1> aaa4ff78-ba16-45ff-b8c2-c3fa4963a184
       breakMaterial: !<reference.Material> 8e93abcc-3d94-46bb-9eff-2a7d2aa5f192
       glowMaterial: !<reference.Material> f1559f08-b78e-446b-88c6-218824170717
+      crackGlowMaterial: !<reference.Material> 758601b4-0a30-47ba-b415-d065fac1596b
+      crackGlowSize: 1.200000
+      keepHintLine: false
       crackSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       breakSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       openDistance: !<float> 150.000000
@@ -4369,6 +4385,7 @@
     - 0cc4eb86-bd7b-4a0f-8895-f8ca92c4b68b: 3b9275cb-25b1-4061-421b-456941bea5c2
     - 16bb5a68-6f76-491d-b4cf-3872505d36d8: 256b7547-b49a-494f-6568-b162d2e8a068
     - 25b3e801-f5c6-4d70-b30a-baaeb3ca7133: 41da8da6-4d2e-422c-66f7-b5974bce85f1
+    - 5c224e10-cdc1-4024-a6ee-c953ab1a7eed: f8456979-ad3f-4c03-9f18-ca93a4b04a6f
     - 63849718-33dd-4617-98c4-274a5bc352ae: 43ad6b5c-6eaf-4b04-7f82-96de253b9feb
     - aaa4ff78-ba16-45ff-b8c2-c3fa4963a184: 600ff3fd-b185-4620-5123-bd64baf10c09
     - b7cd23c2-27fb-41c9-8940-b35575dac15f: cdc789e8-dac9-4a19-7acb-aa1072867635
@@ -5462,6 +5479,7 @@
     coverFaces: true
     faceGap: true
     debug: true
+    waitForStop: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -5487,7 +5505,7 @@
       coverFaces: true
       faceGap: !<float> 22.000000
       debug: false
-      waitForStop: true
+      waitForStop: false
   ScriptTypes:
     "":
       {}

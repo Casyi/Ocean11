@@ -117,6 +117,9 @@
     eggCloudTexture: true
     eggCloudWidthCm: true
     doveLeads: true
+    tapTitle: true
+    tapHint: true
+    tapAgainHint: true
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
@@ -158,6 +161,9 @@
       eggCloudTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       eggCloudWidthCm: !<float> 17.000000
       doveLeads: true
+      tapTitle: Something is moving inside
+      tapHint: Tap the egg.
+      tapAgainHint: Tap it again.
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
@@ -544,6 +550,7 @@
     waterTint: true
     wobbleCount: true
     hatchDelaySec: true
+    tapToCrack: true
     dropHeightCm: true
     proceduralIdle: true
     doveFrontIsPlusZ: true
@@ -576,6 +583,7 @@
       waterTint: !<Vec4> {x: 0.550000, y: 0.820000, z: 1.000000, w: 1.000000}
       wobbleCount: !<float> 3.000000
       hatchDelaySec: 2.500000
+      tapToCrack: true
       dropHeightCm: !<float> 15.000000
       proceduralIdle: true
       doveFrontIsPlusZ: true

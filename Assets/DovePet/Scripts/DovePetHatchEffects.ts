@@ -90,6 +90,37 @@ export class DovePetHatchEffects {
     }
   }
 
+  /** A few tiny shell chips flick off the egg at `at` (outward), then fall and fade. */
+  burstChips(eggVisual: RenderMeshVisual | null, at: vec3, outward: vec3, floorY: number, count: number): void {
+    if (!eggVisual || isNull(eggVisual) || isNull(eggVisual.mesh)) {
+      return
+    }
+    const eggScale = eggVisual.getSceneObject().getTransform().getWorldScale()
+    for (let i = 0; i < count; i++) {
+      const obj = this.makeObject("DoveShellChip")
+      const rmv = obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      rmv.mesh = eggVisual.mesh
+      rmv.mainMaterial = eggVisual.mainMaterial
+      const dir = outward.add(new vec3(rand(-0.6, 0.6), rand(-0.1, 0.5), rand(-0.6, 0.6))).normalize()
+      const s = rand(0.06, 0.09)
+      this.particles.push({
+        obj,
+        t: obj.getTransform(),
+        pos: at.add(dir.uniformScale(0.3)),
+        vel: dir.uniformScale(rand(14, 24)).add(new vec3(0, rand(16, 28), 0)),
+        spinAxis: new vec3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(),
+        spinSpeed: rand(10, 18),
+        angle: rand(0, 6.28),
+        age: 0,
+        life: rand(0.9, 1.3),
+        scale: new vec3(eggScale.x * s, eggScale.y * s * 0.4, eggScale.z * s),
+        kind: "shell",
+        floorY,
+        swayPhase: 0
+      })
+    }
+  }
+
   /** A burst of little star sparkles in white, gold, pink and the element's tint. */
   burstSparkles(center: vec3, tint: vec4, count: number): void {
     const colors = [new vec4(1, 1, 1, 1), new vec4(1, 0.85, 0.3, 1), new vec4(1, 0.62, 0.78, 1), tint]

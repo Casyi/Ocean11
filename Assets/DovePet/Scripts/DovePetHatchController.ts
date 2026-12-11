@@ -7,13 +7,15 @@
 // squashes and bursts into tumbling shell pieces and sparkles. The dove pops out with a spin and a
 // jump, smiles, and floats hearts. Then it keeps moving - hops, waddles, head tilts - and always
 // turns to face the user (setViewer). Hearts float up whenever the user comes close.
+// With tapToCrack (default) the egg lands, wobbles a little and waits: tap 1 cracks it, tap 2
+// cracks it more, then it opens. The glowing cracks are DovePetEggCracks.
 // Effects are built by DovePetHatchEffects (procedural meshes, no assets).
 // @inputs: babyDove, doveMaterial (optional), effectMaterial (optional), grassTint, fireTint,
 //          waterTint, wobbleCount, hatchDelaySec, dropHeightCm, proceduralIdle, doveFrontIsPlusZ,
 //          wanderRadiusCm, smile, smileOffset, smileWidth, blush, blushOffset, blushSize,
-//          heartsNearCm.
-// Produces: onEggLanded, onCrack, onBurst, onHatched(EggElement), onChirp, playHatch(), resetAll(),
-//           isPlaying(), setViewer().
+//          heartsNearCm, tapToCrack.
+// Produces: onEggLanded, onCrack, onTapStep, onBurst, onHatched(EggElement), onChirp, playHatch(),
+//           tap(), resetAll(), isPlaying(), setViewer().
 // Must NOT: import UIKit or *UI.ts, create Text, play audio (emit events instead), or restore
 // egg transforms (DovePetEggPicker.resetEggs does that).
 // Lifecycle: onAwake touches only own inputs (validate, capture dove base scale, build the face,
@@ -25,6 +27,8 @@ import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { EggElement } from "./DovePetSceneContracts"
 import { DovePetHatchEffects, easeOutBack } from "./DovePetHatchEffects"
 import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData"
+import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { DovePetEggCracks } from "./DovePetEggCracks"
 
 const HOLE_KEEP_OUT_CM = 105 // the new floor's hole is about 180 cm wide, plus its ragged rim
 const enum Stage {
@@ -33,7 +37,8 @@ const enum Stage {
   Wobble = 2,
   Crack = 3,
   Pop = 4,
-  DoveIdle = 5
+  DoveIdle = 5,
+  WaitTap = 6 // on the floor, waiting for the taps that crack it
 }
 
 const enum Move {
@@ -58,6 +63,17 @@ const WOBBLE_HOP_CM = 1.2
 const CRACK_SHAKE_DEG = 4
 const CRACK_JITTER_CM = 0.35
 const SHELL_PIECES = 9
+// Tap to crack: a short wobble on landing, then the egg waits for two taps.
+const TAP_WOBBLE_SEC = 1.0
+const TAP_WOBBLE_PULSES = 3
+const TAP_WOBBLE_AMP = 0.55 // of the full wobble
+const TAP_DEBOUNCE_SEC = 0.35
+const TAP_IDLE_SEC = 8 // no tap this long: a gentle pulse and the hint again
+const TAP_TWITCH_EVERY_SEC = 2.6 // a little stir inside while it waits
+const TAP_OPEN_SEC = 0.8 // second tap -> the shell bursts
+const JOLT_SEC = [0.4, 0.5]
+const JOLT_DEG = [4, 7]
+const JOLT_HOP_CM = [0.5, 1.0]
 const SPARKLES = 18
 const HOP_SEC = 0.5
 const HOP_CM = 2.6
@@ -164,6 +180,10 @@ export class DovePetHatchController extends BaseScriptComponent {
   hatchDelaySec: number = 2.5
 
   @input
+  @hint("The egg waits on the floor until it is tapped: tap 1 cracks it, tap 2 cracks it more and it opens. Off: it hatches by itself.")
+  tapToCrack: boolean = true
+
+  @input
   @hint("Height (cm) of the hop that carries the egg onto the spot")
   dropHeightCm: number = 15
 
@@ -225,6 +245,10 @@ export class DovePetHatchController extends BaseScriptComponent {
   private onCrackEvent = new Event<void>()
   readonly onCrack: PublicApi<void> = this.onCrackEvent.publicApi()
 
+  private onTapStepEvent = new Event<number>()
+  /** Tap to crack: 0 waiting for the first tap, 1 waiting for the second, 2 opening. Sent again as a reminder. */
+  readonly onTapStep: PublicApi<number> = this.onTapStepEvent.publicApi()
+
   private onBurstEvent = new Event<void>()
   /** The shell bursts open (play the hatch sound here). */
   readonly onBurst: PublicApi<void> = this.onBurstEvent.publicApi()
@@ -282,6 +306,14 @@ export class DovePetHatchController extends BaseScriptComponent {
   private hopStart: vec3 = vec3.zero()
   private eggYaw: quat = quat.quatIdentity()
   private landTime = -1
+  // Tap to crack
+  private cracks: DovePetEggCracks | null = null
+  private tapUnsub: (() => void) | null = null
+  private tapCount = 0
+  private lastTapTime = -10
+  private lastNudge = 0
+  private twitchStart = -10
+  private twitchDeg = 0
 
   // Dove motion state
   private doveYawAngle = 0
@@ -435,7 +467,36 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   isPlaying(): boolean {
-    return this.stage === Stage.Drop || this.stage === Stage.Wobble || this.stage === Stage.Crack || this.stage === Stage.Pop
+    return this.stage === Stage.Drop || this.stage === Stage.Wobble || this.stage === Stage.Crack || this.stage === Stage.Pop || this.stage === Stage.WaitTap
+  }
+
+  /** The egg's base while it is out (dropping, waiting or cracking); null otherwise. */
+  getEggPosition(): vec3 | null {
+    return !isNull(this.eggTransform) && this.stage !== Stage.Idle ? this.eggTransform.getWorldPosition() : null
+  }
+
+  /** A tap on the waiting egg: the first cracks it, the second cracks it more and it opens. */
+  tap(): void {
+    if (this.stage !== Stage.WaitTap || this.tapCount >= 2) return
+    const now = getTime()
+    if (now - this.lastTapTime < TAP_DEBOUNCE_SEC) return
+    this.lastTapTime = now
+    this.lastNudge = now
+    this.tapCount++
+    if (this.cracks === null) {
+      const seed = 7 + (this.element === "fire" ? 1 : this.element === "water" ? 2 : 0)
+      this.cracks = new DovePetEggCracks(this.egg, this.findVisual(this.egg), this.effectMaterial, seed)
+    }
+    this.cracks.open(this.tapCount)
+    if (this.tapCount === 2) {
+      // A couple of tiny shell chips flick off the crack.
+      this.stopTapListen()
+      const f = this.cracks.frontPoint()
+      const floorY = this.landPos ? this.landPos.y : this.targetPos.y
+      this.effects.burstChips(this.findVisual(this.egg), f.at, f.out, floorY, 3)
+    }
+    this.onCrackEvent.invoke()
+    this.onTapStepEvent.invoke(this.tapCount)
   }
 
   // ---------------------------------------------------------------------------
@@ -448,10 +509,44 @@ export class DovePetHatchController extends BaseScriptComponent {
     if (!isNull(this.eggTransform) && this.eggBaseScale.length > 0) {
       this.eggTransform.setLocalScale(this.eggBaseScale)
     }
+    this.stopTapListen()
+    this.clearCracks()
     this.stage = Stage.Idle
     this.egg = null
     this.eggTransform = null
     this.landTime = -1
+  }
+
+  private clearCracks(): void {
+    if (this.cracks !== null) this.cracks.destroy()
+    this.cracks = null
+  }
+
+  private stopTapListen(): void {
+    if (this.tapUnsub !== null) this.tapUnsub()
+    this.tapUnsub = null
+  }
+
+  /** Taps on this egg's own Interactable (poke, pinch, or the mouse in the Preview). */
+  private listenForTaps(): void {
+    this.stopTapListen()
+    const hit = this.findInteractable(this.egg)
+    if (hit === null) {
+      print("[DovePetHatchController] no Interactable on the egg - call tap() to crack it")
+      return
+    }
+    this.tapUnsub = hit.onTriggerStart.add(() => this.tap())
+  }
+
+  private findInteractable(obj: SceneObject): Interactable | null {
+    if (isNull(obj)) return null
+    const own = obj.getComponent(Interactable.getTypeName()) as Interactable
+    if (own) return own
+    for (let i = 0; i < obj.getChildrenCount(); i++) {
+      const found = this.findInteractable(obj.getChild(i))
+      if (found) return found
+    }
+    return null
   }
 
   private enterStage(s: Stage): void {
@@ -805,7 +900,7 @@ export class DovePetHatchController extends BaseScriptComponent {
       return
     }
     // A sibling may have destroyed the egg mid-sequence.
-    if ((this.stage === Stage.Drop || this.stage === Stage.Wobble || this.stage === Stage.Crack) &&
+    if ((this.stage === Stage.Drop || this.stage === Stage.Wobble || this.stage === Stage.Crack || this.stage === Stage.WaitTap) &&
         (isNull(this.egg) || isNull(this.eggTransform))) {
       this.cancelSequence()
       return
@@ -822,6 +917,9 @@ export class DovePetHatchController extends BaseScriptComponent {
         break
       case Stage.Crack:
         this.updateCrack(t)
+        break
+      case Stage.WaitTap:
+        this.updateWaitTap(now)
         break
       case Stage.Pop:
         this.updatePop(t)
@@ -912,8 +1010,10 @@ export class DovePetHatchController extends BaseScriptComponent {
   private updateWobble(t: number, now: number): void {
     const squashing = this.applyLandingSquash(now)
 
-    const total = Math.max(0.01, this.hatchDelaySec)
-    const pulses = Math.max(1, Math.round(this.wobbleCount))
+    const tapMode = this.tapToCrack
+    const total = tapMode ? TAP_WOBBLE_SEC : Math.max(0.01, this.hatchDelaySec)
+    const pulses = tapMode ? TAP_WOBBLE_PULSES : Math.max(1, Math.round(this.wobbleCount))
+    const ampK = tapMode ? TAP_WOBBLE_AMP : 1
     const slot = total / pulses
     let angleDeg = 0
     let hop = 0
@@ -924,12 +1024,12 @@ export class DovePetHatchController extends BaseScriptComponent {
       if (local < active) {
         const u = local / active
         const grow = pulses > 1 ? idx / (pulses - 1) : 1
-        const amp = WOBBLE_MIN_DEG + (WOBBLE_MAX_DEG - WOBBLE_MIN_DEG) * grow
+        const amp = (WOBBLE_MIN_DEG + (WOBBLE_MAX_DEG - WOBBLE_MIN_DEG) * grow) * ampK
         // Damped rocking: two full swings decaying to rest.
         angleDeg = amp * Math.sin(u * Math.PI * 4) * (1 - u)
         // A little jump at the start of each pulse, as if something inside kicks.
         if (u < 0.25) {
-          hop = WOBBLE_HOP_CM * (0.6 + 0.4 * grow) * Math.sin((u / 0.25) * Math.PI)
+          hop = WOBBLE_HOP_CM * ampK * (0.6 + 0.4 * grow) * Math.sin((u / 0.25) * Math.PI)
           if (!squashing) {
             const k = Math.sin((u / 0.25) * Math.PI)
             this.setEggSquash(1 - 0.05 * k, 1 + 0.08 * k)
@@ -950,8 +1050,77 @@ export class DovePetHatchController extends BaseScriptComponent {
       this.eggTransform.setWorldRotation(this.eggYaw)
       this.eggTransform.setLocalScale(this.eggBaseScale)
       this.landTime = -1
+      if (tapMode) {
+        this.enterWaitTap()
+        return
+      }
       this.enterStage(Stage.Crack)
       this.onCrackEvent.invoke()
+    }
+  }
+
+  private enterWaitTap(): void {
+    this.enterStage(Stage.WaitTap)
+    this.tapCount = 0
+    this.lastTapTime = -10
+    this.lastNudge = getTime()
+    this.twitchStart = getTime() + 0.6
+    this.twitchDeg = 3
+    this.listenForTaps()
+    this.onTapStepEvent.invoke(0)
+  }
+
+  /** Waits for taps: little stirs inside, a jolt per tap, then the build-up and the burst. */
+  private updateWaitTap(now: number): void {
+    let roll = 0
+    let hop = 0
+    let sxz = 1
+    let sy = 1
+    const sinceTap = now - this.lastTapTime
+    const j = this.tapCount - 1
+    if (this.tapCount > 0 && sinceTap < JOLT_SEC[j]) {
+      // The jolt of a tap: a quick squash, a little hop and a damped shake.
+      const u = sinceTap / JOLT_SEC[j]
+      roll = JOLT_DEG[j] * Math.sin(u * Math.PI * 5) * Math.pow(1 - u, 1.5)
+      if (u < 0.4) hop = JOLT_HOP_CM[j] * Math.sin((u / 0.4) * Math.PI)
+      if (u < 0.2) {
+        const k = Math.sin((u / 0.2) * Math.PI)
+        sxz = 1 + 0.05 * k
+        sy = 1 - 0.08 * k
+      }
+    } else if (this.tapCount >= 2) {
+      // About to open: a fast tremble, a slight swell and more and more light.
+      const u = Math.min(1, (sinceTap - JOLT_SEC[1]) / Math.max(0.01, TAP_OPEN_SEC - JOLT_SEC[1]))
+      roll = 1.6 * Math.sin(now * 70)
+      sxz = 1 - 0.02 * u
+      sy = 1 + 0.05 * u
+    } else {
+      if (now - this.lastNudge > TAP_IDLE_SEC) {
+        // Nothing for a while: a bigger stir, a glow pulse and the hint again.
+        this.lastNudge = now
+        this.twitchStart = now
+        this.twitchDeg = 7
+        if (this.cracks !== null) this.cracks.pulse()
+        this.onTapStepEvent.invoke(this.tapCount)
+      } else if (now - this.twitchStart > TAP_TWITCH_EVERY_SEC) {
+        this.twitchStart = now
+        this.twitchDeg = 2.5 + Math.random() * 1.5
+      }
+      const v = (now - this.twitchStart) / 0.5
+      if (v >= 0 && v < 1) {
+        roll = this.twitchDeg * Math.sin(v * Math.PI * 3) * (1 - v)
+        if (this.twitchDeg > 5 && v < 0.3) hop = 0.5 * Math.sin((v / 0.3) * Math.PI)
+      }
+    }
+    if (this.cracks !== null) {
+      this.cracks.setIntensity(this.tapCount >= 2 ? 1 + 1.4 * Math.min(1, sinceTap / TAP_OPEN_SEC) : 1)
+      this.cracks.update()
+    }
+    this.eggTransform.setWorldPosition(this.targetPos.add(new vec3(0, hop, 0)))
+    this.eggTransform.setWorldRotation(this.eggYaw.multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward())))
+    this.setEggSquash(sxz, sy)
+    if (this.tapCount >= 2 && sinceTap >= TAP_OPEN_SEC) {
+      this.burst()
     }
   }
 
@@ -982,6 +1151,8 @@ export class DovePetHatchController extends BaseScriptComponent {
 
   /** The shell bursts: hide the egg, throw shell pieces and sparkles, pop the dove out. */
   private burst(): void {
+    this.stopTapListen()
+    this.clearCracks()
     const eggVisual = this.findVisual(this.egg)
     this.effects.setFallbackMaterial(eggVisual ? eggVisual.mainMaterial : null)
     const center = this.targetPos.add(new vec3(0, 3, 0))

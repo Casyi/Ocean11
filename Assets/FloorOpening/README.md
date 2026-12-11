@@ -93,6 +93,13 @@ From Max van Leeuwen's talk "Make Stuff Move" (UnitedXR Europe 2026, 19:40–21:
 | Thick rigid slabs with the floor's picture on top and plain sides | How the picture is put on (he does not say how he does it): a frozen frame and the camera's own calibration |
 | | Cutting the pieces at load time to fit any outline |
 
+**Crack glow (from the teammate's SkyHole effect, 11 Dec).** With **Crack Glow Material** set to
+`Skyhole/CrackGlow.mat` (as in the prefab and the scene), the hint is his glowing cracked-concrete texture instead of
+the thin line: it spreads over the spot in about 1 s (his reveal curve), breathes, flares and shoots up as the floor
+gives way, and goes out within 1.1 s while the pieces fall. A mask drawn from the hole's outline keeps it off the open
+sky. **Crack Glow Size** sets its width (times the hole's widest diameter); **Keep Hint Line** keeps the thin line
+under it. Empty: the thin line as before. The sky (`FW_Sky`) uses his `Skyhole/SkyClouds.png` ("clouds less").
+
 Inputs: **Open Distance**, **Test Open After** (Preview: break by itself after so many seconds), **Test Hold At**
 (Preview: freeze the fall for screenshots), **Picture Gain** (brightness of the floor picture), **Piece Count**,
 **Seed**, and optional **Crack Sound** and **Break Sound**. Other scripts can call `breakNow()`, `isOpen()` and

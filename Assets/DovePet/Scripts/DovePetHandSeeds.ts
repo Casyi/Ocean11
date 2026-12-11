@@ -189,7 +189,8 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     } else {
       ct.setLocalScale(vec3.one().uniformScale(0.01))
     }
-    this.cloudHitObj!.getTransform().setLocalPosition(new vec3(0, this.adopted !== null ? 7 : 2, 0))
+    // The adopted cloud is the egg's pillow reformed: hand-sized, about 9 cm tall.
+    this.cloudHitObj!.getTransform().setLocalPosition(new vec3(0, this.adopted !== null ? 4.5 : 2, 0))
     const shape = Shape.createSphereShape()
     shape.radius = this.adopted !== null ? CLOUD_HIT_RADIUS_CM : CLOUD_HIT_RADIUS_CM / Math.max(0.1, this.cloudScale)
     this.cloudCollider!.shape = shape
@@ -336,8 +337,12 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     }
     rt.setLocalScale(vec3.one().uniformScale(Math.max(0.01, s)))
     if (this.halo) {
-      const h = 1 + 0.25 * Math.sin(now * 3)
-      this.halo.getTransform().setLocalScale(vec3.one().uniformScale(6 * h))
+      // Breathes gently and always faces the wearer.
+      const h = 1 + 0.08 * Math.sin(now * 3)
+      const ht = this.halo.getTransform()
+      ht.setLocalScale(vec3.one().uniformScale(14 * h))
+      const to = Head.position().sub(ht.getWorldPosition())
+      if (to.length > 0.01) ht.setWorldRotation(quat.lookAt(to.normalize(), vec3.up()))
     }
     if (this.pile) {
       this.pile.getTransform().setLocalRotation(quat.angleAxis(now * 0.8, vec3.up()))
@@ -530,7 +535,7 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     glow.mainPass.baseColor = this.glowColor
     setAdditive(glow)
     const haloMat = this.baseMaterial.clone()
-    const k = 0.3
+    const k = 0.55 // the soft glow's centre; it fades out to nothing
     haloMat.mainPass.baseColor = new vec4(this.glowColor.x * k, this.glowColor.y * k, this.glowColor.z * k, 1)
     setAdditive(haloMat)
 
@@ -560,13 +565,20 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     rmv.mesh = meshFrom(verts, idx)
     rmv.mainMaterial = glow
 
-    // A soft glow around it.
+    // A soft round glow around it: a quad turned to the wearer, fading to nothing at its edge
+    // (no hard-edged ball).
     this.halo = global.scene.createSceneObject("SeedGlow")
     this.halo.setParent(root)
     this.halo.getTransform().setLocalPosition(new vec3(0, 1.5, 0))
     const hv = this.halo.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    const [hsv, hsi] = sphere(8, 12)
-    hv.mesh = meshFrom(hsv, hsi)
+    hv.mesh = meshFrom(
+      [-0.5, -0.5, 0, 0, 0, 1, 0, 0, 0.5, -0.5, 0, 0, 0, 1, 1, 0, 0.5, 0.5, 0, 0, 0, 1, 1, 1, -0.5, 0.5, 0, 0, 0, 1, 0, 1],
+      [0, 1, 2, 0, 2, 3]
+    )
+    try {
+      haloMat.mainPass.baseTex = softGlowTexture()
+      haloMat.mainPass.twoSided = true
+    } catch (e) {}
     hv.mainMaterial = haloMat
 
     // Pinch target: a sphere a bit bigger than the pile, reachable with the hand ray too.
@@ -582,6 +594,32 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     this.interactable = it
     root.enabled = false
   }
+}
+
+let glowTex: Texture | null = null
+
+/** A soft round falloff, bright in the middle and gone at the edge (cached). */
+function softGlowTexture(): Texture {
+  if (glowTex === null) {
+    const N = 64
+    const data = new Uint8Array(N * N * 4)
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const dx = (x + 0.5) / N - 0.5
+        const dy = (y + 0.5) / N - 0.5
+        const a = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) * 2)
+        const v = Math.round(255 * Math.pow(a * a * (3 - 2 * a), 1.6))
+        const i = (y * N + x) * 4
+        data[i] = v
+        data[i + 1] = v
+        data[i + 2] = v
+        data[i + 3] = v
+      }
+    }
+    glowTex = ProceduralTextureProvider.createWithFormat(N, N, TextureFormat.RGBA8Unorm)
+    ;(glowTex.control as ProceduralTextureProvider).setPixels(0, 0, N, N, data)
+  }
+  return glowTex
 }
 
 /** Additive like B Behaviour's FootprintGlow, so it glows the same way on the glasses. */

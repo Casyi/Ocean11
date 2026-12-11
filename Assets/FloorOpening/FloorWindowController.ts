@@ -436,7 +436,10 @@ export class FloorWindowController extends BaseScriptComponent {
         if (visual && visual.mainMaterial) {
           visual.mainMaterial = visual.mainMaterial.clone()
           const pass = visual.mainMaterial.mainPass as any
-          pass.baseColor = new vec4(0.74, 0.87, 1, 1)
+          // FW_Sky carries the teammate's "clouds less" sky (Skyhole/SkyClouds.png). His SH_Sky lifts it
+          // by 1.2 (brightness, contrast, saturation); this lift does the same for its blue and keeps the
+          // clouds white, so it reads as light on SPECS.
+          pass.baseColor = new vec4(1.0, 1.14, 1.26, 1)
           try {
             pass.uv2Offset = new vec2(0.012, 0.0045) // cloud drift
           } catch (e) {

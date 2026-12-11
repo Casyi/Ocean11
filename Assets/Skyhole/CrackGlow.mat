@@ -1,0 +1,466 @@
+- !<Material/4a712b35-55ad-4b65-81ab-482ec9a89079>
+  PackagePath: ""
+  PassesInfo:
+    - !<own> ceb46153-84c0-466c-9323-75fbf4abbb3e
+- !<PassInfo/ceb46153-84c0-466c-9323-75fbf4abbb3e>
+  CachedProperties:
+    - Port_Base_N005:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Base_N010:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Base_N056:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Bias_N000:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Bias_N046:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Color_N005:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Color_N010:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Color_N056:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_CoordsIn_N031:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - Port_Depth_N004:
+        typeIdx: 1
+        value: 1.000000
+    - Port_FinalColor1_N004:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_FinalColor2_N004:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_FinalColor3_N004:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_FinalColor_N004:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_GSplatPointSize_N004:
+        typeIdx: 1
+        value: 0.000000
+    - Port_GSplatRotation_N004:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+    - Port_GSplatScale_N004:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_Import_N050:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Import_N052:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Import_N091:
+        typeIdx: 5
+        value: {x: 1.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Input0_N003:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input0_N008:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Input0_N013:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Input0_N016:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input0_N017:
+        typeIdx: 8
+        value:
+          0: {x: 1.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+          1: {x: 0.000000, y: 1.000000, z: 0.000000, w: 0.000000}
+          2: {x: 0.000000, y: 0.000000, z: 1.000000, w: 0.000000}
+          3: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+    - Port_Input0_N018:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input0_N019:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Input0_N021:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Input0_N022:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Input0_N023:
+        typeIdx: 1
+        value: 0.300000
+    - Port_Input0_N026:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Input0_N028:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Input0_N029:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Input0_N030:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input0_N033:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Input0_N034:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input1_N003:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input1_N008:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Input1_N013:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_Input1_N017:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input1_N018:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input1_N022:
+        typeIdx: 1
+        value: 1.500000
+    - Port_Input1_N023:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Input1_N026:
+        typeIdx: 3
+        value: {x: 0.500000, y: 0.500000}
+    - Port_Input1_N028:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Input1_N030:
+        typeIdx: 1
+        value: 2.000000
+    - Port_Input1_N033:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input1_N034:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input1_N054:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Input2_N003:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_Input2_N008:
+        typeIdx: 1
+        value: 0.100000
+    - Port_Input2_N023:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Input2_N025:
+        typeIdx: 5
+        value: {x: 0.500000, y: 0.500000, z: 0.500000, w: 0.500000}
+    - Port_Input2_N026:
+        typeIdx: 1
+        value: 0.800000
+    - Port_Input2_N028:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.501961}
+    - Port_Input2_N054:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Input3_N003:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_InputPoint_N023:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Input_N002:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Input_N024:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_LODValue_N000:
+        typeIdx: 1
+        value: 0.000000
+    - Port_LODValue_N046:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Mask_N005:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Mask_N010:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Mask_N056:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Output_N020:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Output_N024:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_Position0_N022:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Position1_N022:
+        typeIdx: 1
+        value: 0.460000
+    - Port_Position2_N022:
+        typeIdx: 1
+        value: 1.000000
+    - Port_Position3_N022:
+        typeIdx: 1
+        value: 0.750000
+    - Port_Position4_N022:
+        typeIdx: 1
+        value: 1.000000
+    - Port_PrevWorldPosition_N004:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_Ratio_N022:
+        typeIdx: 1
+        value: 0.500000
+    - Port_RayDirection_N004:
+        typeIdx: 4
+        value: {x: 0.000000, y: 1.000000, z: 0.000000}
+    - Port_RayOrigin_N004:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_Scale_N007:
+        typeIdx: 3
+        value: {x: 10.000000, y: 10.000000}
+    - Port_Seed_N007:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - Port_Seed_N011:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - Port_Seed_N028:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - Port_UVCoord_N000:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - Port_UVCoord_N046:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - Port_Value0_N022:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+    - Port_Value1_N002:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Value1_N022:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.266667, z: 1.000000, w: 1.000000}
+    - Port_Value2_N002:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Value2_N022:
+        typeIdx: 5
+        value: {x: 0.184314, y: 1.000000, z: 0.000000, w: 1.000000}
+    - Port_Value3_N002:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Value3_N022:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 1.000000, w: 1.000000}
+    - Port_Value4_N002:
+        typeIdx: 1
+        value: 0.000000
+    - Port_Value4_N022:
+        typeIdx: 5
+        value: {x: 1.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+    - Port_Value_N027:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+    - Port_VectorIn_N017:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_WorldNormal_N004:
+        typeIdx: 4
+        value: {x: 0.000000, y: 1.000000, z: 0.000000}
+    - Port_WorldPosition_N004:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_WorldTangent_N004:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 1.000000}
+    - Port_dPdx_N000:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - Port_dPdx_N046:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - Port_dPdy_N000:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - Port_dPdy_N046:
+        typeIdx: 3
+        value: {x: 0.000000, y: 0.000000}
+    - PreviewNodeID:
+        typeIdx: 0
+        value: 0
+    - Tweak_N57:
+        typeIdx: 1
+        value: 1.000000
+  DepthWrite: false
+  DepthTest: true
+  DepthFunction: LessEqual
+  ShadingRate: Rate1x1
+  TwoSided: false
+  ColorMask: {x: true, y: true, z: true, w: true}
+  CullMode: Back
+  PolygonOffset: {x: 0.000000, y: 0.000000}
+  FrustumCulling: Auto
+  FrustumCullPad: 0.000000
+  InstanceCount: 25
+  Defines:
+    []
+  BlendMode: Screen
+  Properties:
+    Opacity:
+      typeIdx: 1
+      value: 0.000000
+    Port_Direction_N031:
+      typeIdx: 3
+      value: {x: 1.000000, y: 1.000000}
+    Port_Import_N040:
+      typeIdx: 1
+      value: 0.300000
+    Port_Import_N042:
+      typeIdx: 1
+      value: 1.000000
+    Port_Import_N092:
+      typeIdx: 1
+      value: 1.000000
+    Port_Import_N095:
+      typeIdx: 1
+      value: 1.000000
+    Port_Import_N100:
+      typeIdx: 1
+      value: 2.000000
+    Port_Import_N140:
+      typeIdx: 1
+      value: 1.000000
+    Port_Import_N142:
+      typeIdx: 1
+      value: 1.000000
+    Port_Input0_N025:
+      typeIdx: 5
+      value: {x: 1.000000, y: 0.811765, z: 0.509804, w: 1.000000}
+    Port_Input0_N102:
+      typeIdx: 5
+      value: {x: 0.500000, y: 0.500000, z: 0.500000, w: 0.000000}
+    Port_Input1_N016:
+      typeIdx: 4
+      value: {x: 0.000000, y: 1.000000, z: 0.000000}
+    Port_Input1_N021:
+      typeIdx: 1
+      value: 0.200000
+    Port_Input1_N025:
+      typeIdx: 5
+      value: {x: 0.000000, y: 0.682353, z: 1.000000, w: 1.000000}
+    Port_Input1_N029:
+      typeIdx: 1
+      value: 0.500000
+    Port_Input1_N037:
+      typeIdx: 3
+      value: {x: 0.500000, y: 0.500000}
+    Port_Input1_N038:
+      typeIdx: 1
+      value: 2.000000
+    Port_Input1_N044:
+      typeIdx: 1
+      value: 0.000000
+    Port_Input1_N094:
+      typeIdx: 5
+      value: {x: 0.212500, y: 0.715400, z: 0.072100, w: 0.000000}
+    Port_Input1_N137:
+      typeIdx: 3
+      value: {x: 0.500000, y: 0.500000}
+    Port_Input1_N138:
+      typeIdx: 1
+      value: 2.000000
+    Port_Input1_N144:
+      typeIdx: 1
+      value: 0.000000
+    Port_Input2_N016:
+      typeIdx: 1
+      value: 0.100000
+    Port_Input2_N033:
+      typeIdx: 1
+      value: 0.000000
+    Port_Input2_N034:
+      typeIdx: 5
+      value: {x: 0.694118, y: 0.694118, z: 0.694118, w: 1.000000}
+    Port_Input2_N044:
+      typeIdx: 1
+      value: 1.000000
+    Port_Input2_N144:
+      typeIdx: 1
+      value: 1.000000
+    Port_Scale_N011:
+      typeIdx: 3
+      value: {x: 20.000000, y: 20.000000}
+    Port_Scale_N028:
+      typeIdx: 3
+      value: {x: 5.000000, y: 5.000000}
+    Port_Speed_N031:
+      typeIdx: 1
+      value: 0.100000
+    PreviewEnabled:
+      typeIdx: 0
+      value: 0
+    Tweak_N0:
+      typeIdx: 9
+      value:
+        id: 596e0572-d7c4-4d2d-ab44-b71dc5d979a9
+        sampler:
+          filteringMode: Bilinear
+          wrapModeU: ClampToEdge
+          wrapModeV: ClampToEdge
+          wrapModeW: ClampToEdge
+          borderColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+          mipmaps: false
+        type: Texture2D
+    Tweak_N0Transform:
+      typeIdx: 7
+      value:
+        0: {x: 1.000000, y: 0.000000, z: 0.000000}
+        1: {x: 0.000000, y: 1.000000, z: 0.000000}
+        2: {x: 0.000000, y: 0.000000, z: 1.000000}
+    Tweak_N23:
+      typeIdx: 10
+      value:
+        id: e98a62ea-c27d-458e-be9b-7aba45aa7ab6
+        curveData: {x: 0.000000, y: 0.000000, z: 0.000000}
+    holemask:
+      typeIdx: 9
+      value:
+        id: 00000000-0000-0000-0000-000000000000
+        sampler:
+          filteringMode: Bilinear
+          wrapModeU: ClampToEdge
+          wrapModeV: ClampToEdge
+          wrapModeW: ClampToEdge
+          borderColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+          mipmaps: false
+        type: Texture2D
+    holemaskTransform:
+      typeIdx: 7
+      value:
+        0: {x: 1.000000, y: 0.000000, z: 0.000000}
+        1: {x: 0.000000, y: 1.000000, z: 0.000000}
+        2: {x: 0.000000, y: 0.000000, z: 1.000000}
+  Pass: !<reference> d60e3369-148e-4c74-95c9-0746d6eee00a

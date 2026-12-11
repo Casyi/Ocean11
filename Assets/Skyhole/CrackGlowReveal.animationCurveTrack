@@ -1,0 +1,10 @@
+- !<AnimationCurveTrack/c9e697df-14ac-46f3-a4e5-ce174450e7ec>
+  PackagePath: ""
+  TrackProperties:
+    - Curve 0
+  Properties:
+    Curve 0:
+      keyFrames:
+        - [0.000000, 0.000000, Free, Free, Absolute, -0.034124, -3.523970, 0.003439, 0.355119]
+        - [0.418720, 0.458277, Free, Free, Absolute, 0.123699, 0.363779, 0.802804, 0.581304]
+        - [1.000000, 1.000000, Free, Free, Absolute, 0.618267, 0.979041, 1.341480, 1.018749]

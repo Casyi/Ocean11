@@ -12,6 +12,8 @@
   Enabled: true
   ScriptAsset: !<reference> 11d3e8a7-94a5-4eba-901e-10062b37b27e
   ScriptInputsDefault:
+    crackGlowSize: true
+    keepHintLine: true
     crackSound: true
     breakSound: true
     openDistance: true
@@ -28,6 +30,9 @@
       controller: !<MappingBased.AssignableType_1> 600ff3fd-b185-4620-aedc-429b450ef3f6
       breakMaterial: !<reference.Material> 8e93abcc-3d94-46bb-9eff-2a7d2aa5f192
       glowMaterial: !<reference.Material> f1559f08-b78e-446b-88c6-218824170717
+      crackGlowMaterial: !<reference.Material> 758601b4-0a30-47ba-b415-d065fac1596b
+      crackGlowSize: 1.700000
+      keepHintLine: false
       crackSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       breakSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       openDistance: !<float> 150.000000
@@ -254,6 +259,7 @@
     {}
 - !<SceneObject/cdc789e8-dac9-4a19-8534-55ef8d7989ca>
   PrefabRemaps:
+    - 24f45e45-8075-44aa-9329-84b247361223: f8456979-ad3f-4c03-9f18-ca93a4b04a6f
     - 256b7547-b49a-494f-9a97-4e9d2d175f97: 256b7547-b49a-494f-6568-b162d2e8a068
     - 30eb9c92-5ffb-44b4-bf12-5a1b53006e4a: 30eb9c92-5ffb-44b4-40ed-a5e4acff91b5
     - 3870bc8c-55a1-4931-89fe-4cf2c3992317: 3870bc8c-55a1-4931-7601-b30d3c66dce8

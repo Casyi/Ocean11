@@ -1,0 +1,16 @@
+- !<AssetImportMetadata/4f8c0b12-9e6f-4877-995f-85dc9be86119>
+  ImportedAssetIds:
+    AnimationCurveTrack: !<reference> e98a62ea-c27d-458e-be9b-7aba45aa7ab6
+  ImporterName: AnimationCurveTrackImporter
+  PrimaryAsset: !<reference> e98a62ea-c27d-458e-be9b-7aba45aa7ab6
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    {}
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
