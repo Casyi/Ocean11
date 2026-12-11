@@ -123,7 +123,11 @@ export class HandMenu extends BaseScriptComponent {
       t.getTransform().setLocalPosition(new vec3(0, -(this.buttonSizeCm || 5) * 0.9, 0))
       t.getTransform().setLocalRotation(quat.quatIdentity())
       txt = t.getComponent("Component.Text") as Text
-      if (txt) txt.text = label
+      if (txt) {
+        txt.text = label
+        // The handwritten font runs wider: a little smaller, so the labels don't touch.
+        txt.size = Math.max(8, Math.round(txt.size * 0.75))
+      }
       t.enabled = true
     }
     return { btn, label: txt }
