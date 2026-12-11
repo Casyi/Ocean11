@@ -55,5 +55,5 @@
     - '// @input SceneObject buttonTemplate {"hint":"Object whose look the Photo button copies (the capture button)"}'
     - '// @input Component.Text labelTemplate {"hint":"Text to copy for the button label"}'
     - '// @input string label = "Photo" {"hint":"Button label"}'
-    - '// @input float buttonSizeCm = 5 {"hint":"Button diameter, cm"}'
-    - '// @input vec3 offset = {10,6,2} {"hint":"From the left palm: toward your right, up, toward you (cm)"}'
+    - '// @input float buttonSizeCm = 3.5 {"hint":"Button diameter, cm"}'
+    - '// @input vec3 offset = {-2,14,2} {"hint":"From the left palm to the Photo button: toward your right, up, toward you (cm). The row goes to the right from there."}'

@@ -7,6 +7,9 @@
 //   Prompts.flash(title, hint, seconds)  a short message; the step's prompt comes back after it
 //   Prompts.hide()                       no prompt
 //   Prompts.panelObject()                the panel (C keeps it out of photos)
+//   Prompts.focusOn(getPosition | null)  where the wearer should look (the egg, the dove, the
+//                                        floor ring): the text floats ABOVE that, never in front
+//                                        of it, and never closer than 1 m to the wearer.
 //
 // One PromptPanel component in the scene (on Core) draws it. Calls before it wakes are kept.
 
@@ -31,6 +34,7 @@ let panel: PromptPanel | null = null
 let step: PromptText | null = null // the current step's prompt
 let flashText: PromptText | null = null
 let flashUntil = 0
+let focus: (() => vec3 | null) | null = null
 
 function refresh(): void {
   if (!panel || isNull(panel)) return
@@ -57,6 +61,10 @@ export const Prompts = {
   current(): PromptText | null {
     return step
   },
+  /** The thing to look at now (null: the text floats ahead of the wearer, 1 m+ away). */
+  focusOn(getPosition: (() => vec3 | null) | null): void {
+    focus = getPosition
+  },
   panelObject(): SceneObject | null {
     return panel && !isNull(panel) ? panel.hostObject() : null
   },
@@ -65,8 +73,20 @@ export const Prompts = {
 @component
 export class PromptPanel extends BaseScriptComponent {
   @input
-  @hint("How far ahead of the eyes the panel floats (cm)")
-  distance: number = 60
+  @hint("How far ahead of the eyes the panel floats when there is nothing to look at (cm)")
+  distance: number = 120
+
+  @input
+  @hint("How high above the object to look at the text floats (cm)")
+  aboveFocus: number = 40
+
+  @input
+  @hint("Never closer to the wearer than this (cm)")
+  minDistance: number = 100
+
+  @input
+  @hint("Text size stays the same to the eye: the panel is this size at this distance (cm)")
+  sizeAtDistance: number = 60
 
   @input
   @hint("How far below eye height (cm); negative = above. Above the eyes keeps the egg, the hatch and the chick (all low) in clear view.")
@@ -147,7 +167,7 @@ export class PromptPanel extends BaseScriptComponent {
     }
     this.shownFlash = flashing
     if (!this.host || !this.host.enabled) return
-    const target = Head.inFront(this.distance, -this.below)
+    const target = this.targetPosition()
     const tr = this.host.getTransform()
     if (!this.placed) {
       tr.setWorldPosition(target)
@@ -157,6 +177,33 @@ export class PromptPanel extends BaseScriptComponent {
       tr.setWorldPosition(vec3.lerp(tr.getWorldPosition(), target, k))
     }
     tr.setWorldRotation(Head.faceUser(tr.getWorldPosition()))
+    // Same size to the eye at any distance.
+    const d = tr.getWorldPosition().distance(Head.position())
+    const s = Math.max(1, d / Math.max(1, this.sizeAtDistance))
+    tr.setWorldScale(new vec3(s, s, s))
+  }
+
+  /** Above the thing to look at, 1 m+ from the wearer; else ahead, 1 m+ away. */
+  private targetPosition(): vec3 {
+    const head = Head.position()
+    let at: vec3 | null = null
+    try {
+      at = focus ? focus() : null
+    } catch (e) {
+      at = null
+    }
+    if (!at) return Head.inFront(Math.max(this.distance, this.minDistance), -this.below)
+    const p = at.add(new vec3(0, this.aboveFocus, 0))
+    // Too close: push it back along the line from the wearer, so it stays behind/above the
+    // object (never between the wearer and it).
+    const flat = new vec3(p.x - head.x, 0, p.z - head.z)
+    const d = flat.length
+    if (d < this.minDistance) {
+      const dir = d > 1 ? flat.uniformScale(1 / d) : Head.flatForward()
+      return new vec3(head.x + dir.x * this.minDistance, Math.max(p.y, head.y - 20), head.z + dir.z * this.minDistance)
+    }
+    // Above things on the floor, but not down at the knees: chest height at the lowest.
+    return new vec3(p.x, Math.max(p.y, head.y - 50), p.z)
   }
 
   private build(): void {

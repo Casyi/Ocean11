@@ -226,6 +226,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.placeDove(p, this.hover.sub(this.from))
     this.hangCard(p)
     if (t < 1) return
+    Prompts.focusOn(() => (this.card ? this.card.getTransform().getWorldPosition() : null))
     Prompts.show("A carrier dove", "Take the message: pinch or touch the picture.")
     this.setStage(Stage.Hovering, now)
   }
@@ -369,7 +370,10 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.doveLeads) {
       Prompts.show("Follow your dove", "It knows a place.")
       GameBus.doveLead.invoke({ target: this.placeSpot })
-    } else Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+    } else {
+      Prompts.focusOn(() => this.placeSpot)
+      Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+    }
     Sounds.play("egg_place", this.placeSpot)
     this.setStage(Stage.Walking, now)
     this.log("place marked at " + this.placeSpot.toString())
@@ -400,7 +404,8 @@ export class PlaceCourier extends BaseScriptComponent {
     // The light has done its job: it stops shining, and the icons show how to take the photo.
     if (this.marker) this.marker.enabled = false
     if (this.doveLeads) GameBus.doveLead.invoke({ target: null }) // the dove lands by the place
-    Prompts.show("You're here!", "Take a photo")
+    Prompts.focusOn(() => this.placeSpot)
+    Prompts.show("You're here!", "Take a photo: left hand, poke Photo")
     PhotoCta.show()
     Sounds.play("egg_select", this.placeSpot)
     this.setStage(Stage.Arrived, now)

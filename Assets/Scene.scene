@@ -1177,8 +1177,6 @@
   ScriptAsset: !<reference> 41c4b022-4102-43c5-8e20-bd4a18ec77ee
   ScriptInputsDefault:
     label: true
-    buttonSizeCm: true
-    offset: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1186,8 +1184,8 @@
       buttonTemplate: !<reference.SceneObject> b655af19-d839-48aa-84a9-488700fb15e2
       labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
       label: Photo
-      buttonSizeCm: !<float> 5.000000
-      offset: !<Vec3> {x: 10.000000, y: 6.000000, z: 2.000000}
+      buttonSizeCm: 3.500000
+      offset: !<Vec3> {x: -2.000000, y: 14.000000, z: 2.000000}
   ScriptTypes:
     "":
       {}
@@ -3715,7 +3713,9 @@
   Enabled: true
   ScriptAsset: !<reference> da03d841-d262-4b55-8309-14944b59c40e
   ScriptInputsDefault:
-    distance: true
+    aboveFocus: true
+    minDistance: true
+    sizeAtDistance: true
     showPlate: true
     followSeconds: true
     titleTextSize: true
@@ -3728,7 +3728,10 @@
     {}
   ScriptInputs:
     "":
-      distance: !<float> 60.000000
+      distance: !<float> 120.000000
+      aboveFocus: !<float> 40.000000
+      minDistance: !<float> 100.000000
+      sizeAtDistance: !<float> 60.000000
       below: !<float> -10.000000
       showPlate: false
       followSeconds: 0.600000
@@ -5048,7 +5051,7 @@
   PrefabRemaps:
     []
   Name: PhotoCta
-  Enabled: true
+  Enabled: false
   ScriptAsset: !<reference> c040635b-bbb1-4402-8910-e384804e6554
   ScriptInputsDefault:
     iconSizeCm: true

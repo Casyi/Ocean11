@@ -73,6 +73,8 @@ export class SpaceAnchors extends BaseScriptComponent {
   }
 
   /** Moves an anchor to a world pose. It then ignores later floor corrections. */
+  private loggedAt: { [name: string]: vec3 } = {}
+
   setAnchorPose(name: string, position: vec3, rotation: quat) {
     const anchor = this.anchors[name]
     if (!anchor) {
@@ -82,7 +84,12 @@ export class SpaceAnchors extends BaseScriptComponent {
     anchor.getTransform().setWorldPosition(position)
     anchor.getTransform().setWorldRotation(rotation)
     this.moved[name] = true
-    this.log(name + " moved to " + position.toString())
+    // Logged only when it really moves (the floor ring follows the gaze every frame).
+    const last = this.loggedAt[name]
+    if (!last || last.distance(position) > 30) {
+      this.loggedAt[name] = position
+      this.log(name + " moved to " + position.toString())
+    }
   }
 
   /** Shows or hides one anchor's marker. Works before the anchors are laid out. */
