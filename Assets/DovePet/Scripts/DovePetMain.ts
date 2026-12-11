@@ -251,10 +251,17 @@ export class DovePetMain extends BaseScriptComponent {
       this.hatch.comeBack(spot)
       print("[DovePetMain] the dove comes to stand at " + spot.toString())
     }
+    const onCompanion = (on: boolean) => {
+      if (on) this.hatch.startCompanion()
+      else this.hatch.stopCompanion()
+      print("[DovePetMain] the dove " + (on ? "keeps the wearer company" : "lands"))
+    }
     GameBus.doveAway.add(onAway)
     GameBus.doveBack.add(onBack)
     GameBus.doveLandOn.add(onLandOn)
+    GameBus.doveCompanion.add(onCompanion)
     this.createEvent("OnDestroyEvent").bind(() => {
+      GameBus.doveCompanion.remove(onCompanion)
       GameBus.doveAway.remove(onAway)
       GameBus.doveBack.remove(onBack)
       GameBus.doveLandOn.remove(onLandOn)

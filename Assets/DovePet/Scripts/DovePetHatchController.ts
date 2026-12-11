@@ -113,6 +113,12 @@ const LEAD_BELOW_EYES_CM = 40
 const LEAD_WAIT_CM = 170 // further than this from the wearer: it waits
 const LEAD_GO_CM = 130 // back within this: it flies on
 const LEAD_LAND_SEC = 1.0
+// The walk companion: spots around the wearer it moves between (degrees from where they face,
+// positive to the left): ahead, left, behind, right... and how far, how low, how fast.
+const COMPANION_DEG = [20, 75, 150, 200, 285, 340]
+const COMPANION_CM = 90
+const COMPANION_BELOW_EYES_CM = 55
+const COMPANION_SPEED_CM = 70
 const AWAY_SEC = 2.6 // a circle and off out of sight
 const BACK_SEC = 1.4 // back in front of the wearer
 
@@ -736,6 +742,35 @@ export class DovePetHatchController extends BaseScriptComponent {
     return v.add(flat.uniformScale(75)).add(new vec3(0, -22, 0))
   }
 
+  /** Walk companion: it flies around the wearer (ahead, beside, behind), never leading. */
+  startCompanion(): void {
+    if (!this.wired || this.stage !== Stage.DoveIdle) return
+    if (this.perch !== Perch.None) {
+      this.perch = Perch.None
+      this.onPerchChangedEvent.invoke(false)
+    }
+    if (this.leadWaiting) {
+      this.leadWaiting = false
+      this.onLeadWaitingEvent.invoke(false)
+    }
+    this.foodTarget = null
+    this.companionNext = 0
+    this.leadPhase = 5
+    this.onChirpEvent.invoke()
+  }
+
+  /** Ends the company: the dove flutters down to the floor where it is. */
+  stopCompanion(): void {
+    if (this.leadPhase !== 5) return
+    this.leadPhase = 2
+    this.leadFrom = this.dovePos
+    this.leadGoal = new vec3(this.dovePos.x, this.doveHome.y, this.dovePos.z)
+    this.leadStart = getTime()
+  }
+
+  private companionSlot = 0
+  private companionNext = 0
+
   /** Stops leading: the dove flutters down to the floor where it is. */
   stopLead(): void {
     if (this.leadPhase === 3 || this.leadPhase === 4) return // away, or back to eat: not landing
@@ -782,6 +817,26 @@ export class DovePetHatchController extends BaseScriptComponent {
         roll = 5 * Math.sin(now * 20)
       }
       pos = new vec3(pos.x, pos.y, pos.z)
+      this.dovePos = pos
+      pos = pos.add(new vec3(0, 2 * Math.sin(now * 6), 0))
+    } else if (this.leadPhase === 5) {
+      // Company: every few seconds it moves to another spot around the wearer (ahead, beside, behind).
+      if (viewer !== null) {
+        if (now >= this.companionNext) {
+          this.companionSlot = (this.companionSlot + 1) % COMPANION_DEG.length
+          this.companionNext = now + 5 + Math.random() * 3
+        }
+        const f = Head.forward()
+        let flat = new vec3(f.x, 0, f.z)
+        flat = flat.length > 0.05 ? flat.normalize() : new vec3(0, 0, -1)
+        const dir = quat.angleAxis(COMPANION_DEG[this.companionSlot] * MathUtils.DegToRad, vec3.up()).multiplyVec3(flat)
+        const target = viewer.add(dir.uniformScale(COMPANION_CM)).add(new vec3(0, -COMPANION_BELOW_EYES_CM, 0))
+        const to = target.sub(pos)
+        if (to.length > 3) {
+          pos = pos.add(to.normalize().uniformScale(Math.min(to.length, COMPANION_SPEED_CM * dt)))
+          faceYaw = this.yawToward(pos, target, this.doveFrontIsPlusZ)
+        } else faceYaw = this.yawToward(pos, viewer, this.doveFrontIsPlusZ)
+      }
       this.dovePos = pos
       pos = pos.add(new vec3(0, 2 * Math.sin(now * 6), 0))
     } else if (this.leadPhase === 3) {

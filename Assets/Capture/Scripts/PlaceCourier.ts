@@ -28,6 +28,7 @@ import { Sounds } from "../../Core/Scripts/Sounds"
 import { Floor } from "../../Core/Scripts/Floor"
 import { PhotoCta } from "./PhotoCta"
 import { StoryVoice } from "../../World/StoryVoice"
+import { WalkCloudArrow } from "./WalkCloudArrow"
 
 const ARRIVE_SEC = 4.5
 const LEAVE_SEC = 3.5
@@ -64,6 +65,9 @@ const HOLE_CLEAR_CM = 170 // and this far from the middle of the sky hole
 const PLAN_DIRS = 12
 const PLAN_WAIT_SEC = 0.6 // the rays' answers come a frame or more later
 const PLAN_AFTER_OPEN_SEC = 2 // let the room scan settle a moment after the floor opens
+const PLACE_STORY_SEC = 27 // the place's view stays up this long: its story starts after 5 s and runs about 20 s
+const STEP_CM = 70 // one walking step, for the "steps left" count
+const ARROW_SIZE_CM = 18
 
 enum Stage {
   Waiting,
@@ -200,6 +204,8 @@ export class PlaceCourier extends BaseScriptComponent {
   private arrivedAt = -1
   // The walk: four photo stops, one per place (WALK_PLACES).
   private static readonly STOPS = ["photo", "photo", "photo", "photo"]
+  private arrow: WalkCloudArrow | null = null
+  private stepsShown = -1
   private planned: vec3[] = []
   private planState = 0 // 0 waiting for the floor to open, 1 planning a leg, 2 done
   private planFrom = vec3.zero()
@@ -247,6 +253,9 @@ export class PlaceCourier extends BaseScriptComponent {
       return
     }
     if (this.testLeadAfter > 0) this.armedAt = getTime() + this.testLeadAfter - 2
+    const arrow = new WalkCloudArrow()
+    if (arrow.build(this.getSceneObject(), ARROW_SIZE_CM)) this.arrow = arrow
+    else this.log("no cloud arrow: the prompt alone guides the walk")
     const onFollow = () => {
       if (this.armedAt < 0) this.armedAt = getTime()
     }
@@ -270,7 +279,9 @@ export class PlaceCourier extends BaseScriptComponent {
       if (this.doveLeads) {
         const wait = this.visits > 0 ? this.leadDelaySeconds : 2
         if (this.armedAt >= 0 && now - this.armedAt >= wait) {
-          this.setStage(Stage.Choosing, now)
+          // A sky bird flies in with the next place's picture; taking it opens the place and its
+          // story; then the cloud arrow guides the walk there (Kept -> showPlace).
+          this.arrive(head, now)
           if (this.visits === 0) {
             // The old pigeon tells the keeper the job (storyboard steps 11 to 14).
             Prompts.show("Keeper...", "Listen to the old pigeon")
@@ -298,6 +309,7 @@ export class PlaceCourier extends BaseScriptComponent {
     else if (this.stage === Stage.Homing) this.updateHoming(head, now)
     if (this.marker && this.marker.enabled) this.pulseMarker(now)
     if (this.leaving) this.updateLeaving(now)
+    if (this.arrow) this.arrow.update(head, this.stage === Stage.Walking ? this.placeSpot : null)
   }
 
   // ---- 13: the dove flies in ----
@@ -347,21 +359,19 @@ export class PlaceCourier extends BaseScriptComponent {
     const now = getTime()
     const cardAt = this.card.getTransform().getWorldPosition()
     Sounds.play("memory_open", cardAt)
-    const order = this.placeOrder || []
-    const i = order.length > 0 ? this.deliveries % order.length : -1
+    // The walk's place for this stop (one per Brussels splat).
+    const place = WALK_PLACES[this.visits % WALK_PLACES.length]
     this.deliveries++
-    const title = i >= 0 && this.placeTitles && this.placeTitles[i] ? this.placeTitles[i] : i >= 0 ? order[i] : this.placeName
-    const line = i >= 0 && this.placeLines && this.placeLines[i] ? this.placeLines[i] : this.placeLine
+    const title = place.title
+    const line = "Go there, and show it to your chick."
     Prompts.show(title, line)
-    this.viewFor = this.viewSeconds
+    // The view stays while the place's story plays (it starts 5 s after the place opens).
+    this.viewFor = Math.max(this.viewSeconds, PLACE_STORY_SEC)
     // The picture opens into the place itself (Memories' PlaceStories, where the card opens).
-    this.placeShown = false
-    if (i >= 0) {
-      const cam0 = Head.object().getTransform()
-      GameBus.placeRequested.invoke({ place: order[i], position: this.inFront(cam0, 90, 0, 0) })
-      this.placeShown = true
-      this.log("place requested: " + order[i])
-    }
+    const cam0 = Head.object().getTransform()
+    GameBus.placeRequested.invoke({ place: place.key, position: this.inFront(cam0, 90, 0, 0) })
+    this.placeShown = true
+    this.log("place requested: " + place.title)
     if (this.voice) {
       if (!this.audio) this.audio = this.getSceneObject().createComponent("Component.AudioComponent") as AudioComponent
       this.audio.audioTrack = this.voice
@@ -453,9 +463,11 @@ export class PlaceCourier extends BaseScriptComponent {
       this.marker.enabled = true
     }
     if (this.doveLeads) {
-      Prompts.show("Follow your dove", "It knows the way to " + this.placeTitle() + ".")
+      // The cloud arrow and the steps left guide the walk; the dove keeps the wearer company.
       StoryVoice.say(16)
-      GameBus.doveLead.invoke({ target: this.placeSpot })
+      GameBus.doveCompanion.invoke(true)
+      if (this.arrow) this.arrow.show(true)
+      this.stepsShown = -1
     } else {
       Prompts.focusOn(() => this.placeSpot)
       Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
@@ -516,7 +528,16 @@ export class PlaceCourier extends BaseScriptComponent {
       const side = f.cross(new vec3(to.x, 0, to.z)).y // > 0: to the left
       hint = f.dot(new vec3(to.x, 0, to.z).normalize()) < -0.5 ? "behind" : side > 0 ? "left" : "right"
     }
-    if (this.doveLeads) hint = "walk" // one line only: the dove shows the way
+    if (this.doveLeads) {
+      // Follow the cloud arrow: the prompt counts the steps left to the place.
+      const left = Math.max(0, new vec3(eye.x - this.placeSpot.x, 0, eye.z - this.placeSpot.z).length - PLACE_REACHED_CM)
+      const steps = Math.max(1, Math.ceil(left / STEP_CM))
+      if (steps !== this.stepsShown) {
+        this.stepsShown = steps
+        Prompts.show("Follow the cloud arrow", steps + (steps === 1 ? " step" : " steps") + " to " + this.placeTitle())
+      }
+      hint = this.walkHint
+    }
     if (hint !== this.walkHint) {
       this.walkHint = hint
       if (hint === "waiting") Prompts.show("Your dove is waiting", "Follow it!")
@@ -532,14 +553,11 @@ export class PlaceCourier extends BaseScriptComponent {
     // The light has done its job: it stops shining, and the icons show how to take the photo.
     if (this.marker) this.marker.enabled = false
     // The dove circles and flies off: the wearer plays here alone; it comes back for the picture.
+    if (this.arrow) this.arrow.show(false)
     if (this.doveLeads) GameBus.doveAway.invoke()
     this.arrivedAt = now
     GameBus.photoToBird = false
-    // The wearer is "there": the place appears in front of them (its splat, then its story).
-    const place = WALK_PLACES[this.visits % WALK_PLACES.length]
-    const ahead = eye.add(this.flatForward(head).uniformScale(110)).add(new vec3(0, -20, 0))
-    GameBus.placeRequested.invoke({ place: place.key, position: ahead })
-    this.log("arrived at " + place.title)
+    this.log("arrived at " + this.placeTitle())
     // Every stop is a photo stop: the picture is asked for right away.
     this.askPhoto(now)
     Sounds.play("egg_select", this.placeSpot)
