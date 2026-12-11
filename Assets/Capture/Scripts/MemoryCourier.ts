@@ -202,6 +202,8 @@ export class MemoryCourier extends BaseScriptComponent {
       }
       this.client
         .makeMemory(p.photo, p.fov, (u: MemoryUpdate) => {
+          // One log line per step, so a freeze on the glasses shows which step it was in.
+          if (!p.note || p.note.split(" ")[0] !== u.status) print("[MemoryCourier] memory " + p.id + ": " + u.status)
           p.note = u.status + (u.etaSeconds ? " ~" + Math.round(u.etaSeconds) + " s" : "")
         })
         .then((result) => {
