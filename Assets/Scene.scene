@@ -2545,8 +2545,10 @@
     hatchedTextTemplate: true
     testPokes: true
     onHandTitle: true
-    walkTitle: true
-    walkHint: true
+    carryTitle: true
+    carryHint: true
+    airTitle: true
+    airHint: true
     feedTitle: true
     feedHint: true
     seedsHint: true
@@ -2582,12 +2584,16 @@
       onHandTitle: "It's on your hand!"
       onHandHint: Turn your hand over to let it down.
       palmUpHint: Turn your palm up.
-      walkTitle: Something is cracking
-      walkHint: Walk up to the crack.
+      walkTitle: Come closer
+      walkHint: ""
       skyTitle: Something is coming
       skyHint: Look down into the hole.
       eggTitle: Grab the egg
       eggHint: "With your hand, then put it on the floor."
+      carryTitle: Put it on the floor
+      carryHint: ""
+      airTitle: All the way down
+      airHint: Put it on the floor.
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
@@ -3434,8 +3440,7 @@
     eggStartDepthCm: true
     eggGlideSeconds: true
     launchEgg: true
-    releaseBirds: true
-    releaseClouds: true
+    skyBirdLengthCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3450,8 +3455,7 @@
       eggStartDepthCm: !<float> 320.000000
       eggGlideSeconds: !<float> 3.000000
       launchEgg: true
-      releaseBirds: !<float> 5.000000
-      releaseClouds: !<float> 4.000000
+      skyBirdLengthCm: !<float> 26.000000
   ScriptTypes:
     "":
       {}

@@ -45,6 +45,8 @@ export interface PhotoTakenArgs {
 export interface PlaceRequestedArgs {
   place: string
   position?: vec3
+  /** Seconds before the place's own story starts (default: PlaceStories' Story Delay Seconds). */
+  storyDelaySeconds?: number
 }
 
 export interface PhotoIdArgs {
@@ -138,6 +140,8 @@ class GameBusImpl {
   readonly doveWaiting = new BusEvent<boolean>()
   /** C: the wearer took the picture from the sky dove's beak (storyboard 14): open this place (D). */
   readonly placeRequested = new BusEvent<PlaceRequestedArgs>()
+  /** C -> D: the walk to the place starts, so the place view is over: it fades away. */
+  readonly placeDone = new BusEvent<void>()
   /** C -> A: the dove ate a picture; grow to this stage (1, 2, 3...). */
   readonly doveGrow = new BusEvent<number>()
   /** A: where the pet dove is now (A sets it when the dove hatches; null before that). */

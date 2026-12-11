@@ -156,7 +156,7 @@
     - '// @input Asset.Material crackWallDarkMaterial {"hint":"Inner wall of a crack, lower part: the shaded broken-concrete material with depth function Greater"}'
     - '// @input Asset.Material crackMaterial {"hint":"Dark core of the cracks"}'
     - '// @ui {"widget":"separator"}'
-    - '// @input float openingSize = 180 {"hint":"Approximate width of the hole, in cm"}'
+    - '// @input float openingSize = 130 {"hint":"Approximate width of the hole, in cm"}'
     - '// @input float shapeSeed = 11 {"hint":"Changes the outline of the hole and the cracks"}'
     - '// @input float pigeonCount = 7 {"hint":"Most pigeons that will ever gather at the hole"}'
     - '// @input float approachDistance = 100 {"hint":"How close (cm, beyond the edge of the hole) the viewer must come before the first bird arrives"}'

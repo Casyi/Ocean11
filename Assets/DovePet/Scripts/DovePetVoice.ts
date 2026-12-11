@@ -20,6 +20,7 @@
 // it started, the WAV plays instead. All players are made at start, before the hatch's sounds.
 
 import { Head } from "../../Core/Scripts/Head"
+import { StoryVoice } from "../../World/StoryVoice"
 
 export type DoveVoiceStep = 3 | 4 | 6 | 7 | 10
 
@@ -98,6 +99,7 @@ export class DovePetVoice extends BaseScriptComponent {
   private doneByCallback = false
 
   onAwake(): void {
+    StoryVoice.otherSpeaking = () => this.isSpeaking()
     this.createEvent("OnStartEvent").bind(() => this.makePlayers())
     this.createEvent("UpdateEvent").bind(() => this.update())
     this.createEvent("OnDestroyEvent").bind(() => this.stop())
@@ -145,6 +147,11 @@ export class DovePetVoice extends BaseScriptComponent {
     return p
   }
 
+  /** Speaking now (StoryVoice waits for this). */
+  isSpeaking(): boolean {
+    return this.current !== null || this.anyPlaying()
+  }
+
   private update(): void {
     // Every waiting line notes when its subject is in view (step 7's cloud may leave while 6 plays).
     for (const l of this.queue) {
@@ -154,8 +161,8 @@ export class DovePetVoice extends BaseScriptComponent {
     }
     if (this.current !== null && !this.updateCurrent()) return
     if (this.queue.length === 0) return
-    // Never two at once: wait while any line's sound still plays.
-    if (this.anyPlaying()) return
+    // Never two at once: wait while any line's sound still plays, or the old pigeon (StoryVoice) speaks.
+    if (this.anyPlaying() || StoryVoice.busy()) return
     const line = this.queue[0]
     // No `where`: start now. A `where` that returns null: its subject is not there yet, so wait.
     const at = line.where ? line.where() : null

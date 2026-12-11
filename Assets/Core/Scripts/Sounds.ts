@@ -110,13 +110,25 @@ export class SoundService extends BaseScriptComponent {
 
   onAwake(): void {
     service = this
+    // Opening an MP3 takes about half a second in Lens Studio: all players at once in onAwake
+    // ran past the script time limit and stopped the Lens. They are made one per frame instead
+    // (and at once when a sound is needed before its turn).
     const n = Math.min(this.names ? this.names.length : 0, this.tracks ? this.tracks.length : 0)
     for (let i = 0; i < n; i++) {
       const name = this.names[i]
       const track = this.tracks[i]
       if (!name || !track || isNull(track)) continue
-      this.players[name] = this.makePlayer(name, track)
+      this.pending[name] = track
     }
+    const warm = this.createEvent("UpdateEvent")
+    warm.bind(() => {
+      const next = Object.keys(this.pending)[0]
+      if (next === undefined) {
+        warm.enabled = false
+        return
+      }
+      this.ensurePlayer(next)
+    })
     const fn = (a: SfxArgs) => this.play(a.name, a.position ? a.position : null)
     GameBus.onSfx.add(fn)
     this.unsub = () => GameBus.onSfx.remove(fn)
@@ -125,11 +137,22 @@ export class SoundService extends BaseScriptComponent {
   }
 
   has(name: string): boolean {
-    return this.players[name] !== undefined
+    return this.players[name] !== undefined || this.pending[name] !== undefined
+  }
+
+  private pending: { [name: string]: AudioTrackAsset } = {}
+
+  private ensurePlayer(name: string): AudioComponent | undefined {
+    const track = this.pending[name]
+    if (track) {
+      delete this.pending[name]
+      this.players[name] = this.makePlayer(name, track)
+    }
+    return this.players[name]
   }
 
   play(name: string, pos: vec3 | null): void {
-    const comp = this.players[name]
+    const comp = this.ensurePlayer(name)
     if (!comp) {
       if (this.debug) print("Sounds: no track for " + name)
       return
@@ -172,7 +195,7 @@ export class SoundService extends BaseScriptComponent {
       this.createEvent("UpdateEvent").bind(() => this.updateMusic())
     }
     this.createEvent("UpdateEvent").bind(() => this.updateTouches())
-    print("Sounds: ready, " + Object.keys(this.players).length + " sounds")
+    print("Sounds: ready, " + (Object.keys(this.players).length + Object.keys(this.pending).length) + " sounds")
   }
 
   // ---- Every interaction makes a sound: each Interactable in the Lens (ours and the teammates')
