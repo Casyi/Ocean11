@@ -29,14 +29,17 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    aboveFocus: false
     below: false
     distance: false
     followSeconds: false
     hintColor: false
     hintTextSize: false
+    minDistance: false
     panelBorderColor: false
     panelColor: false
     showPlate: false
+    sizeAtDistance: false
     titleColor: false
     titleTextSize: false
   ScriptTypesHidden:
@@ -49,6 +52,9 @@
     []
   DefaultScriptInputs:
     - distance: !<float> 60.000000
+      aboveFocus: !<float> 40.000000
+      minDistance: !<float> 100.000000
+      sizeAtDistance: !<float> 60.000000
       below: !<float> 14.000000
       showPlate: false
       followSeconds: 0.600000
@@ -62,7 +68,10 @@
     -
       {}
   InputLines:
-    - '// @input float distance = 60 {"hint":"How far ahead of the eyes the panel floats (cm)"}'
+    - '// @input float distance = 120 {"hint":"How far ahead of the eyes the panel floats when there is nothing to look at (cm)"}'
+    - '// @input float aboveFocus = 40 {"hint":"How high above the object to look at the text floats (cm)"}'
+    - '// @input float minDistance = 100 {"hint":"Never closer to the wearer than this (cm)"}'
+    - '// @input float sizeAtDistance = 60 {"hint":"Text size stays the same to the eye: the panel is this size at this distance (cm)"}'
     - '// @input float below = -10 {"hint":"How far below eye height (cm); negative = above. Above the eyes keeps the egg, the hatch and the chick (all low) in clear view."}'
     - '// @input bool showPlate {"hint":"Draw the panel behind the text (off: just the text, nothing blocks the view)"}'
     - '// @input float followSeconds = 0.6 {"hint":"Seconds the panel takes to catch up when the wearer turns (lazy follow)"}'

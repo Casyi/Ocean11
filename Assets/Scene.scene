@@ -8,7 +8,6 @@
     - !<own> 1375ad37-b4c7-45eb-a481-a535fe7c4784
     - !<own> 05777472-1dcd-4fe8-8a48-cb182d4ff4ec
     - !<own> b0561d6f-8302-4fbc-a759-6e910358efc1
-    - !<own> 67a82541-e890-4161-98d8-53381824d200
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -764,6 +763,8 @@
   ScriptInputsDefault:
     hideCrackLook: true
     anchorName: true
+    breakOnChoose: true
+    breakDelay: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -773,6 +774,8 @@
       floorCrack: !<reference.SceneObject> 8be204be-aa38-4500-b623-2f83036f705e
       hideCrackLook: true
       anchorName: HatchAnchor
+      breakOnChoose: true
+      breakDelay: 1.500000
   ScriptTypes:
     "":
       {}
@@ -1177,8 +1180,6 @@
   ScriptAsset: !<reference> 41c4b022-4102-43c5-8e20-bd4a18ec77ee
   ScriptInputsDefault:
     label: true
-    buttonSizeCm: true
-    offset: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1186,8 +1187,8 @@
       buttonTemplate: !<reference.SceneObject> b655af19-d839-48aa-84a9-488700fb15e2
       labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
       label: Photo
-      buttonSizeCm: !<float> 5.000000
-      offset: !<Vec3> {x: 10.000000, y: 6.000000, z: 2.000000}
+      buttonSizeCm: 3.500000
+      offset: !<Vec3> {x: -2.000000, y: 14.000000, z: 2.000000}
   ScriptTypes:
     "":
       {}
@@ -1405,6 +1406,7 @@
     photoFaceName: true
     pigeonLengthCm: true
     photoSkin: true
+    photoOnBody: true
     previewWidthCm: true
     cardWidthCm: true
     modelRotation: true
@@ -1421,6 +1423,7 @@
       photoFaceName: CardPhotoFace
       pigeonLengthCm: !<float> 30.000000
       photoSkin: true
+      photoOnBody: false
       previewWidthCm: !<float> 32.000000
       cardWidthCm: !<float> 14.000000
       modelMesh: !<reference.RenderMesh> c6a55dab-c6ff-48ac-aa2b-67cfcc770d2b
@@ -1554,7 +1557,6 @@
   ScriptInputsDefault:
     hatchDistance: true
     arriveRadiusAtEggs: true
-    walkHint: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -1565,8 +1567,8 @@
       hatchDistance: !<float> 200.000000
       arriveRadius: !<float> 80.000000
       arriveRadiusAtEggs: !<float> 90.000000
-      walkPrompt: Something is cracking
-      walkHint: Walk up to the crack.
+      walkPrompt: Watch the floor
+      walkHint: Something is coming through.
       editorWait: !<float> 4.000000
       debug: true
   ScriptTypes:
@@ -2277,6 +2279,9 @@
     doveLengthCm: true
     doveLeads: true
     leadDelaySeconds: true
+    moveOnAfterPlay: true
+    moveOnAnyway: true
+    testLeadAfter: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -2309,6 +2314,11 @@
       markerMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
       doveLeads: true
       leadDelaySeconds: !<float> 12.000000
+      magritte: !<MappingBased.AssignableType_1> 6c115daf-0938-4a27-b758-8d8171557f1b
+      apple: !<MappingBased.AssignableType_2> e8fc1af5-d8e6-400e-90ca-fc430936315b
+      moveOnAfterPlay: !<float> 6.000000
+      moveOnAnyway: !<float> 45.000000
+      testLeadAfter: !<float> 0.000000
       debug: true
   ScriptTypes:
     "":
@@ -2546,7 +2556,6 @@
     diameterCm: true
     maxSpheres: true
     labelScale: true
-    spawnOnLead: true
     testSpawnAtStart: true
   ScriptTypesDefault:
     {}
@@ -2559,7 +2568,7 @@
       diameterCm: !<float> 22.000000
       maxSpheres: !<float> 9.000000
       labelScale: 1.600000
-      spawnOnLead: true
+      spawnOnLead: false
       testSpawnAtStart: false
   ScriptTypes:
     "":
@@ -2962,7 +2971,6 @@
   ScriptAsset: !<reference> 88075678-2fc5-4957-9577-5c2aef70d4fa
   ScriptInputsDefault:
     ambienceVolume: true
-    volume: true
     spatial: true
   ScriptTypesDefault:
     {}
@@ -3010,7 +3018,7 @@
         - !<reference> 39eea03d-4c2b-4bc4-9128-c1f1f1b06469
       ambienceTrack: !<reference.AudioTrackAsset> 48cd32d6-1cf2-4a1c-9c66-c130081fda60
       ambienceVolume: 0.350000
-      volume: 0.800000
+      volume: 0.400000
       spatial: true
       debug: true
   ScriptTypes:
@@ -3722,7 +3730,9 @@
   Enabled: true
   ScriptAsset: !<reference> da03d841-d262-4b55-8309-14944b59c40e
   ScriptInputsDefault:
-    distance: true
+    aboveFocus: true
+    minDistance: true
+    sizeAtDistance: true
     showPlate: true
     followSeconds: true
     titleTextSize: true
@@ -3735,7 +3745,10 @@
     {}
   ScriptInputs:
     "":
-      distance: !<float> 60.000000
+      distance: !<float> 120.000000
+      aboveFocus: !<float> 40.000000
+      minDistance: !<float> 100.000000
+      sizeAtDistance: !<float> 60.000000
       below: !<float> -10.000000
       showPlate: false
       followSeconds: 0.600000
@@ -4699,6 +4712,7 @@
     - !<own> 60110da1-df55-42cc-8d94-0640842623b4
     - !<own> c2819cb2-33ed-4fb7-805a-83b93cae27e8
     - !<own> 03ceae8b-bfc2-41ce-a74a-e8bf40abd719
+    - !<own> 67a82541-e890-4161-98d8-53381824d200
   Components:
     []
 - !<SceneObject/d029bf48-19f5-41ef-add6-c6cc721f8ad4>
@@ -4804,6 +4818,22 @@
       pigeonPrefab: !<reference.ObjectPrefab> 71aff2eb-f450-48be-82af-12ecf283ba68
       yawDeg: !<float> 0.000000
       defaultLengthCm: !<float> 30.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/d1c3bfd3-d29a-4234-a675-fe4444db9d66>
+  PrefabRemaps:
+    []
+  Name: Heartbeat
+  Enabled: true
+  ScriptAsset: !<reference> 0b59b5cd-39f0-48eb-9064-5a01df3bc87c
+  ScriptInputsDefault:
+    everySeconds: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      everySeconds: !<float> 10.000000
   ScriptTypes:
     "":
       {}
@@ -5055,7 +5085,7 @@
   PrefabRemaps:
     []
   Name: PhotoCta
-  Enabled: true
+  Enabled: false
   ScriptAsset: !<reference> c040635b-bbb1-4402-8910-e384804e6554
   ScriptInputsDefault:
     iconSizeCm: true
@@ -5454,6 +5484,7 @@
       coverFaces: true
       faceGap: !<float> 22.000000
       debug: false
+      waitForStop: true
   ScriptTypes:
     "":
       {}
@@ -5897,6 +5928,7 @@
     - !<own> a3e77eaa-dcef-4942-9ea6-045e059829ac
     - !<own> d147b2f3-4a7e-4405-b2cc-d2548d1e6b2d
     - !<own> 7a5da89f-35d9-463a-9ec4-6b1054e03592
+    - !<own> d1c3bfd3-d29a-4234-a675-fe4444db9d66
 - !<ScriptComponent/fe97783c-c050-4879-a743-fa86e0b1860b>
   PrefabRemaps:
     []

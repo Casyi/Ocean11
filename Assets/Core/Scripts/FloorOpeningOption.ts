@@ -43,6 +43,14 @@ export class FloorOpeningOption extends BaseScriptComponent {
   @hint("Name of the hatch spot object (SpaceAnchors)")
   anchorName: string = "HatchAnchor"
 
+  @input
+  @hint("ON: the floor breaks a moment after the wearer pinches the spot (no walking up to a crack first)")
+  breakOnChoose: boolean = true
+
+  @input
+  @hint("Seconds from the pinch to the break (the hint crack shows meanwhile)")
+  breakDelay: number = 1.5
+
   private placed = false
   private waited = 0
   private breakHooked = false
@@ -51,9 +59,20 @@ export class FloorOpeningOption extends BaseScriptComponent {
     if (this.opening) this.opening.enabled = false
     if (!this.useFloorOpening || !this.opening) return
     this.createEvent("OnStartEvent").bind(() => {
+      // The hook that opens the hatch when the new floor breaks (see hookBreak) can only be made
+      // once the opening is switched on; it is tried now and again in place().
       this.hookBreak()
+      const breakSoon = this.createEvent("DelayedCallbackEvent")
+      breakSoon.bind(() => {
+        const r = this.opening.getComponent(FloorBreakReveal.getTypeName()) as FloorBreakReveal
+        if (r && !r.isOpen()) {
+          print("FloorOpeningOption: the floor breaks right after the pinch")
+          r.breakNow()
+        }
+      })
       GameBus.hatchSpotChosen.add((a) => {
         if (a && a.position) this.place(a.position)
+        if (this.breakOnChoose) breakSoon.reset(Math.max(0.2, this.breakDelay))
       })
       GameBus.floorOpened.add((a) => {
         if (!this.placed && a && a.position) this.place(a.position)

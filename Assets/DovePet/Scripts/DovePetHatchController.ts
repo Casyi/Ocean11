@@ -20,11 +20,13 @@
 // disable dove, bind events). Everything else runs when playHatch() is called by a sibling.
 
 import { Head } from "../../Core/Scripts/Head"
+import { GameBus } from "../../Core/Scripts/GameBus"
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { EggElement } from "./DovePetSceneContracts"
 import { DovePetHatchEffects, easeOutBack } from "./DovePetHatchEffects"
 import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData"
 
+const HOLE_KEEP_OUT_CM = 105 // the new floor's hole is about 180 cm wide, plus its ragged rim
 const enum Stage {
   Idle = 0,
   Drop = 1,
@@ -340,6 +342,9 @@ export class DovePetHatchController extends BaseScriptComponent {
   private lastAnimPos: vec3 = vec3.zero()
 
   onAwake(): void {
+    GameBus.floorOpened.add((a) => {
+      if (a && a.position) this.holeCenter = a.position
+    })
     if (isNull(this.babyDove)) {
       print("[DovePetHatchController] babyDove input not wired - hatch sequence disabled.")
       return
@@ -823,8 +828,42 @@ export class DovePetHatchController extends BaseScriptComponent {
         break
       case Stage.DoveIdle:
         this.updateIdle(now, dt)
+        this.keepOffHole()
         break
     }
+  }
+
+  // The open floor (the sky hole) is not walked on: on SPECS the chick strolled over the sky.
+  private holeCenter: vec3 | null = null
+
+  private keepOffHole(): void {
+    const c = this.holeCenter
+    if (c === null || this.perch !== Perch.None || this.feedPhase !== 0) return
+    const p = this.dovePos
+    const dx = p.x - c.x
+    const dz = p.z - c.z
+    const d = Math.sqrt(dx * dx + dz * dz)
+    if (d >= HOLE_KEEP_OUT_CM) return
+    let ux = 0
+    let uz = 1
+    if (d > 1) {
+      ux = dx / d
+      uz = dz / d
+    } else {
+      const v = this.viewerPos()
+      const vx = v.x - c.x
+      const vz = v.z - c.z
+      const vl = Math.sqrt(vx * vx + vz * vz)
+      if (vl > 1) {
+        ux = vx / vl
+        uz = vz / vl
+      }
+    }
+    const shift = new vec3(c.x + ux * HOLE_KEEP_OUT_CM - p.x, 0, c.z + uz * HOLE_KEEP_OUT_CM - p.z)
+    this.dovePos = p.add(shift)
+    const h = this.doveHome
+    if (Math.sqrt((h.x - c.x) * (h.x - c.x) + (h.z - c.z) * (h.z - c.z)) < HOLE_KEEP_OUT_CM) this.doveHome = h.add(shift)
+    this.doveTransform.setWorldPosition(this.doveTransform.getWorldPosition().add(shift))
   }
 
   // --- Egg -------------------------------------------------------------------

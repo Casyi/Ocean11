@@ -108,7 +108,10 @@
     spotHeight: true
     ringRadius: true
     eyeHeight: true
+    coverFaces: true
+    faceGap: true
     debug: true
+    waitForStop: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -131,7 +134,10 @@
       triggerRadius: !<float> 140.000000
       ringRadius: !<float> 35.000000
       eyeHeight: !<float> 160.000000
+      coverFaces: true
+      faceGap: !<float> 22.000000
       debug: false
+      waitForStop: false
   ScriptTypes:
     "":
       {}

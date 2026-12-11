@@ -30,7 +30,7 @@ const EGG_SEEN_SEC = 0.8 // looked at this long: the egg stays put, so the weare
 const EGG_SEEN_DEG = 15
 const EGG_LOST_SEC = 6 // stayed put but out of view this long: it comes back in front again
 const SETTLE_SEC = 1.4 // let go: the egg on its cloud sinks gently to the floor, then hatches
-const CLOUD_UNDER_EGG_CM = 4 // the cloud's thickness under the egg (the pillow's base is 4 cm below it)
+const PILLOW_UNDER_EGG_CM = 4 // the pillow cloud's base is this far below the egg's base
 const FEED_DELAY_SEC = 1 // the food is in the hand: the dove comes a second later
 
 @component
@@ -147,6 +147,26 @@ export class DovePetMain extends BaseScriptComponent {
   private seedStage = 0
   // The floor the dove hatched on: the trail's treats go there, even when the dove is up at a hand.
   private doveFloorY = 0
+
+  /** A prompt that floats above what it is about: the egg until it hatches, then the dove. */
+  private say(title: string, hint: string): void {
+    Prompts.focusOn(() => this.focusPoint())
+    Prompts.show(title, hint)
+  }
+
+  /** From the egg down to the bottom of its cloud (cm). */
+  private cloudDepth(): number {
+    // The painterly pillow is sized in world cm; the old round cloud by its scale.
+    if (this.eggPillowMaterial) return PILLOW_UNDER_EGG_CM
+    return 8.1 * (this.eggCloudScale || 1.5) - 2
+  }
+
+  private focusPoint(): vec3 | null {
+    const p = this.state.phase
+    if (p === DovePetPhase.Hatched || p === DovePetPhase.Hatching) return this.hatch.getDovePosition()
+    if (this.introElement !== null) return this.picker.getEggObject(this.introElement).getTransform().getWorldPosition()
+    return null
+  }
 
   onAwake(): void {
     // Own-component work only: siblings have not awoken yet.
@@ -283,7 +303,7 @@ export class DovePetMain extends BaseScriptComponent {
         const f = Floor.below(from)
         if (f) floorY = f.y
       } catch (e) {}
-      let to = new vec3(from.x, Math.min(from.y, floorY + CLOUD_UNDER_EGG_CM), from.z)
+      let to = new vec3(from.x, Math.min(from.y, floorY + this.cloudDepth()), from.z)
       // Not into the hole: let go over it, the egg settles on the rim nearest the wearer.
       const hole = surface.position
       const r = (this.skyHole.holeRadiusCm || 40) + 18
@@ -295,7 +315,7 @@ export class DovePetMain extends BaseScriptComponent {
         to = new vec3(hole.x + dir.x * r, to.y, hole.z + dir.z * r)
       }
       this.settle = { element, from, to, start: getTime() }
-      Prompts.show(this.hatchingTitle, this.hatchingHint)
+      this.say(this.hatchingTitle, this.hatchingHint)
       return
     }
     this.hatch.playHatch(this.picker.getEggObject(element), element, surface.position, this.viewerPosition())
@@ -328,7 +348,7 @@ export class DovePetMain extends BaseScriptComponent {
       let away = new vec3(eggAt.x - v.x, 0, eggAt.z - v.z)
       away = away.length > 0.01 ? away.normalize() : new vec3(0, 0, -1)
       // The chick hops off the cloud onto the floor, a little toward the wearer.
-      const land = new vec3(eggAt.x - away.x * 22, eggAt.y - CLOUD_UNDER_EGG_CM, eggAt.z - away.z * 22)
+      const land = new vec3(eggAt.x - away.x * 22, eggAt.y - this.cloudDepth(), eggAt.z - away.z * 22)
       // The hatch hides the egg slot: the cloud stays where the egg was, the chick hatches out of it.
       if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.setParentPreserveWorldTransform(this.getSceneObject())
       this.hatch.playHatch(this.picker.getEggObject(element), element, eggAt, v, land)
@@ -359,7 +379,7 @@ export class DovePetMain extends BaseScriptComponent {
       }
       this.handSeeds.showCloud(dove.add(new vec3(0, 45, 0)).add(dir.uniformScale(-20)), () => this.cloudSpot(), cloud)
       this.seedStage = 1
-      Prompts.show(this.cloudTitle, this.cloudHint)
+      this.say(this.cloudTitle, this.cloudHint)
       return
     }
     this.startFollowing()
@@ -369,7 +389,7 @@ export class DovePetMain extends BaseScriptComponent {
     if (!this.started || this.state.phase !== DovePetPhase.Hatched || this.seedStage !== 1) return
     this.seedStage = 2
     this.sfx("egg_select")
-    Prompts.show(this.holdSeedsTitle, this.holdSeedsHint)
+    this.say(this.holdSeedsTitle, this.holdSeedsHint)
     // A second later the dove flies up to the hand to eat.
     this.feedAt = getTime() + FEED_DELAY_SEC
   }
@@ -378,7 +398,13 @@ export class DovePetMain extends BaseScriptComponent {
     if (this.feedAt < 0 || getTime() < this.feedAt) return
     this.feedAt = -1
     if (this.seedStage !== 2) return
-    this.hatch.startHandFeed(() => this.handSeeds.getSeedPosition())
+    // Only to a hand: if the hand went out of view, the dove waits until it is back (on SPECS it
+    // flew to the seeds left in the air and seemed to eat on its own).
+    if (!this.handSeeds.hasHand()) {
+      this.feedAt = getTime() + 0.3
+      return
+    }
+    this.hatch.startHandFeed(() => (this.handSeeds.hasHand() ? this.handSeeds.getSeedPosition() : null))
   }
 
   private handleHandFed(): void {
@@ -386,7 +412,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.seedStage = 3
     this.handSeeds.eat()
     this.sfx("chick_chirp")
-    Prompts.show(this.fedTitle, this.fedHint)
+    this.say(this.fedTitle, this.fedHint)
     this.startFollowing()
   }
 
@@ -422,7 +448,7 @@ export class DovePetMain extends BaseScriptComponent {
     const full = p.stage >= p.maxStages
     const title = full || getTime() < this.grewUntil ? this.grewTitle : this.feedTitle
     const hint = full ? this.fullGrownHint : this.feedHint.replace("{left}", "" + left)
-    Prompts.show(title, hint)
+    this.say(title, hint)
   }
 
   /** The dove hopped onto the user's palm (true) or back down (false). */
@@ -430,19 +456,19 @@ export class DovePetMain extends BaseScriptComponent {
     if (!this.started || this.state.phase !== DovePetPhase.Hatched) return
     this.doveOnHand = onHand
     if (onHand) {
-      Prompts.show(this.onHandTitle, this.onHandHint)
+      this.say(this.onHandTitle, this.onHandHint)
     } else if (this.feedProgress !== null && this.feedProgress.steps > 0) {
       this.showFeedPrompt()
     } else if (this.seedStage === 1) {
-      Prompts.show(this.hatchedTitle(), this.seedsHint)
+      this.say(this.hatchedTitle(), this.seedsHint)
     } else {
-      Prompts.show(this.hatchedTitle(), this.hatchedHint)
+      this.say(this.hatchedTitle(), this.hatchedHint)
     }
   }
 
   private handleAskPalmUp(): void {
     if (!this.started || this.state.phase !== DovePetPhase.Hatched) return
-    Prompts.show(this.hatchedTitle(), this.palmUpHint)
+    this.say(this.hatchedTitle(), this.palmUpHint)
   }
 
   private hatchedTitle(): string {
@@ -476,13 +502,13 @@ export class DovePetMain extends BaseScriptComponent {
       return
     }
     this.skyHole.begin(surface.position, surface.rotation, isNull(this.cameraObject) ? null : this.cameraObject.getTransform())
-    if (!this.externalSpot) Prompts.show(this.walkTitle, this.walkHint)
+    if (!this.externalSpot) this.say(this.walkTitle, this.walkHint)
   }
 
   private handleSkyOpened(): void {
     if (!this.started || this.state.phase !== DovePetPhase.Pick || this.introElement === null) return
     this.sfx("egg_crack")
-    Prompts.show(this.skyTitle, this.skyHint)
+    this.say(this.skyTitle, this.skyHint)
     // The egg is brought to a spot floating in front of the wearer at chest height (storyboard
     // step 4), not onto the floor by the hole, so it is always in view and in reach.
     this.introEggRest = this.picker.placeSingleOnSurface(this.introElement, this.floatSpot(), this.viewerPosition())
@@ -503,11 +529,11 @@ export class DovePetMain extends BaseScriptComponent {
     const mat = this.eggCloudMaterial ? this.eggCloudMaterial : !isNull(this.handSeeds) ? this.handSeeds.baseMaterial : null
     if (!mat) return
     const c = makePuffCloud(egg, mat, "EggCloud")
-    // The egg slot is scaled (x2): undo it, or the cloud comes out far too big and hides the egg.
-    const ws = egg.getTransform().getWorldScale().x
-    const k = ws > 0.001 ? 1 / ws : 1
-    c.getTransform().setLocalPosition(new vec3(0, -CLOUD_UNDER_EGG_CM * k, 0))
-    c.getTransform().setLocalScale(vec3.one().uniformScale((this.eggCloudScale || 1.5) * k))
+    // The puffs reach about 8.4 units up: sink the cloud by its own height so the egg sits ON
+    // top of it, in plain view (on SPECS it was buried inside the cloud).
+    const k = this.eggCloudScale || 1.5
+    c.getTransform().setLocalPosition(new vec3(0, -(8.4 * k - 2), 0))
+    c.getTransform().setLocalScale(vec3.one().uniformScale(k))
     this.eggCloud = c
   }
 
@@ -520,7 +546,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.eggStays = false
     this.eggSeenFor = 0
     this.eggLostFor = 0
-    Prompts.show(this.eggTitle, this.eggHint)
+    this.say(this.eggTitle, this.eggHint)
   }
 
   // --- Phase presentation -----------------------------------------------------
@@ -544,10 +570,10 @@ export class DovePetMain extends BaseScriptComponent {
         break
       case DovePetPhase.Hatching:
         if (element !== null) this.picker.showOnly(element)
-        Prompts.show(this.hatchingTitle, this.hatchingHint)
+        this.say(this.hatchingTitle, this.hatchingHint)
         break
       case DovePetPhase.Hatched:
-        Prompts.show(this.hatchedTitle(), this.hatchedHint)
+        this.say(this.hatchedTitle(), this.hatchedHint)
         break
     }
   }

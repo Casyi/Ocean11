@@ -30,6 +30,8 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     anchorName: false
+    breakDelay: false
+    breakOnChoose: false
     floorCrack: false
     hideCrackLook: false
     opening: false
@@ -48,6 +50,8 @@
       floorCrack: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       hideCrackLook: true
       anchorName: HatchAnchor
+      breakOnChoose: true
+      breakDelay: 1.500000
   ScriptTypes:
     -
       {}
@@ -57,3 +61,5 @@
     - '// @input SceneObject floorCrack {"hint":"The FloorCrack object, whose meshes are hidden when Hide Crack Look is on"}'
     - "// @input bool hideCrackLook = true {\"hint\":\"Hide the old crack's meshes while the opening is used\"}"
     - '// @input string anchorName = "HatchAnchor" {"hint":"Name of the hatch spot object (SpaceAnchors)"}'
+    - '// @input bool breakOnChoose = true {"hint":"ON: the floor breaks a moment after the wearer pinches the spot (no walking up to a crack first)"}'
+    - '// @input float breakDelay = 1.5 {"hint":"Seconds from the pinch to the break (the hint crack shows meanwhile)"}'

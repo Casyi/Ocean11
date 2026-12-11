@@ -251,6 +251,18 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     this.onPickedUpEvent.invoke()
   }
 
+  /** True while the hand holding the seeds is tracked (always in the Preview). */
+  hasHand(): boolean {
+    if (global.deviceInfoSystem.isEditor()) return true
+    if (this.hand === null) return false
+    try {
+      const hand = HandInputData.getInstance().getHand(this.hand)
+      return !!hand && hand.isTracked()
+    } catch (e) {
+      return false
+    }
+  }
+
   /** Between thumb and index of the hand holding the seeds, a little above the palm. */
   private handHoldPoint(): vec3 | null {
     if (this.hand !== null) {

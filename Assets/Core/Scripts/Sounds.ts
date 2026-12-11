@@ -43,7 +43,22 @@ export const Sounds = {
   music(on: boolean): void {
     if (service && !isNull(service)) service.setMusic(on)
   },
+  /** The wearer's own levels (the hand menu), 0..1 of the Lens's set loudness. */
+  setLevels(music: number, sfx: number): void {
+    musicUser = Math.max(0, Math.min(1, music))
+    sfxUser = Math.max(0, Math.min(1, sfx))
+    if (service && !isNull(service)) service.applySfxVolume()
+  },
+  musicLevel(): number {
+    return musicUser
+  },
+  sfxLevel(): number {
+    return sfxUser
+  },
 }
+
+let musicUser = 1
+let sfxUser = 1
 
 const MUSIC_FADE_SEC = 0.7
 const MUSIC_CHECK_SEC = 1
@@ -69,7 +84,7 @@ export class SoundService extends BaseScriptComponent {
 
   @input
   @widget(new SliderWidget(0, 1, 0.05))
-  volume: number = 0.8
+  volume: number = 0.4
 
   @input
   @hint("Hear each sound from where it happens (adds an Audio Listener to the camera if it has none)")
@@ -157,7 +172,7 @@ export class SoundService extends BaseScriptComponent {
     obj.setParent(this.getSceneObject())
     const comp = obj.createComponent("Component.AudioComponent") as AudioComponent
     comp.audioTrack = track
-    comp.volume = Math.max(0, Math.min(1, this.volume))
+    comp.volume = Math.max(0, Math.min(1, this.volume)) * sfxUser
     let spatialOk = false
     if (this.spatial) {
       try {
@@ -183,6 +198,15 @@ export class SoundService extends BaseScriptComponent {
       }
     }
     return comp
+  }
+
+  applySfxVolume(): void {
+    const v = Math.max(0, Math.min(1, this.volume)) * sfxUser
+    for (const k of Object.keys(this.players)) {
+      try {
+        this.players[k].volume = v
+      } catch (e) {}
+    }
   }
 
   setMusic(on: boolean): void {
@@ -216,7 +240,7 @@ export class SoundService extends BaseScriptComponent {
     this.musicLevel = this.musicOn ? Math.min(1, this.musicLevel + step) : Math.max(0, this.musicLevel - step)
     // smoothstep, so the fade has no audible corners
     const l = this.musicLevel * this.musicLevel * (3 - 2 * this.musicLevel)
-    a.volume = Math.max(0, Math.min(1, this.ambienceVolume)) * l
+    a.volume = Math.max(0, Math.min(1, this.ambienceVolume)) * l * musicUser
     if (!this.musicOn && this.musicLevel <= 0 && playing) {
       try {
         a.pause()

@@ -188,9 +188,17 @@ export class FirstSteps extends BaseScriptComponent {
 
     const detected = this.trail.isFloorDetected() || (editor && waited > this.editorWait)
     const floorY = this.trail.getFloorY()
+    Prompts.focusOn(() => this.spot)
     if (!detected || floorY === null) {
-      if (Prompts.current() === null || Prompts.current().title !== "Look at the floor") {
-        Prompts.show("Look at the floor", "Scanning for the floor...")
+      // Searching: the ring shows from the first moment, at a guessed floor 150 cm down where
+      // the wearer looks, breathing, so it's clear the Lens is looking for the floor.
+      this.spot = this.gazeSpot(head, head.y - 150)
+      this.anchors.setAnchorPose(HATCH, this.spot, this.facingBack(head, this.spot))
+      this.anchors.setMarkerVisible(HATCH, true)
+      const breathe = 0.75 + 0.15 * Math.sin(now * 5)
+      this.anchors.getAnchor(HATCH).getTransform().setLocalScale(new vec3(breathe, 1, breathe))
+      if (Prompts.current() === null || Prompts.current().title !== "Looking for the floor...") {
+        Prompts.show("Looking for the floor...", "Look down at the floor around you.")
       }
       return
     }
@@ -201,10 +209,12 @@ export class FirstSteps extends BaseScriptComponent {
       this.spot = this.gazeSpot(head, floorY)
       this.anchors.setAnchorPose(HATCH, this.spot, this.facingBack(head, this.spot))
       this.anchors.setMarkerVisible(HATCH, true)
+      this.anchors.getAnchor(HATCH).getTransform().setLocalScale(vec3.one())
       if (!this.choosing) {
         this.choosing = true
         this.pinched = this.pinched && editor // a pinch made before the floor showed does not count
-        Prompts.show("Floor found", "Look where the egg should come, and pinch.")
+        Sounds.play("egg_select", this.spot)
+        Prompts.show("Floor found!", "Move the circle with your eyes. Pinch to start here.")
         this.log("floor found, waiting for a pinch")
       }
       if (!this.pinched) return
@@ -231,6 +241,7 @@ export class FirstSteps extends BaseScriptComponent {
     this.placeEggs()
     this.trail.printsEnabled = true
     Prompts.show(this.walkPrompt, this.walkHint)
+    Prompts.focusOn(() => this.hatchPosition)
     this.stage = Stage.Walk
     this.stageStart = now
     this.log("floor " + (head.y - this.hatchPosition.y).toFixed(0) + " cm below the head, hatch ring at " + this.hatchPosition.toString())

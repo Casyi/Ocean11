@@ -20,6 +20,8 @@ import { Prompts } from "../../Core/Scripts/Prompts"
 import { Sounds } from "../../Core/Scripts/Sounds"
 import { Floor } from "../../Core/Scripts/Floor"
 import { PhotoCta } from "./PhotoCta"
+import { MagritteSpheres } from "../../World/MagritteSpheres"
+import { AppleInTheWay } from "../../WalkExperience/AppleInTheWay"
 
 const ARRIVE_SEC = 4.5
 const LEAVE_SEC = 3.5
@@ -28,10 +30,10 @@ const FOLD_SEC = 0.8
 // Act 5: the place is a spot of light on the floor this far ahead; reach it and take a picture.
 // The light goes on open floor: rays look for walls ahead and to the sides (Specs world mesh),
 // and the light lands where there is most room, 1 to 2 m away and 60 cm before any wall.
-const PLACE_MAX_CM = 200
-const PLACE_MIN_CM = 100
+const PLACE_MAX_CM = 450 // on SPECS a 1-2 m walk felt like no walk at all
+const PLACE_MIN_CM = 220
 const WALL_GAP_CM = 60
-const PROBE_CM = 280
+const PROBE_CM = 520
 const PROBE_DEG = [0, -25, 25, -50, 50]
 const PROBE_EVERY_SEC = 0.5
 const PLACE_REACHED_CM = 70
@@ -45,7 +47,8 @@ enum Stage {
   Kept,
   Walking, // to the spot of light
   Arrived, // waiting for a picture there
-  Choosing // dove leads: looking for room for the next place
+  Choosing, // dove leads: looking for room for the next place
+  Done // the walk is over (the last stop's photo was taken)
 }
 const CHOOSE_SEC = 1.6 // rays look for room this long before the place is chosen
 
@@ -117,6 +120,28 @@ export class PlaceCourier extends BaseScriptComponent {
   leadDelaySeconds: number = 12
 
   @input
+  @allowUndefined
+  @hint("Magritte objects: one appears at each place the dove leads to (discover it, then the dove leads on)")
+  magritte: MagritteSpheres
+
+  @input
+  @allowUndefined
+  @hint("Scobel's apple (Wait For Stop on): it waits at the second stop and gets in your way")
+  apple: AppleInTheWay
+
+  @input
+  @hint("Seconds after playing with the place's object before the dove leads on")
+  moveOnAfterPlay: number = 6
+
+  @input
+  @hint("Seconds at a place before the dove leads on even if nothing was touched")
+  moveOnAnyway: number = 45
+
+  @input
+  @hint("Test only: start leading this many seconds after start without the chick (0 = off)")
+  testLeadAfter: number = 0
+
+  @input
   debug: boolean = true
 
   private stage = Stage.Waiting
@@ -135,6 +160,14 @@ export class PlaceCourier extends BaseScriptComponent {
   private audio: AudioComponent | null = null
   private marker: SceneObject | null = null
   private placeSpot = vec3.zero()
+  private holeCenter: vec3 | null = null
+  private arrivedAt = -1
+  private playedAt = -1
+  // The walk: a sphere to poke, Scobel's apple, then the photo spot (the last stop).
+  private static readonly STOPS = ["float", "apple", "photo"]
+  private stopKind(): string {
+    return PlaceCourier.STOPS[Math.min(this.visits, PlaceCourier.STOPS.length - 1)]
+  }
   private hitSession: HitTestSession | null = null
   private hitTried = false
   private free: number[] = PROBE_DEG.map(() => PROBE_CM)
@@ -150,6 +183,9 @@ export class PlaceCourier extends BaseScriptComponent {
   onAwake() {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    GameBus.floorOpened.add((a) => {
+      if (a && a.position) this.holeCenter = a.position
+    })
   }
 
   /** Starts the delivery now (demo and test hook). */
@@ -163,6 +199,7 @@ export class PlaceCourier extends BaseScriptComponent {
       print("[PlaceCourier] ERROR cardTemplate must be set")
       return
     }
+    if (this.testLeadAfter > 0) this.armedAt = getTime() + this.testLeadAfter - 2
     const onFollow = () => {
       if (this.armedAt < 0) this.armedAt = getTime()
     }
@@ -172,6 +209,14 @@ export class PlaceCourier extends BaseScriptComponent {
       if (this.stage === Stage.Walking) this.walkHint = "" // refresh the prompt
     })
     GameBus.onPhotoTaken.add(() => this.photoAtPlace())
+    if (this.magritte) {
+      this.magritte.onPlayed(() => {
+        if (this.stage === Stage.Arrived && this.playedAt < 0) {
+          this.playedAt = getTime()
+          Prompts.flash("Strange, isn't it?", "Take a photo any time: left hand, poke Photo", 5)
+        }
+      })
+    }
     this.createEvent("OnDestroyEvent").bind(() => GameBus.chickFollowing.remove(onFollow))
     this.log("ready, the dove comes " + this.delaySeconds + " s after the chick starts following")
   }
@@ -196,6 +241,7 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.stage === Stage.Kept && now - this.lastProbe > PROBE_EVERY_SEC) this.probe(head, now)
     if (this.stage === Stage.Kept && now - this.stageStart > FOLD_SEC + 1.5) this.showPlace(head, now)
     else if (this.stage === Stage.Walking) this.updateWalking(head, now)
+    else if (this.stage === Stage.Arrived && this.doveLeads && this.stopKind() !== "photo") this.updateDiscover(now)
     if (this.marker && this.marker.enabled) this.pulseMarker(now)
     if (this.leaving) this.updateLeaving(now)
   }
@@ -226,6 +272,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.placeDove(p, this.hover.sub(this.from))
     this.hangCard(p)
     if (t < 1) return
+    Prompts.focusOn(() => (this.card ? this.card.getTransform().getWorldPosition() : null))
     Prompts.show("A carrier dove", "Take the message: pinch or touch the picture.")
     this.setStage(Stage.Hovering, now)
   }
@@ -359,6 +406,15 @@ export class PlaceCourier extends BaseScriptComponent {
     const dir = quat.angleAxis((PROBE_DEG[best] * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
     const eye = head.getWorldPosition()
     this.placeSpot = Floor.below(eye.add(dir.uniformScale(dist)))
+    // Never in (or on the rim of) the sky hole.
+    if (this.holeCenter) {
+      const c = this.holeCenter
+      const off = new vec3(this.placeSpot.x - c.x, 0, this.placeSpot.z - c.z)
+      if (off.length < 170) {
+        const u = off.length > 1 ? off.normalize() : dir
+        this.placeSpot = Floor.below(new vec3(c.x + u.x * 170, eye.y, c.z + u.z * 170))
+      }
+    }
     this.walkHint = ""
     this.log("free space " + this.free.map((d, i) => PROBE_DEG[i] + "deg:" + d.toFixed(0)).join(" ") + " -> " + PROBE_DEG[best] + "deg, " + dist.toFixed(0) + " cm")
     this.buildMarker()
@@ -366,10 +422,17 @@ export class PlaceCourier extends BaseScriptComponent {
       this.marker.getTransform().setWorldPosition(this.placeSpot)
       this.marker.enabled = true
     }
+    if (this.doveLeads && this.stopKind() === "apple" && this.apple) {
+      this.apple.waitAt(this.placeSpot)
+      if (this.marker) this.marker.enabled = false // the apple has its own ring
+    }
     if (this.doveLeads) {
       Prompts.show("Follow your dove", "It knows a place.")
       GameBus.doveLead.invoke({ target: this.placeSpot })
-    } else Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+    } else {
+      Prompts.focusOn(() => this.placeSpot)
+      Prompts.show("Walk to the light", "That is where the place is. Bring your chick.")
+    }
     Sounds.play("egg_place", this.placeSpot)
     this.setStage(Stage.Walking, now)
     this.log("place marked at " + this.placeSpot.toString())
@@ -400,15 +463,53 @@ export class PlaceCourier extends BaseScriptComponent {
     // The light has done its job: it stops shining, and the icons show how to take the photo.
     if (this.marker) this.marker.enabled = false
     if (this.doveLeads) GameBus.doveLead.invoke({ target: null }) // the dove lands by the place
-    Prompts.show("You're here!", "Take a photo")
-    PhotoCta.show()
+    this.arrivedAt = now
+    this.playedAt = -1
+    const stop = this.doveLeads ? this.stopKind() : "photo"
+    if (stop === "apple" && this.apple) {
+      Prompts.focusOn(() => this.placeSpot)
+      Prompts.show("An apple is in the way", "Push it, hit it, or pinch and pull it")
+    } else if (stop === "float" && this.magritte) {
+      // One strange thing to discover here, floating at chest height just past the spot.
+      const kind = "float"
+      const away = new vec3(this.placeSpot.x - eye.x, 0, this.placeSpot.z - eye.z)
+      const u = away.length > 1 ? away.normalize() : this.flatForward(head)
+      const at = new vec3(this.placeSpot.x + u.x * 40, Math.max(Floor.y() + 70, eye.y - 45), this.placeSpot.z + u.z * 40)
+      this.magritte.spawnAt(at, kind)
+      Prompts.focusOn(() => at)
+      Prompts.show("Something strange is here", MagritteSpheres.labelFor(kind))
+    } else {
+      Prompts.focusOn(() => this.placeSpot)
+      Prompts.show("You're here!", "Take a photo: left hand, poke Photo")
+    }
     Sounds.play("egg_select", this.placeSpot)
     this.setStage(Stage.Arrived, now)
     this.log("place reached")
   }
 
+  /** At a place: once the wearer has played with its object (or after a while), the dove leads on. */
+  private updateDiscover(now: number) {
+    // The apple counts as played once it has flown to the wearer; give it a little longer.
+    if (this.stopKind() === "apple" && this.apple && this.playedAt < 0 && this.apple.isTriggered()) this.playedAt = now
+    const wait = this.stopKind() === "apple" ? this.moveOnAfterPlay + 8 : this.moveOnAfterPlay
+    const played = this.playedAt >= 0 && now - this.playedAt > wait
+    if (!played && now - this.arrivedAt < this.moveOnAnyway) return
+    if (this.stopKind() === "apple" && this.apple) this.apple.goAway()
+    this.visits++
+    if (this.marker) this.marker.enabled = false
+    Sounds.play("chick_chirp", this.placeSpot)
+    GameBus.placeVisited.invoke()
+    Prompts.flash("Your dove wants to show you more", "Follow it!", 4)
+    this.stage = Stage.Waiting
+    // Lead on after a short breath, not the full wait.
+    this.armedAt = now - Math.max(0, this.leadDelaySeconds - 4)
+    this.walkHint = ""
+    this.log("discovered (visit " + this.visits + "), leading on")
+  }
+
   private photoAtPlace() {
     if (this.stage !== Stage.Arrived) return
+    if (this.doveLeads && this.stopKind() !== "photo") return // photos any time; only the photo stop moves on with one
     this.visits++
     PhotoCta.hide()
     if (this.marker) this.marker.enabled = false
@@ -416,6 +517,13 @@ export class PlaceCourier extends BaseScriptComponent {
     Prompts.flash("Your chick loves this place", "Look at it, it is growing!", 5)
     Sounds.play("chick_chirp", this.placeSpot)
     GameBus.placeVisited.invoke()
+    if (this.doveLeads && this.visits >= PlaceCourier.STOPS.length) {
+      // The last stop: the walk is over. The museum comes when the memory is ready.
+      this.stage = Stage.Done
+      Prompts.flash("Your dove keeps this moment", "A memory is being made. Then poke Museum on your left hand.", 8)
+      this.log("the walk is over")
+      return
+    }
     // The next carrier dove comes after a while, with the next message (or the dove leads on).
     this.stage = Stage.Waiting
     this.armedAt = getTime()
@@ -432,7 +540,7 @@ export class PlaceCourier extends BaseScriptComponent {
   private buildMarker() {
     if (this.marker || !this.markerMaterial) return
     const mat = this.markerMaterial.clone()
-    mat.mainPass.baseColor = new vec4(1.0, 0.75, 0.25, 1)
+    mat.mainPass.baseColor = this.doveLeads ? new vec4(0.55, 0.42, 0.16, 1) : new vec4(1.0, 0.75, 0.25, 1)
     try {
       mat.mainPass.blendMode = BlendMode.Add
       mat.mainPass.depthWrite = false
@@ -462,7 +570,9 @@ export class PlaceCourier extends BaseScriptComponent {
       }
     }
     ring(30, 36, 0.5, 0.5) // the ring on the floor
-    ring(26, 22, 0.5, BEAM_HEIGHT_CM) // the beam
+    // The beam only when nobody leads: with the dove leading it was a huge yellow pillar beside
+    // the wearer (on SPECS). The dove shows the way; a soft ring on the floor marks the place.
+    if (!this.doveLeads) ring(26, 22, 0.5, BEAM_HEIGHT_CM)
     mb.appendVerticesInterleaved(v)
     mb.appendIndices(ix)
     mb.updateMesh()
