@@ -271,6 +271,7 @@ export class DovePetMain extends BaseScriptComponent {
     GameBus.dovePosition = () => (this.state.phase === DovePetPhase.Hatched ? this.hatch.getDovePosition() : null)
     const onGrow = (stage: number) => {
       this.hatch.growUp(stage, 0.35, 3)
+      this.hatch.showScroll(true) // it ate a picture: now it carries a message too
       this.sfx("chick_chirp")
       print("[DovePetMain] the dove ate a picture and grew to stage " + stage)
     }

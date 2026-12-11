@@ -1,0 +1,104 @@
+- !<AssetImportMetadata/19307c5f-71dd-4882-af28-50bad3a500b2>
+  ImportedAssetIds:
+    .hidden/Scroll_Unlit: !<reference> 14be28e5-78be-49f1-9c7e-8ca79953222c
+    .hidden/white: !<reference> 48918196-e500-4036-96a5-7f411d994854
+    26ba073d67b9d0dd: !<reference> 9d3216f5-4191-4a1a-a920-42ee5e1104a0
+    5c2aba2a89892de1: !<reference> 194d20cc-2643-4ec4-9fd8-6085801ccb40
+    62614e118a9cb380: !<reference> adaf2347-dda8-4c41-82a8-cf711c3ef835
+    Materials/Scroll_Unlit: !<reference> 41e7f971-bd49-41dd-a235-76044b47c7d4
+    Materials/Scroll_Unlit|Scroll_Unlit|GraphPassInfo: !<reference> bf02a261-f2ab-418c-bebe-bd17288d2928
+    Meshes/Scroll: !<reference> 00884f81-56ad-49f5-9a14-d1f1bdb48458
+    Scene: !<reference> 71f08829-2dbd-48d9-8ef2-5a257afceaa7
+  ImporterName: FbxImporter
+  PrimaryAsset: !<reference> 71f08829-2dbd-48d9-8ef2-5a257afceaa7
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> 9bc9f10b-47ab-4ac6-8c68-4df688c733a0
+  DependentFiles:
+    []
+  ImporterSettings: !<FbxImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangentsAndBinormals: true
+    RegenerateTangentsAndBinormals: false
+    RegenerateNormalsForSkinnedMeshes: true
+    ImportBlendShapeAnimation: true
+    ImportVertexAnimation: true
+    GeneratePivots: true
+    TriangulateNURBS: true
+    UseLegacyFbxLoader: false
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+      Performance Compression: !<PerformanceCompressionSettings>
+        Level: Medium
+        Mipmap: false
+    ExtensionMappings:
+      mesh: None Compression
+      jpg: Performance Compression
+    Overrides:
+      {}
+- !<RenderMeshVisual/194d20cc-2643-4ec4-6027-9f7a7fe334bf>
+  PrefabRemaps:
+    []
+  Name: component_0
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 41e7f971-bd49-41dd-a235-76044b47c7d4
+  Mesh: !<reference> 00884f81-56ad-49f5-9a14-d1f1bdb48458
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<ObjectPrefabAssetData/9bc9f10b-47ab-4ac6-8c68-4df688c733a0>
+  Prototype: !<ObjectOwner/32081e10-55b7-468b-a78c-6f9f3401c3d0>
+    PackagePath: ""
+    objects:
+      - !<own> 9d3216f5-4191-4a1a-56df-bd11a1eefb5f
+- !<SceneObject/9d3216f5-4191-4a1a-56df-bd11a1eefb5f>
+  PrefabRemaps:
+    []
+  Name: NeckScroll
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> adaf2347-dda8-4c41-7d57-308ee3c107ca
+  Components:
+    []
+- !<SceneObject/adaf2347-dda8-4c41-7d57-308ee3c107ca>
+  PrefabRemaps:
+    []
+  Name: Scroll
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: -90.000000, y: -0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 194d20cc-2643-4ec4-6027-9f7a7fe334bf

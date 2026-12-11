@@ -23,6 +23,7 @@
 
 import { SquishThing } from "../../World/Squish"
 import { Head } from "../../Core/Scripts/Head"
+import { addNeckScroll } from "../../Core/Scripts/Pigeons"
 import { GameBus } from "../../Core/Scripts/GameBus"
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { EggElement } from "./DovePetSceneContracts"
@@ -711,6 +712,13 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.leadStart = getTime()
     this.leadPhase = 3
     this.onChirpEvent.invoke()
+  }
+
+  private neckScroll: SceneObject | null = null
+
+  /** The message scroll round its neck (after it ate its first picture). */
+  showScroll(on: boolean): void {
+    if (this.neckScroll && !isNull(this.neckScroll)) this.neckScroll.enabled = on
   }
 
   /** Back into view: it flies to just in front of the wearer and hovers there, facing them. */
@@ -1888,6 +1896,8 @@ export class DovePetHatchController extends BaseScriptComponent {
       inst.getTransform().setLocalPosition(vec3.zero())
       inst.getTransform().setLocalRotation(quat.quatIdentity())
       this.pigeon = inst
+      // The message scroll, hidden until it eats its first picture (it is a carrier pigeon now).
+      this.neckScroll = addNeckScroll(inst)
       // Poke the chick (later the dove): it squashes. Pull it: it stretches, bursts, grows back.
       this.squish = new SquishThing(holder, 9, inst, null)
       this.squish.radiusFn = () => 9 * (this.doveBaseScale.x / Math.max(0.0001, this.doveOrigScale.x))

@@ -19,6 +19,8 @@ export interface Pigeon {
   setGrowth(g: number): void
   /** Sky bird only: its body shows this picture instead of the sky (e.g. a photo it ate). */
   setPicture(tex: Texture): void
+  /** The message scroll round its neck, on or off. */
+  setScroll(on: boolean): void
 }
 
 import { Head } from "./Head"
@@ -50,6 +52,36 @@ function hideMeshes(obj: SceneObject): void {
 }
 
 /** Finds the first object with this name below obj (inclusive). */
+let scrollPrefab: ObjectPrefab | null = null
+try {
+  scrollPrefab = requireAsset("../../DovePet/NeckScroll/NeckScroll.fbx") as ObjectPrefab
+} catch (e) {
+  print("Pigeons: no neck scroll (" + e + ")")
+}
+
+/**
+ * Hangs the message scroll (Casyi's Neck Scroll) round a pigeon's neck: it is modelled in the
+ * pigeon's own space, so it goes under the pigeon at its origin, then onto the chest bone (it moves
+ * with the animation). Call it right after the pigeon is made (still in its rest pose). Hidden.
+ */
+export function addNeckScroll(pigeonRoot: SceneObject): SceneObject | null {
+  if (!scrollPrefab || !pigeonRoot) return null
+  try {
+    const s = scrollPrefab.instantiate(pigeonRoot)
+    s.name = "NeckScroll"
+    s.getTransform().setLocalPosition(vec3.zero())
+    s.getTransform().setLocalRotation(quat.quatIdentity())
+    s.getTransform().setLocalScale(vec3.one())
+    const chest = findNamed(pigeonRoot, "chest")
+    if (chest) s.setParentPreserveWorldTransform(chest)
+    s.enabled = false
+    return s
+  } catch (e) {
+    print("Pigeons: neck scroll failed (" + e + ")")
+    return null
+  }
+}
+
 function findNamed(obj: SceneObject, name: string): SceneObject | null {
   if (obj.name === name) return obj
   const n = obj.getChildrenCount()
@@ -142,6 +174,7 @@ export const Pigeons = {
       ht.setLocalScale(vec3.one().uniformScale(length / (ADULT_LENGTH_AT_UNIT * birdScale)))
 
       if (opts.sky) makeSky(inst)
+      const scroll = addNeckScroll(inst)
 
       let clipNow = ""
       const pigeon: Pigeon = {
@@ -165,6 +198,9 @@ export const Pigeons = {
           anim.setClipEnabled(target, true)
           anim.playClip(target)
           clipNow = name
+        },
+        setScroll(on: boolean) {
+          if (scroll) scroll.enabled = on
         },
         setGrowth(g: number) {
           if (growth) growth.setGrowth(Math.max(0, Math.min(1, g)))

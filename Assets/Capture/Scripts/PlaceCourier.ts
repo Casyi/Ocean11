@@ -899,6 +899,8 @@ export class PlaceCourier extends BaseScriptComponent {
     this.dove = global.scene.createSceneObject("CarrierDove")
     this.dove.setParent(root)
     this.pigeon = Pigeons.dress(this.dove, { lengthCm: this.doveLengthCm || 40, growth: 1, clip: "Flap", name: "CarrierPigeon", sky: true })
+    // It brings the message: the scroll round its neck.
+    if (this.pigeon) this.pigeon.setScroll(true)
     this.dove.enabled = false
 
     this.card = root.copyWholeHierarchy(this.cardTemplate)
