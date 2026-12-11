@@ -171,6 +171,8 @@ export class HandMenu extends BaseScriptComponent {
       print("HandMenu: Restart armed, poke again to start over")
       return
     }
+    // One poke can fire twice: the confirming poke must come a moment after the first.
+    if (now - this.restartArmedAt < 0.8) return
     this.restartArmedAt = -100
     print("HandMenu: Restart")
     Restarter.restart()

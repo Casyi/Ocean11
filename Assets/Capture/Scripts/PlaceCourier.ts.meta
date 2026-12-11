@@ -38,6 +38,7 @@
     leadDelaySeconds: false
     magritte: false
     markerMaterial: false
+    maxPlaceCm: false
     moveOnAfterPlay: false
     moveOnAnyway: false
     photoFaceName: false
@@ -47,6 +48,7 @@
     placeOrder: false
     placePicture: false
     placeTitles: false
+    roomRadiusCm: false
     testLeadAfter: false
     viewSeconds: false
     voice: false
@@ -87,6 +89,8 @@
       doveLeads: true
       leadDelaySeconds: !<float> 12.000000
       magritte: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      maxPlaceCm: !<float> 450.000000
+      roomRadiusCm: !<float> 250.000000
       apple: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       moveOnAfterPlay: !<float> 6.000000
       moveOnAnyway: !<float> 45.000000
@@ -112,6 +116,8 @@
     - '// @input bool doveLeads = true {"hint":"On: no carrier dove; the pet dove leads the wearer to each place (GameBus.doveLead)"}'
     - '// @input float leadDelaySeconds = 12 {"hint":"Dove leads: seconds after a photo at a place before it leads to the next one"}'
     - '// @input AssignableType_1 magritte {"hint":"Magritte objects: one appears at each place the dove leads to (discover it, then the dove leads on)"}'
+    - '// @input float maxPlaceCm = 450 {"hint":"Farthest a place may be, cm. Lower it for a small room (e.g. 250 in a hotel room)."}'
+    - '// @input float roomRadiusCm = 250 {"hint":"Every place stays within this distance of where the floor broke, cm (keeps the walk inside the room)"}'
     - "// @input AssignableType_2 apple {\"hint\":\"Scobel's apple (Wait For Stop on): it waits at the second stop and gets in your way\"}"
     - "// @input float moveOnAfterPlay = 6 {\"hint\":\"Seconds after playing with the place's object before the dove leads on\"}"
     - '// @input float moveOnAnyway = 45 {"hint":"Seconds at a place before the dove leads on even if nothing was touched"}'

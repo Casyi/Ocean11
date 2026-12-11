@@ -669,12 +669,12 @@
   Enabled: true
   ScriptAsset: !<reference> bd2ea802-2598-4ed0-9853-051aee91433a
   ScriptInputsDefault:
-    {}
+    testRestartAfter: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      {}
+      testRestartAfter: !<float> 0.000000
   ScriptTypes:
     "":
       {}
@@ -2282,8 +2282,7 @@
     doveLengthCm: true
     doveLeads: true
     leadDelaySeconds: true
-    magritte: true
-    apple: true
+    roomRadiusCm: true
     moveOnAfterPlay: true
     moveOnAnyway: true
     testLeadAfter: true
@@ -2319,8 +2318,10 @@
       markerMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
       doveLeads: true
       leadDelaySeconds: !<float> 12.000000
-      magritte: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
-      apple: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      magritte: !<MappingBased.AssignableType_1> 6c115daf-0938-4a27-b758-8d8171557f1b
+      maxPlaceCm: !<float> 300.000000
+      roomRadiusCm: !<float> 250.000000
+      apple: !<MappingBased.AssignableType_2> e8fc1af5-d8e6-400e-90ca-fc430936315b
       moveOnAfterPlay: !<float> 6.000000
       moveOnAnyway: !<float> 45.000000
       testLeadAfter: !<float> 0.000000

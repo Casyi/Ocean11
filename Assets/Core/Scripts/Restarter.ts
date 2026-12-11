@@ -7,6 +7,8 @@
 // makes the next clean copy, so it can restart any number of times.
 // Used by the left-hand menu (HandMenu's Restart button).
 
+import { clearBusForRestart } from "./GameBus"
+
 let current: RestarterComponent | null = null
 
 export const Restarter = {
@@ -20,6 +22,10 @@ export const Restarter = {
 
 @component
 export class RestarterComponent extends BaseScriptComponent {
+  @input
+  @hint("Test only: restart by itself this many seconds after start (0 = off)")
+  testRestartAfter: number = 0
+
   private holder: SceneObject | null = null
   private wanted = false
 
@@ -39,6 +45,11 @@ export class RestarterComponent extends BaseScriptComponent {
     this.createEvent("LateUpdateEvent").bind(() => {
       if (this.wanted) this.doRestart()
     })
+    if (this.testRestartAfter > 0) {
+      const t = this.createEvent("DelayedCallbackEvent")
+      t.bind(() => this.requestRestart())
+      t.reset(this.testRestartAfter)
+    }
   }
 
   requestRestart() {
@@ -53,6 +64,7 @@ export class RestarterComponent extends BaseScriptComponent {
     print("Restarter: starting over")
     const fresh = holder.getChild(0)
     this.holder = null
+    clearBusForRestart()
     area.destroy()
     fresh.setParent(null)
     holder.destroy()

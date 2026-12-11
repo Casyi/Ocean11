@@ -679,6 +679,8 @@ export class FloorCrack extends BaseScriptComponent {
       pass.baseTex = frozen
       pass.picture = 1
       this.log("the floor's picture is on the slabs")
+      // The picture is frozen: let go of the camera so it does not keep streaming all session.
+      this.cameraTexture = null
       return true
     } catch (e) {
       return false

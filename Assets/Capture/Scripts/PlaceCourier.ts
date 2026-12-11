@@ -34,7 +34,9 @@ const PLACE_MAX_CM = 450 // on SPECS a 1-2 m walk felt like no walk at all
 const PLACE_MIN_CM = 220
 const WALL_GAP_CM = 60
 const PROBE_CM = 520
-const PROBE_DEG = [0, -25, 25, -50, 50]
+// Ahead first, then the sides, then behind: in a small room the way on may be behind the wearer.
+const PROBE_DEG = [0, -25, 25, -50, 50, -90, 90, -135, 135, 180]
+const PLACE_NEAREST_CM = 90 // a small room: the place may be this close, never beyond a wall
 const PROBE_EVERY_SEC = 0.5
 const PLACE_REACHED_CM = 70
 const BEAM_HEIGHT_CM = 140
@@ -125,6 +127,14 @@ export class PlaceCourier extends BaseScriptComponent {
   magritte: MagritteSpheres
 
   @input
+  @hint("Farthest a place may be, cm. Lower it for a small room (e.g. 250 in a hotel room).")
+  maxPlaceCm: number = 450
+
+  @input
+  @hint("Every place stays within this distance of where the floor broke, cm (keeps the walk inside the room)")
+  roomRadiusCm: number = 250
+
+  @input
   @allowUndefined
   @hint("Scobel's apple (Wait For Stop on): it waits at the second stop and gets in your way")
   apple: AppleInTheWay
@@ -213,7 +223,7 @@ export class PlaceCourier extends BaseScriptComponent {
       this.magritte.onPlayed(() => {
         if (this.stage === Stage.Arrived && this.playedAt < 0) {
           this.playedAt = getTime()
-          Prompts.flash("Strange, isn't it?", "Take a photo any time: left hand, poke Photo", 5)
+          Prompts.flash("Strange, isn't it?", "Look at it a moment.", 3)
         }
       })
     }
@@ -392,28 +402,40 @@ export class PlaceCourier extends BaseScriptComponent {
 
   private showPlace(head: Transform, now: number) {
     if (now - this.lastProbe > 2) this.probe(head, now)
-    // Most room wins; straight ahead is preferred a little.
+    // Every place stays near the spot where the floor broke (inside the room, as the wearer chose
+    // it), never past a wall the rays found, and never in the sky hole. Ahead is preferred.
+    const far = Math.max(PLACE_NEAREST_CM, this.maxPlaceCm || PLACE_MAX_CM)
+    const eye = head.getWorldPosition()
+    const home = this.holeCenter
+    const radius = Math.max(150, this.roomRadiusCm || 250)
+    const fits = (p: vec3): boolean => {
+      if (!home) return true
+      const d = new vec3(p.x - home.x, 0, p.z - home.z).length
+      return d <= radius && d >= 120
+    }
     let best = 0
+    let bestDist = PLACE_NEAREST_CM
     let bestScore = -1e9
     PROBE_DEG.forEach((deg, i) => {
-      const score = this.free[i] - Math.abs(deg) * 0.6
+      const dir = quat.angleAxis((deg * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
+      let d = Math.min(far, this.free[i] - WALL_GAP_CM)
+      while (d >= PLACE_NEAREST_CM && !fits(eye.add(dir.uniformScale(d)))) d -= 20
+      const ok = d >= PLACE_NEAREST_CM
+      const score = (ok ? d : -1000) - Math.abs(deg) * 0.8
       if (score > bestScore) {
         bestScore = score
         best = i
+        bestDist = ok ? d : PLACE_NEAREST_CM
       }
     })
-    const dist = Math.max(PLACE_MIN_CM, Math.min(PLACE_MAX_CM, this.free[best] - WALL_GAP_CM))
+    const dist = bestDist
     const dir = quat.angleAxis((PROBE_DEG[best] * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
-    const eye = head.getWorldPosition()
     this.placeSpot = Floor.below(eye.add(dir.uniformScale(dist)))
-    // Never in (or on the rim of) the sky hole.
-    if (this.holeCenter) {
-      const c = this.holeCenter
-      const off = new vec3(this.placeSpot.x - c.x, 0, this.placeSpot.z - c.z)
-      if (off.length < 170) {
-        const u = off.length > 1 ? off.normalize() : dir
-        this.placeSpot = Floor.below(new vec3(c.x + u.x * 170, eye.y, c.z + u.z * 170))
-      }
+    if (home && !fits(this.placeSpot)) {
+      // Nothing fitted from here: a spot on the circle around home, on the wearer's side.
+      const away = new vec3(eye.x - home.x, 0, eye.z - home.z)
+      const u = away.length > 1 ? away.normalize() : dir
+      this.placeSpot = Floor.below(new vec3(home.x + u.x * 170, eye.y, home.z + u.z * 170))
     }
     this.walkHint = ""
     this.log("free space " + this.free.map((d, i) => PROBE_DEG[i] + "deg:" + d.toFixed(0)).join(" ") + " -> " + PROBE_DEG[best] + "deg, " + dist.toFixed(0) + " cm")
@@ -480,7 +502,7 @@ export class PlaceCourier extends BaseScriptComponent {
       Prompts.show("Something strange is here", MagritteSpheres.labelFor(kind))
     } else {
       Prompts.focusOn(() => this.placeSpot)
-      Prompts.show("You're here!", "Take a photo: left hand, poke Photo")
+      Prompts.show("One last picture, so it remembers", "Turn your left palm to you, poke Photo")
     }
     Sounds.play("egg_select", this.placeSpot)
     this.setStage(Stage.Arrived, now)
@@ -488,28 +510,57 @@ export class PlaceCourier extends BaseScriptComponent {
   }
 
   /** At a place: once the wearer has played with its object (or after a while), the dove leads on. */
+  private askedPhotoAt = -1
+
+  /** At a stop: play with its object, then a picture so the dove remembers it; the picture leads on. */
   private updateDiscover(now: number) {
     // The apple counts as played once it has flown to the wearer; give it a little longer.
     if (this.stopKind() === "apple" && this.apple && this.playedAt < 0 && this.apple.isTriggered()) this.playedAt = now
     const wait = this.stopKind() === "apple" ? this.moveOnAfterPlay + 8 : this.moveOnAfterPlay
     const played = this.playedAt >= 0 && now - this.playedAt > wait
-    if (!played && now - this.arrivedAt < this.moveOnAnyway) return
+    if (this.askedPhotoAt < 0 && (played || now - this.arrivedAt > 20)) this.askPhoto(now)
+    // Nobody takes the picture: the dove leads on anyway after a while.
+    if (now - this.arrivedAt > this.moveOnAnyway + 15) this.leadOn(now, "no picture taken")
+  }
+
+  private askPhoto(now: number) {
+    this.askedPhotoAt = now
+    Prompts.focusOn(() => this.placeSpot)
+    Prompts.show("Take a picture, so it remembers", "Turn your left palm to you, poke Photo")
+    this.log("asking for a picture")
+  }
+
+  /** The dove leads to the next stop, or the walk ends after the last one. */
+  private leadOn(now: number, why: string) {
     if (this.stopKind() === "apple" && this.apple) this.apple.goAway()
     this.visits++
+    this.askedPhotoAt = -1
     if (this.marker) this.marker.enabled = false
     Sounds.play("chick_chirp", this.placeSpot)
     GameBus.placeVisited.invoke()
-    Prompts.flash("Your dove wants to show you more", "Follow it!", 4)
+    if (this.visits >= PlaceCourier.STOPS.length) {
+      // The last stop: the walk is over. The museum comes when the memory is ready.
+      this.stage = Stage.Done
+      Prompts.flash("Your dove keeps these moments", "Memories are being made. Then poke Museum on your left hand.", 8)
+      this.log("the walk is over (" + why + ")")
+      return
+    }
+    if (why === "picture taken") Prompts.flash("Your dove keeps this place", "It ate your picture. Follow it to the next one.", 5)
+    else Prompts.flash("Your dove wants to show you more", "Follow it!", 4)
     this.stage = Stage.Waiting
     // Lead on after a short breath, not the full wait.
     this.armedAt = now - Math.max(0, this.leadDelaySeconds - 4)
     this.walkHint = ""
-    this.log("discovered (visit " + this.visits + "), leading on")
+    this.log("stop " + this.visits + " done (" + why + "), leading on")
   }
 
   private photoAtPlace() {
     if (this.stage !== Stage.Arrived) return
-    if (this.doveLeads && this.stopKind() !== "photo") return // photos any time; only the photo stop moves on with one
+    if (this.doveLeads) {
+      // Every stop: the dove eats the picture, then leads on.
+      this.leadOn(getTime(), "picture taken")
+      return
+    }
     this.visits++
     PhotoCta.hide()
     if (this.marker) this.marker.enabled = false
