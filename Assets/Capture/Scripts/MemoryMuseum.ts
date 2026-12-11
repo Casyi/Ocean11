@@ -174,8 +174,17 @@ export class MemoryMuseum extends BaseScriptComponent {
   }
 
   private addSpatialImage(root: SceneObject, photo: Texture): void {
-    const template = SpatialMemoryArea.template
-    if (!template || isNull(template) || !SpatialMemoryArea.hasToken()) return
+    // The template's own area (PlaceView) is switched off, so its script never sets it: find it by name.
+    let template = SpatialMemoryArea.template
+    if (!template || isNull(template)) template = findByName("SpatialImage")
+    if (!template || isNull(template)) {
+      print("[MemoryMuseum] no SpatialImage template in the scene: the pictures stay flat")
+      return
+    }
+    if (!SpatialMemoryArea.hasToken()) {
+      print("[MemoryMuseum] no Snap token: the pictures stay flat")
+      return
+    }
     try {
       const sp = root.copyWholeHierarchy(template)
       sp.name = "PaintingSpatialImage"
@@ -317,9 +326,7 @@ export class MemoryMuseum extends BaseScriptComponent {
       return
     }
     if (!entry.memory) {
-      if (entry.state === "photo") return // a picture only: nothing to step into
-      Prompts.flash(entry.state === "failed" ? "This photo has no memory" : "This memory isn't ready yet",
-        entry.state === "failed" ? "The server could not make it" : "It is still being made", 3)
+      // A picture without its memory (yet): nothing to step into, and nothing said about it.
       return
     }
     print("[MemoryMuseum] stepping into " + id)
@@ -491,7 +498,8 @@ export class MemoryMuseum extends BaseScriptComponent {
     for (const p of this.paintings) {
       if (!p.label) continue
       const e = this.entry(p.id)
-      const text = !e ? "" : e.state === "photo" ? "" : e.memory ? "Ready: pinch to step in" : e.state === "failed" ? "No memory" : "Making the memory" + (e.note ? " (" + e.note + ")" : "...")
+      // Only a ready memory says something; nothing under the others (no "No memory", Justin 11 Dec).
+      const text = e && e.memory ? "Pinch to step in" : ""
       if (p.label.text !== text) p.label.text = text
     }
   }
@@ -532,4 +540,21 @@ export class MemoryMuseum extends BaseScriptComponent {
     for (const it of its) it.enabled = false
     for (let i = 0; i < obj.getChildrenCount(); i++) this.removeInteraction(obj.getChild(i))
   }
+}
+
+/** The first scene object with this name, searching the whole scene (enabled or not). */
+function findByName(name: string): SceneObject | null {
+  const walk = (o: SceneObject): SceneObject | null => {
+    if (o.name === name) return o
+    for (let i = 0; i < o.getChildrenCount(); i++) {
+      const f = walk(o.getChild(i))
+      if (f) return f
+    }
+    return null
+  }
+  for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
+    const f = walk(global.scene.getRootObject(i))
+    if (f) return f
+  }
+  return null
 }
