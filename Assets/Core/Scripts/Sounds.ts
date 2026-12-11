@@ -13,6 +13,7 @@
 
 import { GameBus, SfxArgs } from "./GameBus"
 import { Head } from "./Head"
+import { IK } from "InteractionKit.lspkg/IK"
 
 let service: SoundService | null = null
 
@@ -68,6 +69,8 @@ let sfxUser = 1
 
 const MUSIC_FADE_SEC = 0.7
 const MUSIC_CHECK_SEC = 1
+const HOLD_POP_SEC = 0.3
+const HOVER_GAP_SEC = 0.35
 
 @component
 export class SoundService extends BaseScriptComponent {
@@ -193,7 +196,76 @@ export class SoundService extends BaseScriptComponent {
       }
       this.createEvent("UpdateEvent").bind(() => this.updateMusic())
     }
+    this.createEvent("UpdateEvent").bind(() => this.updateTouches())
     print("Sounds: ready, " + (Object.keys(this.players).length + Object.keys(this.pending).length) + " sounds")
+  }
+
+  // ---- Every interaction makes a sound: each Interactable in the Lens (ours and the teammates')
+  // clicks when pressed, pops when held, swishes when let go after a hold, ticks softly on hover.
+  private hooked = new Set<any>()
+  private held: { at: number; obj: SceneObject; popped: boolean; id: any }[] = []
+  private nextScan = 0
+  private lastHover = 0
+
+  private updateTouches(): void {
+    const now = getTime()
+    if (now >= this.nextScan) {
+      this.nextScan = now + 1
+      this.hookInteractables()
+    }
+    for (const h of this.held) {
+      if (!h.popped && now - h.at > HOLD_POP_SEC) {
+        h.popped = true
+        this.playAtObj("grab", h.obj)
+      }
+    }
+  }
+
+  private hookInteractables(): void {
+    let list: any = null
+    try {
+      list = IK.InteractionManager.interactables
+    } catch (e) {
+      return
+    }
+    if (!list) return
+    list.forEach((it: any) => {
+      if (!it || this.hooked.has(it)) return
+      this.hooked.add(it)
+      try {
+        const obj: SceneObject = it.sceneObject
+        it.onTriggerStart.add(() => {
+          this.playAtObj("ui_press", obj)
+          this.held = this.held.filter((h) => h.id !== it)
+          this.held.push({ at: getTime(), obj: obj, popped: false, id: it })
+        })
+        const end = () => {
+          const h = this.held.filter((x) => x.id === it)[0]
+          this.held = this.held.filter((x) => x.id !== it)
+          if (h && h.popped) this.playAtObj("release", obj)
+        }
+        it.onTriggerEnd.add(end)
+        if (it.onTriggerCanceled) it.onTriggerCanceled.add(end)
+        it.onHoverEnter.add(() => {
+          const t = getTime()
+          if (t - this.lastHover < HOVER_GAP_SEC) return
+          this.lastHover = t
+          this.playAtObj("ui_hover", obj)
+        })
+      } catch (e) {
+        // an interactable without these events just stays silent
+      }
+    })
+  }
+
+  private playAtObj(name: string, obj: SceneObject): void {
+    let pos: vec3 | null = null
+    try {
+      if (obj && !isNull(obj)) pos = obj.getTransform().getWorldPosition()
+    } catch (e) {
+      pos = null
+    }
+    this.play(name, pos)
   }
 
   private makePlayer(name: string, track: AudioTrackAsset): AudioComponent {

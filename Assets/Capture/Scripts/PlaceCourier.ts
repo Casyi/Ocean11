@@ -259,6 +259,7 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.testLeadAfter > 0) this.armedAt = getTime() + this.testLeadAfter - 2
     // The title, for 3 seconds as the Lens starts (Docs/TEXT_HINTS.md).
     Prompts.flash("Le Pigeon Voyageur", "For the birds that carried our messages home.", 3)
+    Sounds.play("title_chime")
     const arrow = new WalkCloudArrow()
     if (arrow.build(this.getSceneObject(), ARROW_SIZE_CM)) this.arrow = arrow
     else this.log("no cloud arrow: the prompt alone guides the walk")
@@ -587,7 +588,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.log("arrived at " + this.placeTitle())
     // Every stop is a photo stop: the picture is asked for right away.
     this.askPhoto(now)
-    Sounds.play("egg_select", this.placeSpot)
+    Sounds.play("place_reached", this.placeSpot)
     StoryVoice.say(18)
     if (WALK_PLACES[this.visits % WALK_PLACES.length].key === "Pigeon Soldier") StoryVoice.say(23)
     this.setStage(Stage.Arrived, now)
@@ -720,6 +721,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.log("chose " + which)
     if (which === "home" || this.isLastStop()) {
       Prompts.flash("See you next time.", "", 3)
+      Sounds.play("goodbye")
       this.visits++
       GameBus.placeVisited.invoke()
       this.goHome(getTime())

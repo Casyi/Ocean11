@@ -162,7 +162,6 @@ export class HandMenu extends BaseScriptComponent {
     const now = getTime()
     if (now - this.museumAt < 1) return // one poke can fire twice
     this.museumAt = now
-    Sounds.play("egg_select")
     print("HandMenu: Museum")
     GameBus.museumToggle.invoke()
   }
@@ -188,7 +187,6 @@ export class HandMenu extends BaseScriptComponent {
     if (now - this.pressedAt < PRESS_COOLDOWN_SEC || this.shown < 0.5) return
     this.pressedAt = now
     print("HandMenu: Photo pressed")
-    if (this.button) Sounds.play("egg_select", this.button.getTransform().getWorldPosition())
     GameBus.requestCapture.invoke()
   }
 

@@ -25,6 +25,7 @@ export class SquishThing {
   radius: number
   sphere: RenderMesh | null
   base: vec3
+  private stretchHeard = false
   private pressT = -1
   private pressAt: vec3 | null = null
   private pull = vec3.zero()
@@ -67,6 +68,7 @@ export class SquishThing {
     inter.onTriggerStart.add((e: any) => {
       if (this.burstT >= 0) return
       this.pressT = 0
+      this.stretchHeard = false
       this.pressAt = this.point(e)
       this.pull = vec3.zero()
     })
@@ -74,6 +76,10 @@ export class SquishThing {
       if (this.pressT < 0) return
       const p = this.point(e)
       if (p && this.pressAt) this.pull = p.sub(this.pressAt)
+      if (!this.stretchHeard && this.pull.length > 6) {
+        this.stretchHeard = true
+        Sounds.play("stretch", this.holder.getTransform().getWorldPosition())
+      }
     })
     const end = () => {
       if (this.pressT < 0) return
