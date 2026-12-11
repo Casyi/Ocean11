@@ -19,6 +19,7 @@
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { Interactor, InteractorInputType } from "InteractionKit.lspkg/Core/Interactor/Interactor"
 import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData"
+import { PalmState } from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
 import { sphere } from "./DovePetHatchEffects"
 import { Head } from "../../Core/Scripts/Head"
@@ -32,6 +33,7 @@ const CLOUD_HAND_RADIUS_CM = 20 // palm this close (sideways) under the cloud co
 const CLOUD_HAND_BELOW_MIN_CM = 4
 const CLOUD_HAND_BELOW_MAX_CM = 60
 const CLOUD_HAND_HOLD_SEC = 0.3 // the hand stays under it this long
+const CLOUD_OVER_PALM_CM = 14 // an open palm held out: the little cloud comes to hang this far above it
 const SEED_FALL_SEC = 0.45
 const CLOUD_LEAVE_SEC = 2.0
 const CLOUD_HIT_RADIUS_CM = 16 // pinch/poke the cloud as well (and in the Preview)
@@ -409,7 +411,9 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     const ct = this.cloud.getTransform()
     const t = now - this.cloudStart
     const bob = new vec3(0, 1.5 * Math.sin(now * 1.7), 0)
-    const target = this.hoverAt ? this.hoverAt() : this.cloudFrom
+    // An open palm held out: the little cloud comes over the hand and rains the feed into it.
+    const palm = this.openPalm()
+    const target = palm !== null ? palm.add(new vec3(0, CLOUD_OVER_PALM_CM, 0)) : this.hoverAt ? this.hoverAt() : this.cloudFrom
     if (this.cloudState === Cloud.Flying && !Head.sees(this.cloudPos, 40) && !Head.sees(target, 40)) {
       // Out of view: the cloud waits where it is until the wearer looks.
       this.cloudStart += getDeltaTime()
@@ -424,7 +428,7 @@ export class DovePetHandSeeds extends BaseScriptComponent {
       }
     } else if (this.cloudState === Cloud.Waiting) {
       // Stays in front of the wearer, drifting softly.
-      this.cloudPos = vec3.lerp(this.cloudPos, target, 0.04)
+      this.cloudPos = vec3.lerp(this.cloudPos, target, palm !== null ? 0.12 : 0.04)
       this.setCloudSize(1)
       const hand = this.handUnderCloud()
       if (hand !== null) {
@@ -445,6 +449,23 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     }
     ct.setWorldPosition(this.cloudPos.add(bob))
     if (this.adopted === null) ct.setLocalRotation(quat.angleAxis(now * 0.15, vec3.up()))
+  }
+
+  /** The middle of a tracked, open palm turned toward the wearer (held out, palm up), or null. */
+  private openPalm(): vec3 | null {
+    const sides: ("left" | "right")[] = ["right", "left"]
+    for (const side of sides) {
+      try {
+        const hand = HandInputData.getInstance().getHand(side)
+        if (!hand || !hand.isTracked() || hand.isPinching()) continue
+        if (hand.palmState !== PalmState.Flat || !hand.isFacingCamera()) continue
+        const palm = hand.getPalmCenter()
+        if (palm) return palm
+      } catch (e) {
+        return null
+      }
+    }
+    return null
   }
 
   /** A tracked palm held under the cloud: "left" / "right", or null. */
