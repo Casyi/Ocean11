@@ -485,6 +485,11 @@ export class PlaceCourier extends BaseScriptComponent {
       this.apple.waitAt(this.placeSpot)
       if (this.marker) this.marker.enabled = false // the apple has its own ring
     }
+    if (this.doveLeads && this.stopKind() === "float" && this.breadTable) {
+      // The table stands there from the start: the wearer sees it and knows where to go.
+      this.breadTable.begin(this.placeSpot, eye)
+      if (this.marker) this.marker.enabled = false
+    }
     if (this.doveLeads) {
       Prompts.show("Follow your dove", "It knows a place.")
       GameBus.doveLead.invoke({ target: this.placeSpot })
@@ -533,7 +538,8 @@ export class PlaceCourier extends BaseScriptComponent {
       // the sky birds come to eat, then the dove lands on the table and asks for a picture.
       GameBus.photoToBird = true
       const spot = this.placeSpot
-      this.breadTable.begin(spot, eye, {
+      if (!this.breadTable.isActive()) this.breadTable.begin(spot, eye)
+      this.breadTable.arm({
         onBaguette: () => {
           Prompts.focusOn(() => spot)
           Prompts.show("A baguette!", "Now poke it")

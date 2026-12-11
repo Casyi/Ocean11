@@ -58,6 +58,11 @@ export class BreadTable extends BaseScriptComponent {
   material: Material
 
   @input
+  @allowUndefined
+  @hint("A Text to copy for the line above the bread")
+  labelTemplate: Text
+
+  @input
   @hint("TEST: build the table in front of you 2 s after start and play it through by itself")
   testAtStart: boolean = false
 
@@ -80,6 +85,20 @@ export class BreadTable extends BaseScriptComponent {
   private onBaguette: (() => void) | null = null
   private onEating: (() => void) | null = null
   private lastPoke = -10
+  private label: SceneObject | null = null
+
+  /** The callbacks for when the wearer is at the table (the table itself is already standing there). */
+  arm(cb: { onBaguette?: () => void; onEating?: () => void }): void {
+    this.onBaguette = cb.onBaguette || null
+    this.onEating = cb.onEating || null
+  }
+
+  private say(text: string): void {
+    if (!this.label || isNull(this.label)) return
+    this.label.enabled = text !== ""
+    const t = this.label.getComponent("Component.Text") as Text
+    if (t) t.text = text
+  }
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
@@ -149,6 +168,15 @@ export class BreadTable extends BaseScriptComponent {
     inter.onTriggerEnd.add(release)
     inter.onTriggerCanceled.add(release)
     this.bread = bread
+    if (this.labelTemplate) {
+      // The line above the bread: seen from afar, so the wearer knows what the table is for.
+      const l = root.copySceneObject(this.labelTemplate.getSceneObject())
+      l.name = "BreadLabel"
+      l.getTransform().setLocalPosition(new vec3(0, TABLE_TOP_CM + 32, 0))
+      l.getTransform().setWorldScale(this.labelTemplate.getSceneObject().getTransform().getWorldScale().uniformScale(2.2))
+      this.label = l
+      this.say("Pinch the bread and pull")
+    }
     this.stage = 1
     this.stageT = 0
     print("[BreadTable] a table with a bread at " + this.topCenter.toString())
@@ -172,6 +200,7 @@ export class BreadTable extends BaseScriptComponent {
     this.root = null
     this.bread = null
     this.breadBody = null
+    this.label = null
     this.birds = []
     this.crumbs = []
     this.stage = 0
@@ -205,6 +234,7 @@ export class BreadTable extends BaseScriptComponent {
   }
 
   private dropCrumbs(): void {
+    this.say("")
     this.stage = 4
     this.stageT = 0
     Sounds.play("egg_crack", this.topCenter)
@@ -243,6 +273,7 @@ export class BreadTable extends BaseScriptComponent {
     const dt = Math.min(0.05, getDeltaTime())
     const now = getTime()
     this.stageT += dt
+    if (this.label && !isNull(this.label)) this.label.getTransform().setWorldRotation(Head.faceUser(this.label.getTransform().getWorldPosition()))
     const bt = this.breadBody ? this.breadBody.getTransform() : null
     if (this.stage === 1 && bt) {
       // Stretch: longer along the table while pulled, a springy wobble back when let go.
@@ -268,6 +299,7 @@ export class BreadTable extends BaseScriptComponent {
         bt.setLocalScale(this.scaleFor(BAGUETTE))
         this.stage = 3
         this.stageT = 0
+        this.say("Poke it")
         if (this.onBaguette) this.onBaguette()
       }
     }

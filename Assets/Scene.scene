@@ -2281,6 +2281,7 @@
     "":
       sphereMesh: !<reference.RenderMesh> ee06c70a-ca3f-459c-8883-dcfcac1553d2
       material: !<reference.Material> 55a21c28-096f-45d1-9ad8-461c21d3a3cd
+      labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
       testAtStart: false
   ScriptTypes:
     "":
