@@ -34,7 +34,9 @@ const PLACE_MAX_CM = 450 // on SPECS a 1-2 m walk felt like no walk at all
 const PLACE_MIN_CM = 220
 const WALL_GAP_CM = 60
 const PROBE_CM = 520
-const PROBE_DEG = [0, -25, 25, -50, 50]
+// Ahead first, then the sides, then behind: in a small room the way on may be behind the wearer.
+const PROBE_DEG = [0, -25, 25, -50, 50, -90, 90, -135, 135, 180]
+const PLACE_NEAREST_CM = 90 // a small room: the place may be this close, never beyond a wall
 const PROBE_EVERY_SEC = 0.5
 const PLACE_REACHED_CM = 70
 const BEAM_HEIGHT_CM = 140
@@ -123,6 +125,10 @@ export class PlaceCourier extends BaseScriptComponent {
   @allowUndefined
   @hint("Magritte objects: one appears at each place the dove leads to (discover it, then the dove leads on)")
   magritte: MagritteSpheres
+
+  @input
+  @hint("Farthest a place may be, cm. Lower it for a small room (e.g. 250 in a hotel room).")
+  maxPlaceCm: number = 450
 
   @input
   @allowUndefined
@@ -392,17 +398,21 @@ export class PlaceCourier extends BaseScriptComponent {
 
   private showPlace(head: Transform, now: number) {
     if (now - this.lastProbe > 2) this.probe(head, now)
-    // Most room wins; straight ahead is preferred a little.
+    // Most room wins; ahead is preferred, turning round costs a little.
+    const far = Math.max(PLACE_NEAREST_CM, this.maxPlaceCm || PLACE_MAX_CM)
     let best = 0
     let bestScore = -1e9
     PROBE_DEG.forEach((deg, i) => {
-      const score = this.free[i] - Math.abs(deg) * 0.6
+      const room = Math.min(this.free[i] - WALL_GAP_CM, far)
+      const score = room - Math.abs(deg) * 0.8
       if (score > bestScore) {
         bestScore = score
         best = i
       }
     })
-    const dist = Math.max(PLACE_MIN_CM, Math.min(PLACE_MAX_CM, this.free[best] - WALL_GAP_CM))
+    // Never past a wall: the place stays WALL_GAP_CM short of the nearest hit in that direction.
+    const room = this.free[best] - WALL_GAP_CM
+    const dist = Math.max(PLACE_NEAREST_CM, Math.min(far, room, Math.max(PLACE_MIN_CM, room)))
     const dir = quat.angleAxis((PROBE_DEG[best] * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
     const eye = head.getWorldPosition()
     this.placeSpot = Floor.below(eye.add(dir.uniformScale(dist)))
@@ -410,9 +420,9 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.holeCenter) {
       const c = this.holeCenter
       const off = new vec3(this.placeSpot.x - c.x, 0, this.placeSpot.z - c.z)
-      if (off.length < 170) {
+      if (off.length < 120) {
         const u = off.length > 1 ? off.normalize() : dir
-        this.placeSpot = Floor.below(new vec3(c.x + u.x * 170, eye.y, c.z + u.z * 170))
+        this.placeSpot = Floor.below(new vec3(c.x + u.x * 120, eye.y, c.z + u.z * 120))
       }
     }
     this.walkHint = ""
