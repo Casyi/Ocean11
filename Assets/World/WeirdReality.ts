@@ -755,7 +755,7 @@ export class WeirdReality extends BaseScriptComponent {
   private makeThing(kind: string, sizeCm: number): SceneObject {
     const o = global.scene.createSceneObject("Thing_" + kind)
     o.setParent(this.root)
-    const prefab = kind === "eye" ? this.eyePrefab : kind === "face" ? this.faceSpherePrefab : kind === "hat" ? this.hatPrefab : kind === "cloud" ? this.cloudPrefab : kind === "cage" ? this.cagePrefab : null
+    const prefab = kind === "eye" ? this.eyePrefab : kind === "face" ? this.faceSpherePrefab : kind === "hat" ? this.hatPrefab : kind === "cloud" ? this.cloudPrefab : kind === "cage" ? this.cagePrefab : kind === "apple" ? this.applePrefab : null
     if (prefab) {
       const holder = global.scene.createSceneObject("Model")
       holder.setParent(o)
@@ -903,7 +903,15 @@ export class WeirdReality extends BaseScriptComponent {
       root.getTransform().setWorldPosition(home)
       const pic = (i * 2) % this.cloudMats.length
       const puffs: RenderMeshVisual[] = []
-      const shape = [[0, 0, 0, 46], [-26, -6, 4, 34], [27, -5, -3, 36], [8, 12, -6, 30], [-12, 8, 10, 26]]
+      if (this.cloudPrefab) {
+        // The cloud model, dressed in the picture.
+        const holder = global.scene.createSceneObject("Model")
+        holder.setParent(root)
+        this.fit(holder, this.cloudPrefab, 90, false)
+        this.collectVisuals(holder, puffs)
+        for (const v of puffs) v.mainMaterial = this.cloudMats[pic]
+      }
+      const shape = puffs.length > 0 ? [] : [[0, 0, 0, 46], [-26, -6, 4, 34], [27, -5, -3, 36], [8, 12, -6, 30], [-12, 8, 10, 26]]
       for (const q of shape) {
         const o = this.part(root, "Puff", new vec3(q[0], q[1], q[2]), new vec3(q[3], q[3] * 0.82, q[3] * 0.85), new vec4(1, 1, 1, 1), this.cloudMats[pic])
         puffs.push(o.getComponent("Component.RenderMeshVisual") as RenderMeshVisual)
@@ -1002,6 +1010,12 @@ export class WeirdReality extends BaseScriptComponent {
     o.getTransform().setLocalPosition(localPos)
     o.getTransform().setLocalScale(new vec3(sizeCm.x * k, sizeCm.y * k, sizeCm.z * k))
     return o
+  }
+
+  private collectVisuals(o: SceneObject, out: RenderMeshVisual[]): void {
+    const vs = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+    for (const v of vs) out.push(v)
+    for (let i = 0; i < o.getChildrenCount(); i++) this.collectVisuals(o.getChild(i), out)
   }
 
   private findAnim(o: SceneObject): AnimationPlayer | null {
