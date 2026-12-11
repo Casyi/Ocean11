@@ -242,6 +242,20 @@ export class DovePetMain extends BaseScriptComponent {
       } else this.hatch.stopLead()
     }
     GameBus.doveLead.add(onLead)
+    const onAway = () => {
+      this.hatch.flyAway()
+      print("[DovePetMain] the dove flies off: the wearer plays alone")
+    }
+    const onBack = () => {
+      this.hatch.comeBack()
+      print("[DovePetMain] the dove comes back into view")
+    }
+    GameBus.doveAway.add(onAway)
+    GameBus.doveBack.add(onBack)
+    this.createEvent("OnDestroyEvent").bind(() => {
+      GameBus.doveAway.remove(onAway)
+      GameBus.doveBack.remove(onBack)
+    })
     this.hatch.onLeadWaiting.add((w) => GameBus.doveWaiting.invoke(w))
     // C feeds the dove the pictures taken at each stop: it shows where the dove is, and it grows.
     GameBus.dovePosition = () => (this.state.phase === DovePetPhase.Hatched ? this.hatch.getDovePosition() : null)

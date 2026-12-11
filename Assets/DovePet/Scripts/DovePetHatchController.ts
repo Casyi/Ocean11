@@ -108,6 +108,8 @@ const LEAD_BELOW_EYES_CM = 40
 const LEAD_WAIT_CM = 170 // further than this from the wearer: it waits
 const LEAD_GO_CM = 130 // back within this: it flies on
 const LEAD_LAND_SEC = 1.0
+const AWAY_SEC = 2.6 // a circle and off out of sight
+const BACK_SEC = 1.4 // back in front of the wearer
 
 const enum Perch {
   None = 0,
@@ -355,7 +357,7 @@ export class DovePetHatchController extends BaseScriptComponent {
   private growStart = -10
   // Feeding from the hand: 0 none, 1 flying up, 2 pecking, 3 flying down.
   private feedPhase = 0
-  private leadPhase = 0 // 0 off, 1 leading, 2 landing
+  private leadPhase = 0 // 0 off, 1 leading, 2 landing, 3 flying away, 4 back in front of the wearer
   private leadGoal: vec3 = vec3.zero()
   private leadWaiting = false
   private leadFrom: vec3 = vec3.zero()
@@ -641,8 +643,59 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.onChirpEvent.invoke()
   }
 
+  /** At a stop: one circle, then off up and away out of sight (the wearer plays alone). */
+  flyAway(): void {
+    if (!this.wired || this.stage !== Stage.DoveIdle) return
+    if (this.perch !== Perch.None) {
+      this.perch = Perch.None
+      this.onPerchChangedEvent.invoke(false)
+    }
+    if (this.leadWaiting) {
+      this.leadWaiting = false
+      this.onLeadWaitingEvent.invoke(false)
+    }
+    this.foodTarget = null
+    const v = this.viewerPos()
+    const pos = this.dovePos
+    // Away from the wearer, past where it is, and up high.
+    let away = v !== null ? new vec3(pos.x - v.x, 0, pos.z - v.z) : new vec3(0, 0, -1)
+    away = away.length > 1 ? away.normalize() : new vec3(0, 0, -1)
+    const side = vec3.up().cross(away).normalize().uniformScale(Math.random() < 0.5 ? -1 : 1)
+    this.leadFrom = pos
+    this.leadGoal = pos.add(away.uniformScale(320)).add(side.uniformScale(180)).add(new vec3(0, 170, 0))
+    this.leadStart = getTime()
+    this.leadPhase = 3
+    this.onChirpEvent.invoke()
+  }
+
+  /** Back into view: it flies to just in front of the wearer and hovers there, facing them. */
+  comeBack(): void {
+    if (!this.wired || this.stage !== Stage.DoveIdle) return
+    if (this.leadPhase === 0) {
+      this.leadPhase = 4
+      this.leadFrom = this.dovePos
+      this.leadStart = getTime()
+      return
+    }
+    this.leadFrom = this.dovePos
+    this.leadStart = getTime()
+    this.leadPhase = 4
+    this.onChirpEvent.invoke()
+  }
+
+  /** In front of the wearer, a little below the eyes (where the dove waits to eat the picture). */
+  private frontSpot(): vec3 {
+    const v = this.viewerPos()
+    if (v === null) return this.dovePos
+    const f = Head.forward()
+    let flat = new vec3(f.x, 0, f.z)
+    flat = flat.length > 0.05 ? flat.normalize() : new vec3(0, 0, -1)
+    return v.add(flat.uniformScale(75)).add(new vec3(0, -22, 0))
+  }
+
   /** Stops leading: the dove flutters down to the floor where it is. */
   stopLead(): void {
+    if (this.leadPhase === 3 || this.leadPhase === 4) return // away, or back to eat: not landing
     if (this.leadPhase !== 1) return
     this.leadPhase = 2
     this.leadFrom = this.dovePos
@@ -688,6 +741,26 @@ export class DovePetHatchController extends BaseScriptComponent {
       pos = new vec3(pos.x, pos.y, pos.z)
       this.dovePos = pos
       pos = pos.add(new vec3(0, 2 * Math.sin(now * 6), 0))
+    } else if (this.leadPhase === 3) {
+      // Away: a fast arc up and off; once far, it just waits out of sight.
+      const u = Math.min(1, (now - this.leadStart) / AWAY_SEC)
+      const e = u * u * (3 - 2 * u)
+      const loop = Math.sin(u * Math.PI) * 35
+      const mid = vec3.lerp(this.leadFrom, this.leadGoal, e)
+      pos = mid.add(new vec3(Math.cos(u * Math.PI * 2) * loop * 0.5, loop * 0.3, Math.sin(u * Math.PI * 2) * loop * 0.5))
+      faceYaw = this.yawToward(pos, this.leadGoal, this.doveFrontIsPlusZ)
+      this.dovePos = pos
+    } else if (this.leadPhase === 4) {
+      // Back: flies in front of the wearer (following their gaze) and hovers there.
+      const target = this.frontSpot()
+      const u = Math.min(1, (now - this.leadStart) / BACK_SEC)
+      const e = u * u * (3 - 2 * u)
+      if (u < 1) pos = vec3.lerp(this.leadFrom, target, e).add(new vec3(0, 25 * Math.sin(u * Math.PI), 0))
+      else pos = vec3.lerp(pos, target, Math.min(1, dt * 2))
+      if (viewer !== null) faceYaw = this.yawToward(pos, viewer, this.doveFrontIsPlusZ)
+      roll = 5 * Math.sin(now * 20)
+      this.dovePos = pos
+      pos = pos.add(new vec3(0, 1.5 * Math.sin(now * 6), 0))
     } else {
       const u = Math.min(1, (now - this.leadStart) / LEAD_LAND_SEC)
       const e = u * u * (3 - 2 * u)

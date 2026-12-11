@@ -516,7 +516,8 @@ export class PlaceCourier extends BaseScriptComponent {
     if (Math.sqrt(dx * dx + dz * dz) > PLACE_REACHED_CM && !testReach) return
     // The light has done its job: it stops shining, and the icons show how to take the photo.
     if (this.marker) this.marker.enabled = false
-    if (this.doveLeads) GameBus.doveLead.invoke({ target: null }) // the dove lands by the place
+    // The dove circles and flies off: the wearer plays here alone; it comes back for the picture.
+    if (this.doveLeads) GameBus.doveAway.invoke()
     this.arrivedAt = now
     this.playedAt = -1
     const stop = this.doveLeads ? this.stopKind() : "photo"

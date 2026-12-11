@@ -682,8 +682,10 @@ export class CaptureFlow extends BaseScriptComponent {
   /** The picture stays a moment (until the photo is in), then flies into the pet dove, which eats it. */
   private feedThePetDove(waited: number): void {
     this.phase = Phase.FlyOff
+    // The dove was away while the wearer played: it comes back into view to eat the picture.
+    if (waited === 0) GameBus.doveBack.invoke()
     const at = this.card.getTransform().getWorldPosition()
-    if (waited < 1.2 || (!this.photoTex && waited < 4)) {
+    if (waited < 1.6 || (!this.photoTex && waited < 4)) {
       this.addMove(this.card, at, at, at, 0.4, 1, 1, false, () => this.feedThePetDove(waited + 0.4))
       return
     }

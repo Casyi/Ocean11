@@ -2280,7 +2280,6 @@
     placeTitles: true
     placeLines: true
     voice: true
-    delaySeconds: true
     doveLengthCm: true
     doveLeads: true
     leadDelaySeconds: true
@@ -2315,7 +2314,7 @@
         - "Place Royale: the world's largest collection of Magritte's work."
         - "Square des Blindés: a monument to the pigeons of the First World War."
       voice: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
-      delaySeconds: !<float> 25.000000
+      delaySeconds: !<float> 3.000000
       viewSeconds: !<float> 30.000000
       doveLengthCm: !<float> 40.000000
       markerMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3

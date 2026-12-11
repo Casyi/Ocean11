@@ -126,6 +126,10 @@ class GameBusImpl {
   readonly placeVisited = new BusEvent<void>()
   /** C -> A: lead the wearer to target (null: land). */
   readonly doveLead = new BusEvent<DoveLeadArgs>()
+  /** C -> A: at a stop the dove flies off out of sight: the wearer plays there alone. */
+  readonly doveAway = new BusEvent<void>()
+  /** C -> A: the dove flies back into view and hovers in front of the wearer (to eat the picture). */
+  readonly doveBack = new BusEvent<void>()
   /** A -> C: while leading, true when the dove stops to wait for the wearer. */
   readonly doveWaiting = new BusEvent<boolean>()
   /** C: the wearer took the picture from the sky dove's beak (storyboard 14): open this place (D). */
