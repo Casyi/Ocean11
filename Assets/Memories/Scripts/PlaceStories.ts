@@ -28,10 +28,10 @@ const BOUNDS: {[assetName: string]: number[]} = {
 // The same recordings as WAV, in the order of the Inspector lists. SPECS did not play the first
 // MP3 versions, so if a story's MP3 is not playing one second after its start, its WAV plays instead.
 const WAV_STORIES: AudioTrackAsset[] = [
-  requireAsset("../Stories/story_magritte_museum.wav") as AudioTrackAsset,
-  requireAsset("../Stories/story_fleur_en_papier_dore.wav") as AudioTrackAsset,
-  requireAsset("../Stories/story_greenwich.wav") as AudioTrackAsset,
-  requireAsset("../Stories/story_pigeon_soldier.wav") as AudioTrackAsset,
+  requireAsset("../Stories/story_magritte_museum.mp3") as AudioTrackAsset,
+  requireAsset("../Stories/story_fleur_en_papier_dore.mp3") as AudioTrackAsset,
+  requireAsset("../Stories/story_greenwich.mp3") as AudioTrackAsset,
+  requireAsset("../Stories/story_pigeon_soldier.mp3") as AudioTrackAsset,
 ]
 
 @component

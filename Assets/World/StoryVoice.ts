@@ -95,17 +95,17 @@ export class StoryVoice extends BaseScriptComponent {
         print("[StoryVoice] missing the line for step " + k)
       }
     }
-      add(11, () => requireAsset("./Voice/voice_11_keeper_i_cant_stay.wav") as AudioTrackAsset)
-      add(12, () => requireAsset("./Voice/voice_12_a_carrier_pigeon_cannot.wav") as AudioTrackAsset)
-      add(13, () => requireAsset("./Voice/voice_13_so_a_keeper_carries.wav") as AudioTrackAsset)
-      add(14, () => requireAsset("./Voice/voice_14_this_is_a_place.wav") as AudioTrackAsset)
-      add(16, () => requireAsset("./Voice/voice_16_stay_close_it_is.wav") as AudioTrackAsset)
-      add(18, () => requireAsset("./Voice/voice_18_this_is_it_let.wav") as AudioTrackAsset)
-      add(20, () => requireAsset("./Voice/voice_20_now_this_place_is.wav") as AudioTrackAsset)
-      add(21, () => requireAsset("./Voice/voice_21_see_stronger_already.wav") as AudioTrackAsset)
-      add(22, () => requireAsset("./Voice/voice_22_go_on_or_go.wav") as AudioTrackAsset)
-      add(23, () => requireAsset("./Voice/voice_23_this_stone_is_for.wav") as AudioTrackAsset)
-      add(24, () => requireAsset("./Voice/voice_24_it_came_back_we.wav") as AudioTrackAsset)
+      add(11, () => requireAsset("./Voice/voice_11_keeper_i_cant_stay.mp3") as AudioTrackAsset)
+      add(12, () => requireAsset("./Voice/voice_12_a_carrier_pigeon_cannot.mp3") as AudioTrackAsset)
+      add(13, () => requireAsset("./Voice/voice_13_so_a_keeper_carries.mp3") as AudioTrackAsset)
+      add(14, () => requireAsset("./Voice/voice_14_this_is_a_place.mp3") as AudioTrackAsset)
+      add(16, () => requireAsset("./Voice/voice_16_stay_close_it_is.mp3") as AudioTrackAsset)
+      add(18, () => requireAsset("./Voice/voice_18_this_is_it_let.mp3") as AudioTrackAsset)
+      add(20, () => requireAsset("./Voice/voice_20_now_this_place_is.mp3") as AudioTrackAsset)
+      add(21, () => requireAsset("./Voice/voice_21_see_stronger_already.mp3") as AudioTrackAsset)
+      add(22, () => requireAsset("./Voice/voice_22_go_on_or_go.mp3") as AudioTrackAsset)
+      add(23, () => requireAsset("./Voice/voice_23_this_stone_is_for.mp3") as AudioTrackAsset)
+      add(24, () => requireAsset("./Voice/voice_24_it_came_back_we.mp3") as AudioTrackAsset)
     return out
   }
 
