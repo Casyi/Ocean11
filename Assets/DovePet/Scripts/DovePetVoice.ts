@@ -6,7 +6,8 @@
 //   7  "Offer it food. That is how it will know you."               the treat cloud hangs over the hand
 //   10 "There. Now you are its keeper. Wherever you are is home."   the chick has eaten from the hand
 //
-// Rules: one line at a time, and a line is never cut off: a new one waits until the last has ended.
+// Rules: one line at a time, and a line is never cut off: a new one waits until the last has
+// ended (its own sound said so, or its whole length has passed) and no line's sound still plays.
 // A line starts only once what it talks about is in view; if that does not happen within
 // Max Wait Sec it is skipped. Each line plays once per run (Restart builds a new copy of this
 // script, so a new run plays them again). When the area is destroyed, the voice stops.
@@ -27,6 +28,9 @@ const FILES: { [step: number]: string } = {
   7: "voice_07_offer_it_food_that",
   10: "voice_10_there_now_you_are",
 }
+
+// Lengths from Docs/VOICE.md: a line is never treated as over before this.
+const SECONDS: { [step: number]: number } = { 3: 3.3, 4: 5.9, 6: 3.8, 7: 4.8, 10: 4.7 }
 
 @component
 export class DovePetVoice extends BaseScriptComponent {
@@ -67,12 +71,14 @@ export class DovePetVoice extends BaseScriptComponent {
   @hint("Seconds a line waits for its subject to come into view before it is skipped")
   maxWaitSec: number = 10
 
-  private player: AudioComponent | null = null
+  private players: { [step: number]: AudioComponent } = {}
   private queue: Line[] = []
   private asked: { [step: number]: boolean } = {}
   private current: DoveVoiceStep | null = null
   private startedAt = 0
   private checked = false
+  private retried = false
+  private doneByCallback = false
 
   onAwake(): void {
     this.createEvent("UpdateEvent").bind(() => this.update())
@@ -88,19 +94,10 @@ export class DovePetVoice extends BaseScriptComponent {
   }
 
   private update(): void {
-    if (this.current !== null) {
-      // setOnFinish ends a line; this is the backstop if a device never calls it.
-      const p = this.player
-      const playing = p !== null && !isNull(p) && (p.isPlaying() || p.isPaused())
-      if (!this.checked && getTime() - this.startedAt >= 1) {
-        // Proof that the sound really runs (SPECS once refused MP3s that loaded fine).
-        this.checked = true
-        print("[DovePetVoice] step " + this.current + " check at 1 s: playing=" + playing + (p ? ", at " + p.position.toFixed(1) + " s" : ""))
-      }
-      if (playing || getTime() - this.startedAt < 0.5) return
-      this.finished()
-    }
+    if (this.current !== null && !this.updateCurrent()) return
     if (this.queue.length === 0) return
+    // Never two at once: wait while any line's sound still plays.
+    if (this.anyPlaying()) return
     const line = this.queue[0]
     // No `where`: start now. A `where` that returns null: its subject is not there yet, so wait.
     const at = line.where ? line.where() : null
@@ -114,43 +111,118 @@ export class DovePetVoice extends BaseScriptComponent {
     this.start(line.step)
   }
 
+  /**
+   * The line now playing. Returns true once it is over: its own sound said it finished, or its
+   * whole length has passed. "Not playing" alone never ends a line (after the hatch, SPECS said
+   * so a moment after a line started, and the next line cut in).
+   */
+  private updateCurrent(): boolean {
+    const step = this.current!
+    const p = this.players[step]
+    const elapsed = getTime() - this.startedAt
+    const playing = this.isPlaying(p)
+    const length = Math.max(p && !isNull(p) ? p.duration : 0, SECONDS[step])
+    if (!this.checked && elapsed >= 1) {
+      // Proof that the sound really runs (SPECS once refused MP3s that loaded fine).
+      this.checked = true
+      print("[DovePetVoice] step " + step + " check at 1 s: playing=" + playing + this.where(p))
+      if (!playing && !this.doneByCallback && !this.retried && p && !isNull(p)) {
+        this.retried = true
+        try {
+          p.play(1)
+          print("[DovePetVoice] step " + step + " was not playing: started it again")
+          this.startedAt = getTime()
+          return false
+        } catch (e) {
+          print("[DovePetVoice] step " + step + " could not start again: " + e)
+        }
+      }
+    }
+    if (this.doneByCallback && elapsed >= Math.min(length, 1)) {
+      this.ended("its sound finished")
+      return true
+    }
+    if (elapsed >= length + 0.5 && !playing) {
+      this.ended("its " + length.toFixed(1) + " s have passed")
+      return true
+    }
+    if (elapsed >= length + 5) {
+      this.ended("still playing " + elapsed.toFixed(1) + " s after it started; moving on")
+      return true
+    }
+    return false
+  }
+
   private start(step: DoveVoiceStep): void {
     const track = this.trackFor(step)
     if (!track) {
       print("[DovePetVoice] step " + step + ": no audio file (" + FILES[step] + ".mp3)")
       return
     }
-    if (this.player === null || isNull(this.player)) {
-      this.player = this.getSceneObject().createComponent("Component.AudioComponent") as AudioComponent
-      this.player.setOnFinish(() => this.finished())
+    let p = this.players[step]
+    if (!p || isNull(p)) {
+      // One player per line: a late "finished" from one line can never end another.
+      const host = global.scene.createSceneObject("Voice_" + step)
+      host.setParent(this.getSceneObject())
+      p = host.createComponent("Component.AudioComponent") as AudioComponent
+      p.audioTrack = track
+      try {
+        // Same set-up as the place stories, which play to the end on SPECS.
+        p.playbackMode = Audio.PlaybackMode.LowLatency
+      } catch (e) {
+        print("[DovePetVoice] low-latency mode not available: " + e)
+      }
+      p.setOnFinish(() => {
+        if (this.current === step) this.doneByCallback = true
+      })
+      this.players[step] = p
     }
-    this.player.audioTrack = track
-    this.player.volume = Math.max(0, Math.min(1, this.volume))
-    try {
-      this.player.play(1)
-    } catch (e) {
-      print("[DovePetVoice] step " + step + " could not start: " + e)
-      return
-    }
+    p.volume = Math.max(0, Math.min(1, this.volume))
     this.current = step
     this.startedAt = getTime()
     this.checked = false
-    print("[DovePetVoice] step " + step + " started: " + FILES[step] + " (" + this.player.duration.toFixed(1) + " s)")
+    this.retried = false
+    this.doneByCallback = false
+    try {
+      p.play(1)
+    } catch (e) {
+      print("[DovePetVoice] step " + step + " could not start: " + e)
+      this.current = null
+      return
+    }
+    print("[DovePetVoice] step " + step + " started: " + FILES[step] + " (" + SECONDS[step] + " s)")
   }
 
-  private finished(): void {
-    if (this.current === null) return
-    print("[DovePetVoice] step " + this.current + " ended")
+  private ended(why: string): void {
+    print("[DovePetVoice] step " + this.current + " ended after " + (getTime() - this.startedAt).toFixed(1) + " s: " + why)
     this.current = null
+  }
+
+  private anyPlaying(): boolean {
+    for (const k in this.players) if (this.isPlaying(this.players[k])) return true
+    return false
+  }
+
+  private isPlaying(p: AudioComponent | undefined): boolean {
+    return !!p && !isNull(p) && (p.isPlaying() || p.isPaused())
+  }
+
+  private where(p: AudioComponent | undefined): string {
+    if (!p || isNull(p)) return ""
+    return ", at " + p.position.toFixed(1) + " s of " + p.duration.toFixed(1) + " s"
   }
 
   private stop(): void {
     this.queue = []
-    const p = this.player
-    if (p !== null && !isNull(p) && (p.isPlaying() || p.isPaused())) {
-      p.stop(false)
-      print("[DovePetVoice] stopped: the area was destroyed")
+    let stopped = false
+    for (const k in this.players) {
+      const p = this.players[k]
+      if (this.isPlaying(p)) {
+        p.stop(false)
+        stopped = true
+      }
     }
+    if (stopped) print("[DovePetVoice] stopped: the area was destroyed")
     this.current = null
   }
 
