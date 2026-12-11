@@ -165,7 +165,7 @@ export class FloorWindowController extends BaseScriptComponent {
   @ui.separator
   @input
   @hint("Approximate width of the hole, in cm")
-  openingSize: number = 180
+  openingSize: number = 130
 
   @input
   @hint("Changes the outline of the hole and the cracks")

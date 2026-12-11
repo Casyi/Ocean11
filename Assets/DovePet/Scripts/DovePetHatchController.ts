@@ -32,7 +32,7 @@ import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Intera
 import { DovePetEggCracks } from "./DovePetEggCracks"
 import { DovePetEggShell } from "./DovePetEggShell"
 
-const HOLE_KEEP_OUT_CM = 105 // the new floor's hole is about 180 cm wide, plus its ragged rim
+const HOLE_KEEP_OUT_CM = 80 // the new floor's hole is about 130 cm wide, plus its ragged rim
 const enum Stage {
   Idle = 0,
   Drop = 1,

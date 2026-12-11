@@ -3760,7 +3760,7 @@
       breakMaterial: !<reference.Material> 8e93abcc-3d94-46bb-9eff-2a7d2aa5f192
       glowMaterial: !<reference.Material> f1559f08-b78e-446b-88c6-218824170717
       crackGlowMaterial: !<reference.Material> 758601b4-0a30-47ba-b415-d065fac1596b
-      crackGlowSize: 1.200000
+      crackGlowSize: 1.100000
       keepHintLine: false
       crackSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       breakSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
@@ -3998,7 +3998,7 @@
       crackWallMaterial: !<reference.Material> 15382ab1-d5f7-4a18-a688-6d273aa8a717
       crackWallDarkMaterial: !<reference.Material> 940c0928-c561-4f39-b6d8-1ab37ac08264
       crackMaterial: !<reference.Material> 1f86187b-e245-4ff3-9e44-de915c4ebbde
-      openingSize: !<float> 180.000000
+      openingSize: !<float> 130.000000
       shapeSeed: !<float> 11.000000
       pigeonCount: !<float> 0.000000
       approachDistance: !<float> 100.000000
