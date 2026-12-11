@@ -57,6 +57,16 @@ export const SkyWater = {
     return mb.getMesh()
   },
 
+  /** A flat square of `size` cm facing +Z (both sides shown by the material): the sky portal. */
+  square(size: number): RenderMesh {
+    const mb = builder()
+    const h = size / 2
+    mb.appendVerticesInterleaved([-h, -h, 0, 0, 0, 1, 0, 0, h, -h, 0, 0, 0, 1, 1, 0, h, h, 0, 0, 0, 1, 1, 1, -h, h, 0, 0, 0, 1, 0, 1])
+    mb.appendIndices([0, 1, 2, 0, 2, 3])
+    mb.updateMesh()
+    return mb.getMesh()
+  },
+
   /** A see-through glass look (a pale tint, no depth write, both sides). */
   glassMaterial(base: Material): Material {
     const m = base.clone()

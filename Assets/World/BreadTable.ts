@@ -33,6 +33,7 @@ const EAT_BEFORE_READY_SEC = 5
 const BOTTLE_GLASS = [[0, 0], [3.9, 0], [4.3, 0.5], [4.4, 2], [4.4, 19.5], [4.2, 21.5], [3.4, 24], [2.1, 26.2], [1.5, 27.8], [1.4, 31.2], [1.75, 31.6], [1.75, 32.6], [1.3, 33], [0, 33]]
 const BOTTLE_SKY = [[0, 0.6], [3.9, 0.6], [4.05, 2], [4.05, 19.5], [3.85, 21.4], [3.1, 23.8], [1.9, 26], [1.2, 27.8], [1.1, 32.4], [0, 32.4]]
 const BOTTLE_TOP = 33
+const PORTAL_CM = 26 // the floating square of sky
 const GLASS_SHELL = [[0, 0], [3.4, 0], [3.4, 0.35], [0.7, 0.7], [0.45, 2], [0.45, 5.6], [1.0, 6.3], [2.9, 7.6], [3.7, 9.6], [3.9, 12], [3.95, 15], [3.95, 15.2]]
 const GLASS_SKY_BASE = 7.0
 const GLASS_SKY = [[0, 0], [2.0, 0.4], [3.2, 2.2], [3.6, 4.6], [3.65, 6.4], [0, 6.4]]
@@ -129,6 +130,7 @@ export class BreadTable extends BaseScriptComponent {
   private glassBack = -1 // 0..1 while it glides back to the table
   private glassBackFrom = vec3.zero()
   private bottle: SceneObject | null = null
+  private portal: SceneObject | null = null
   private stream: SkyStream | null = null
   private level = 1
 
@@ -157,7 +159,13 @@ export class BreadTable extends BaseScriptComponent {
     bottle.setParent(root)
     mesh(bottle, "BottleSky", SkyWater.lathe(BOTTLE_SKY), sky)
     mesh(bottle, "BottleGlass", SkyWater.lathe(BOTTLE_GLASS), glassMat)
+    bottle.getTransform().setLocalPosition(new vec3(TOP_W * 0.32, TABLE_TOP_CM, -TOP_D * 0.22))
     this.bottle = bottle
+    // The portal: a floating square of sky above the glass; sky water pours out of its lower corner.
+    const portal = global.scene.createSceneObject("SkyPortal")
+    portal.setParent(root)
+    mesh(portal, "PortalSky", SkyWater.square(PORTAL_CM), sky)
+    this.portal = portal
     // The glass, at the front right of the table, nearer the wearer.
     const glass = global.scene.createSceneObject("SkyGlass")
     glass.setParent(root)
@@ -203,20 +211,27 @@ export class BreadTable extends BaseScriptComponent {
   /** The bottle floats tipped above the glass's place and pours; the stream lands in the glass
    *  (or on the table while the glass is away), and the glass slowly fills up again. */
   private updatePour(dt: number, now: number): void {
-    if (!this.bottle || isNull(this.bottle) || !this.stream) return
-    const spoutAt = this.glassHome.add(new vec3(0, 34 + 1.5 * Math.sin(now * 1.3), 0)).add(this.side.uniformScale(-9))
-    // Tipped 125 degrees toward the glass, neck down.
-    const rot = quat.angleAxis(-2.18 + 0.04 * Math.sin(now * 0.9), this.toViewer).multiply(quat.lookAt(this.toViewer, vec3.up()))
-    const neck = rot.multiplyVec3(new vec3(0, BOTTLE_TOP, 0))
-    this.bottle.getTransform().setWorldPosition(spoutAt.sub(neck))
-    this.bottle.getTransform().setWorldRotation(rot)
-    const dir = neck.normalize()
-    let to: vec3
+    if (!this.portal || isNull(this.portal) || !this.stream) return
+    // The portal hangs tilted (a diamond) above and a little behind the glass, gently swaying;
+    // its lowest corner is where the sky water comes out.
+    const tilt = 0.75 + 0.03 * Math.sin(now * 0.8)
+    const rot = quat.angleAxis(tilt, this.toViewer).multiply(quat.lookAt(this.toViewer, vec3.up()))
+    // The corner nearest the floor hangs right above the glass, so the sky falls straight in.
+    const h = PORTAL_CM / 2
+    let low = new vec3(h, h, 0)
+    for (const c of [new vec3(h, h, 0), new vec3(-h, h, 0), new vec3(h, -h, 0), new vec3(-h, -h, 0)]) {
+      if (rot.multiplyVec3(c).y < rot.multiplyVec3(low).y) low = c
+    }
+    const spoutAt = this.glassHome.add(new vec3(0, GLASS_SKY_BASE + 26 + 1.2 * Math.sin(now * 1.1), 0))
+    const centre = spoutAt.sub(rot.multiplyVec3(low))
+    this.portal.getTransform().setWorldPosition(centre)
+    this.portal.getTransform().setWorldRotation(rot)
+    const dir = vec3.down()
     const g = this.glass && !isNull(this.glass) ? this.glass.getTransform().getWorldPosition() : this.glassHome
     const glassHere = g.distance(this.glassHome) < 4
-    if (glassHere) to = g.add(new vec3(0, GLASS_SKY_BASE + GLASS_SKY_TOP * this.level, 0))
-    else to = new vec3(this.glassHome.x, this.topCenter.y + 0.3, this.glassHome.z)
-    this.stream.update(spoutAt, dir, to, now)
+    // It pours only into the glass: while the glass is taken away to drink, the portal waits.
+    this.stream.obj.enabled = glassHere
+    if (glassHere) this.stream.update(spoutAt, dir, g.add(new vec3(0, GLASS_SKY_BASE + GLASS_SKY_TOP * this.level, 0)), now)
     // The glass fills up again while it stands under the bottle.
     if (glassHere && this.level < 1 && !this.glassHeld) this.level = Math.min(1, this.level + dt * 0.25)
     this.setLevel(this.level)
@@ -368,7 +383,7 @@ export class BreadTable extends BaseScriptComponent {
       // The line above the bread: seen from afar, so the wearer knows what the table is for.
       const l = root.copySceneObject(this.labelTemplate.getSceneObject())
       l.name = "BreadLabel"
-      l.getTransform().setLocalPosition(new vec3(-TOP_W * 0.12, TABLE_TOP_CM + 22, 0))
+      l.getTransform().setLocalPosition(new vec3(-TOP_W * 0.25, TABLE_TOP_CM + 20, 0))
       l.getTransform().setWorldScale(this.labelTemplate.getSceneObject().getTransform().getWorldScale().uniformScale(2.2))
       this.label = l
       this.say("Pinch the bread and pull")
@@ -403,6 +418,7 @@ export class BreadTable extends BaseScriptComponent {
     this.glass = null
     this.glassWater = null
     this.bottle = null
+    this.portal = null
     this.stream = null
     this.level = 1
     this.glassHeld = false
