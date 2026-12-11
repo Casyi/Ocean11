@@ -494,6 +494,7 @@ export class DovePetMain extends BaseScriptComponent {
   private handlePerchChanged(onHand: boolean): void {
     if (!this.started || this.state.phase !== DovePetPhase.Hatched) return
     this.doveOnHand = onHand
+    if (this.seedStage >= 3) return // fed and walking: no more perch texts (they hid the stop's text)
     if (onHand) {
       this.say(this.onHandTitle, this.onHandHint)
     } else if (this.feedProgress !== null && this.feedProgress.steps > 0) {
@@ -506,7 +507,7 @@ export class DovePetMain extends BaseScriptComponent {
   }
 
   private handleAskPalmUp(): void {
-    if (!this.started || this.state.phase !== DovePetPhase.Hatched) return
+    if (!this.started || this.state.phase !== DovePetPhase.Hatched || this.seedStage >= 3) return
     this.say(this.hatchedTitle(), this.palmUpHint)
   }
 

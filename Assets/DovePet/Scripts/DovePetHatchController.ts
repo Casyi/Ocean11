@@ -1488,7 +1488,9 @@ export class DovePetHatchController extends BaseScriptComponent {
    */
   private updatePerch(now: number, dt: number): boolean {
     if (this.perch === Perch.None) {
-      const palm = this.findPalmUp(PALM_UP_ON, false)
+      // Only the right hand: the left palm turned up opens the hand menu (Photo, Museum).
+      this.perchHand = "right"
+      const palm = this.findPalmUp(PALM_UP_ON, true)
       if (this.perchBlocked) {
         // Wait until the feeding hand is lowered or turned over before perching again.
         if (palm === null) this.perchBlocked = false
