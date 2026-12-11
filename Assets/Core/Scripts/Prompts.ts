@@ -26,6 +26,10 @@ import { createChildSceneObjectWithParentLayer } from "UIKit.lspkg/Scripts/Utili
 import { Head } from "./Head"
 
 const ALWAYS_IN_VIEW = true
+// The panel follows the gaze: this many degrees above its middle, and between these pitches.
+const GAZE_ABOVE_DEG = 7
+const GAZE_MIN_DEG = -55
+const GAZE_MAX_DEG = 12
 
 interface PromptText {
   title: string
@@ -185,6 +189,21 @@ export class PromptPanel extends BaseScriptComponent {
     tr.setWorldScale(new vec3(s, s, s))
   }
 
+  /**
+   * Where the wearer looks, up and down too (crouched over the egg, looking down: the text comes
+   * down with the gaze), a little above the middle of the view so it doesn't cover what they look at.
+   * Never higher than the eyes plus a little, never steeper than GAZE_MIN_DEG.
+   */
+  private alongGaze(dist: number): vec3 {
+    const head = Head.position()
+    const f = Head.forward()
+    const flat = Head.flatForward()
+    let pitch = Math.asin(Math.max(-1, Math.min(1, f.y))) * MathUtils.RadToDeg + GAZE_ABOVE_DEG
+    pitch = Math.max(GAZE_MIN_DEG, Math.min(GAZE_MAX_DEG, pitch)) * MathUtils.DegToRad
+    const dir = flat.uniformScale(Math.cos(pitch)).add(new vec3(0, Math.sin(pitch), 0))
+    return head.add(dir.uniformScale(dist))
+  }
+
   /** Above the thing to look at, 1 m+ from the wearer; else ahead, 1 m+ away. */
   private targetPosition(): vec3 {
     const head = Head.position()
@@ -196,7 +215,7 @@ export class PromptPanel extends BaseScriptComponent {
     }
     // Always in view: the panel stays ahead of the eyes and never waits by an object the wearer
     // may not be looking at (so nobody gets stuck not knowing what to do).
-    if (!at || ALWAYS_IN_VIEW) return Head.inFront(Math.max(this.distance, this.minDistance), -this.below)
+    if (!at || ALWAYS_IN_VIEW) return this.alongGaze(Math.max(this.distance, this.minDistance))
     const p = at.add(new vec3(0, this.aboveFocus, 0))
     // Too close: push it back along the line from the wearer, so it stays behind/above the
     // object (never between the wearer and it).

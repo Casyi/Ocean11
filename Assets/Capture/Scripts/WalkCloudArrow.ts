@@ -33,9 +33,11 @@ const COOL = [0.8, 0.85, 0.94]
 const DRIFT = 0.035
 const TURN_DEG = 1.5
 const SWELL = 0.015
-const AHEAD_CM = 100
-const BELOW_EYES_CM = 24
-const RENDER_ORDER = 30
+const AHEAD_CM = 90
+// Always in view: it follows the gaze (up and down too), a little below its middle.
+const BELOW_GAZE_CM = 9
+const FOLLOW = 8
+const RENDER_ORDER = 3000 // after the room, the splats and the birds
 
 interface Puff {
   t: Transform
@@ -58,6 +60,7 @@ export class WalkCloudArrow {
   private scale = 1
   private shown = false
   private grow = 0
+  private at: vec3 | null = null
 
   /** Builds the arrow under parent. False when the puff texture or material can't be found. */
   build(parent: SceneObject, sizeCm: number): boolean {
@@ -87,7 +90,7 @@ export class WalkCloudArrow {
         )
         pass.blendMode = BlendMode.Normal
         pass.depthWrite = false
-        pass.depthTest = true
+        pass.depthTest = false // drawn over everything, so nothing in the room hides it
         pass.twoSided = true
         mats[i] = m
       }
@@ -149,7 +152,11 @@ export class WalkCloudArrow {
     // In the wearer's view (x right, y up): ahead is up, left is left, behind is down.
     const tip = new vec3(-Math.sin(a), Math.cos(a), 0)
     const side = new vec3(Math.cos(a), Math.sin(a), 0)
-    this.rootT.setWorldPosition(eye.add(flat.uniformScale(AHEAD_CM)).add(new vec3(0, -BELOW_EYES_CM, 0)))
+    const gaze = head.back
+    const goal = eye.add(gaze.uniformScale(AHEAD_CM)).add(head.up.uniformScale(-BELOW_GAZE_CM))
+    // Follows the gaze quickly (smoothed, so it doesn't shake with the head).
+    this.at = this.at === null || this.grow < 0.05 ? goal : vec3.lerp(this.at, goal, Math.min(1, dt * FOLLOW))
+    this.rootT.setWorldPosition(this.at)
     this.rootT.setWorldRotation(camRot)
     const k = this.scale * (0.6 + 0.4 * this.grow)
     const now = getTime()
