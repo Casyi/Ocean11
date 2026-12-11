@@ -2,22 +2,37 @@
 // Owns: the row of three floating eggs (grass / fire / water) under EggPickerRoot -
 //   InteractionKit pick detection, hover scale + idle bob while picking is enabled, show/hide
 //   of individual eggs, restoring the eggs' authored local transforms, and re-posing the row.
-// Picking: aim at an egg from afar and pinch, or walk up and pinch right on it - both work.
-//   The pinched egg is picked up and follows the hand while held (carryWhilePinched); letting
-//   go chooses it (onEggPicked). directPinchOnly (off by default) switches far aiming off; in
-//   the Lens Studio Preview the mouse ray still works then when rayPinchInPreview is on.
+// Picking: on SPECS an egg is grabbed with the hands, never pinched from afar: a hand that
+//   pinches or closes right at the egg holds it, and both hands can hold it together. The held
+//   egg follows the hands (carryWhilePinched) and stops at the floor; letting go, or touching the
+//   floor with it, chooses it (onEggPicked). returnEgg() floats it back to its place (let go in
+//   the air). In the Lens Studio Preview, which has no hands, the mouse ray carries it
+//   (rayPinchInPreview).
 // @inputs: grassEgg, fireEgg, waterEgg (SceneObject slots with mesh + collider + Interactable),
 //   eggSpacingCm, distanceCm, eggHeightOffsetCm, hoverScale, bobAmplitudeCm, bobSpeed,
 //   directPinchOnly, rayPinchInPreview, carryWhilePinched.
-// Produces: onEggPicked (PublicApi<EggElement>), setPickingEnabled, showOnly, showAll,
-//   getEggObject, resetEggs, repositionInFrontOf.
+// Produces: onEggGrabbed, onEggPicked (PublicApi<EggElement>), setPickingEnabled, showOnly,
+//   showAll, getEggObject, resetEggs, repositionInFrontOf, isCarrying, returnEgg.
 // Must NOT: import UIKit or any *UI.ts module, create Text, touch audio, or move an egg to
 //   the placement spot (DovePetHatchController owns that).
 
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { Interactor, TargetingMode } from "InteractionKit.lspkg/Core/Interactor/Interactor"
+import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData"
+import TrackedHand, { PalmState } from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import Event, { PublicApi } from "InteractionKit.lspkg/Utils/Event"
+import { Floor } from "../../Core/Scripts/Floor"
 import { EggElement, EGG_ELEMENTS } from "./DovePetSceneContracts"
+
+// Grabbing with the hands (on SPECS): a hand that pinches or closes right at an egg holds it; both
+// hands can hold it together. No aiming from afar.
+const GRAB_REACH_CM = 8 // the hand closes within this distance of the egg's surface
+const LET_GO_SEC = 0.15 // the hand must stay open (or untracked) this long to let go
+const TOUCH_FLOOR_CM = 1 // the held egg reaches the floor: it is set down there
+const RETURN_SEC = 0.7 // let go in the air: the egg floats back onto its cloud
+const HANDS = ["left", "right"]
+
+type Holder = { id: string; point: () => vec3 | null }
 
 @component
 export class DovePetEggPicker extends BaseScriptComponent {
@@ -85,10 +100,20 @@ export class DovePetEggPicker extends BaseScriptComponent {
   private hovered: boolean[] = [false, false, false]
   private unsubscribes: (() => void)[] = []
 
-  // Carry state: the egg being held, the hand holding it and the egg's offset from the hand.
+  private readonly eggGrabbedEvent: Event<EggElement> = new Event<EggElement>()
+  /** An egg is taken in the hand (before it is let go and chosen with onEggPicked). */
+  readonly onEggGrabbed: PublicApi<EggElement> = this.eggGrabbedEvent.publicApi()
+
+  // Carry state: the egg being held, the hands holding it and the egg's offset from their middle.
   private carriedIndex: number = -1
-  private carrier: Interactor | null = null
+  private holders: Holder[] = []
   private carryOffset: vec3 = vec3.zero()
+  private handClosed: { [id: string]: boolean } = {}
+  private handOpenFor: { [id: string]: number } = {}
+  private returning: { index: number; from: vec3; start: number } | null = null
+  private eggVisuals: (RenderMeshVisual | null)[] = []
+  private interactables: (Interactable | null)[] = [null, null, null]
+  private origTargeting: number[] = [3, 3, 3]
   // The egg just chosen: setPickingEnabled(false) leaves it where the hand let it go,
   // so the hatch hop starts from there.
   private justPickedIndex: number = -1
@@ -116,6 +141,8 @@ export class DovePetEggPicker extends BaseScriptComponent {
       this.origLocalRot.push(t.getLocalRotation())
       this.origLocalScale.push(t.getLocalScale())
       this.basePos.push(new vec3(p.x, p.y, p.z))
+      // The egg's own mesh, found now, before a cloud is put under it.
+      this.eggVisuals.push(this.findVisual(this.eggs[i]))
     }
     this.valid = true
 
@@ -136,18 +163,16 @@ export class DovePetEggPicker extends BaseScriptComponent {
         print("DovePetEggPicker: no Interactable found on " + element + " egg (" + this.eggs[i].name + ")")
         continue
       }
-      const directOnly = this.directPinchOnly && !(this.rayPinchInPreview && global.deviceInfoSystem.isEditor())
-      if (directOnly) {
-        interactable.targetingMode = TargetingMode.Direct
-      }
-      this.unsubscribes.push(interactable.onTriggerStart.add((e) => this.startCarry(index, e.interactor)))
-      this.unsubscribes.push(
-        interactable.onTriggerEnd.add(() => {
-          this.endCarry(index, false)
-          this.pick(element, index)
-        })
-      )
-      this.unsubscribes.push(interactable.onTriggerCanceled.add(() => this.endCarry(index, true)))
+      // On SPECS the eggs are grabbed with the hands (updateHands), never pinched from afar: while
+      // picking, the Interactable only takes a pinch right on the egg (Direct), as a second way to
+      // grab it. In the Lens Studio Preview, which has no hands, the mouse ray carries it.
+      this.interactables[i] = interactable
+      this.origTargeting[i] = interactable.targetingMode
+      const id = this.mouseInPreview() ? "mouse" : "pinch"
+      this.unsubscribes.push(interactable.onTriggerStart.add((e) => this.startCarry(index, id, e.interactor)))
+      this.unsubscribes.push(interactable.onTriggerEnd.add(() => this.endHold(id)))
+      this.unsubscribes.push(interactable.onTriggerEndOutside.add(() => this.endHold(id)))
+      this.unsubscribes.push(interactable.onTriggerCanceled.add(() => this.cancelHold()))
       this.unsubscribes.push(
         interactable.onHoverEnter.add(() => {
           this.hovered[index] = true
@@ -159,6 +184,7 @@ export class DovePetEggPicker extends BaseScriptComponent {
         })
       )
     }
+    this.applyTargeting()
   }
 
   private findInteractable(egg: SceneObject): Interactable | null {
@@ -191,35 +217,194 @@ export class DovePetEggPicker extends BaseScriptComponent {
     return interactor.startPoint ?? interactor.targetHitPosition ?? null
   }
 
-  private startCarry(index: number, interactor: Interactor): void {
-    if (!this.valid || !this.pickingEnabled || !this.carryWhilePinched) {
-      return
-    }
-    const hand = this.handPoint(interactor)
-    if (hand === null) {
-      return
-    }
-    this.carriedIndex = index
-    this.carrier = interactor
-    this.carryOffset = this.eggTransforms[index].getWorldPosition().sub(hand)
+  private startCarry(index: number, id: string, interactor: Interactor): void {
+    if (this.handPoint(interactor) === null) return
+    this.beginHold(index, id, () => this.handPoint(interactor))
   }
 
-  /** Stops carrying. With putBack, the egg returns to its place in the row. */
-  private endCarry(index: number, putBack: boolean): void {
-    if (this.carriedIndex !== index) {
+  private mouseInPreview(): boolean {
+    return this.rayPinchInPreview && global.deviceInfoSystem.isEditor()
+  }
+
+  /** While picking on SPECS the eggs take only a pinch right on them; afterwards (the taps) as authored. */
+  private applyTargeting(): void {
+    for (let i = 0; i < this.interactables.length; i++) {
+      const it = this.interactables[i]
+      if (!it || isNull(it)) continue
+      const direct = (this.pickingEnabled && !this.mouseInPreview()) || (this.directPinchOnly && !this.mouseInPreview())
+      it.targetingMode = direct ? TargetingMode.Direct : this.origTargeting[i]
+    }
+  }
+
+  /** True while a hand holds an egg. */
+  isCarrying(): boolean {
+    return this.carriedIndex >= 0
+  }
+
+  /** Starts holding egg `index`, or joins in with a second hand. `point` moves with the hand. */
+  beginHold(index: number, id: string, point: () => vec3 | null): void {
+    if (!this.valid || !this.pickingEnabled || !this.carryWhilePinched) return
+    if (this.carriedIndex !== -1 && this.carriedIndex !== index) return
+    for (const h of this.holders) if (h.id === id) return
+    const first = this.carriedIndex === -1
+    this.carriedIndex = index
+    if (this.returning !== null && this.returning.index === index) this.returning = null
+    this.holders.push({ id, point })
+    this.rebaseOffset()
+    if (first) this.eggGrabbedEvent.invoke(EGG_ELEMENTS[index])
+  }
+
+  /** A hand lets go. When no hand holds the egg any more, it is let go (onEggPicked). */
+  endHold(id: string): void {
+    let at = -1
+    for (let i = 0; i < this.holders.length; i++) if (this.holders[i].id === id) at = i
+    if (at < 0) return
+    this.holders.splice(at, 1)
+    if (this.holders.length > 0) {
+      this.rebaseOffset() // the egg stays where it is in the other hand
       return
     }
+    this.letGo()
+  }
+
+  /** The egg leaves the hands where it is and is chosen. */
+  private letGo(): void {
+    const index = this.carriedIndex
+    this.holders = []
     this.carriedIndex = -1
-    this.carrier = null
-    if (putBack) {
-      this.eggTransforms[index].setLocalPosition(this.basePos[index])
+    if (index >= 0) this.pick(EGG_ELEMENTS[index], index)
+  }
+
+  /** Stops holding without choosing: the egg goes back to its place. */
+  cancelHold(): void {
+    const index = this.carriedIndex
+    this.holders = []
+    this.carriedIndex = -1
+    if (index >= 0) this.returnEggAt(index)
+  }
+
+  /** Let go in the air: the egg floats back to its place (on its cloud) and can be grabbed again. */
+  returnEgg(element: EggElement): void {
+    const index = EGG_ELEMENTS.indexOf(element)
+    if (index >= 0) this.returnEggAt(index)
+  }
+
+  private returnEggAt(index: number): void {
+    this.justPickedIndex = -1
+    this.returning = { index, from: this.eggTransforms[index].getLocalPosition(), start: getTime() }
+  }
+
+  private rebaseOffset(): void {
+    const c = this.holdCenter()
+    if (c !== null && this.carriedIndex >= 0) {
+      this.carryOffset = this.eggTransforms[this.carriedIndex].getWorldPosition().sub(c)
     }
+  }
+
+  /** The middle of the hands holding the egg. */
+  private holdCenter(): vec3 | null {
+    let sum = vec3.zero()
+    let n = 0
+    for (const h of this.holders) {
+      const p = h.point()
+      if (p !== null) {
+        sum = sum.add(p)
+        n++
+      }
+    }
+    return n > 0 ? sum.uniformScale(1 / n) : null
+  }
+
+  /** Each hand: closing (pinch or fist) right at an egg takes it; opening lets go. */
+  private updateHands(): void {
+    let hands: HandInputData
+    try {
+      hands = HandInputData.getInstance()
+    } catch (e) {
+      return
+    }
+    if (!hands) return
+    const dt = getDeltaTime()
+    for (const id of HANDS) {
+      let hand: TrackedHand | null = null
+      try {
+        hand = hands.getHand(id as any) as TrackedHand
+      } catch (e) {
+        hand = null
+      }
+      const tracked = hand !== null && hand.isTracked()
+      const closed = tracked && (hand.isPinching() || hand.palmState === PalmState.Closed)
+      const was = this.handClosed[id] === true
+      this.handClosed[id] = closed
+      let holding = false
+      for (const h of this.holders) if (h.id === id) holding = true
+      if (holding) {
+        this.handOpenFor[id] = closed ? 0 : (this.handOpenFor[id] || 0) + dt
+        if (this.handOpenFor[id] >= LET_GO_SEC) this.endHold(id)
+        continue
+      }
+      if (!closed || was || !this.pickingEnabled) continue
+      const g = this.gripPoint(hand)
+      const index = this.eggWithin(g, GRAB_REACH_CM)
+      if (index < 0) continue
+      const h = hand
+      this.handOpenFor[id] = 0
+      this.beginHold(index, id, () => (h.isTracked() ? this.gripPoint(h) : null))
+    }
+  }
+
+  /** Inside the hand: between the thumb tip, the index tip and the middle knuckle. */
+  private gripPoint(hand: TrackedHand): vec3 {
+    return hand.thumbTip.position.add(hand.indexTip.position).add(hand.middleKnuckle.position).uniformScale(1 / 3)
+  }
+
+  /** The shown egg whose surface is within `reach` cm of p, or -1. */
+  private eggWithin(p: vec3, reach: number): number {
+    let best = -1
+    let bestD = Number.MAX_VALUE
+    for (let i = 0; i < this.eggs.length; i++) {
+      if (!this.eggs[i].enabled) continue
+      const s = this.eggShape(i)
+      const d = p.distance(s.c) - s.r
+      if (d <= reach && d < bestD) {
+        best = i
+        bestD = d
+      }
+    }
+    return best
+  }
+
+  /** The middle and the radius of an egg in the world, from its mesh. */
+  private eggShape(i: number): { c: vec3; r: number } {
+    const v = this.eggVisuals[i]
+    if (v && !isNull(v) && v.mesh && !isNull(v.mesh)) {
+      const t = v.getSceneObject().getTransform()
+      const mn = v.mesh.aabbMin
+      const mx = v.mesh.aabbMax
+      const s = t.getWorldScale()
+      const c = t.getWorldTransform().multiplyPoint(mn.add(mx).uniformScale(0.5))
+      const r = 0.5 * Math.max((mx.x - mn.x) * s.x, (mx.y - mn.y) * s.y, (mx.z - mn.z) * s.z)
+      return { c, r }
+    }
+    return { c: this.eggTransforms[i].getWorldPosition().add(new vec3(0, 5, 0)), r: 5 }
+  }
+
+  private findVisual(obj: SceneObject): RenderMeshVisual | null {
+    const own = obj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (own) return own
+    for (let c = 0; c < obj.getChildrenCount(); c++) {
+      const f = this.findVisual(obj.getChild(c))
+      if (f) return f
+    }
+    return null
   }
 
   private onUpdate(): void {
     if (!this.valid || !this.pickingEnabled) {
       return
     }
+    this.updateHands()
+    if (!this.pickingEnabled) return // a hand just let go and the egg was chosen
     const time = getTime()
     const k = Math.min(1, getDeltaTime() * 12)
     for (let i = 0; i < this.eggTransforms.length; i++) {
@@ -229,15 +414,30 @@ export class DovePetEggPicker extends BaseScriptComponent {
       const t = this.eggTransforms[i]
       const carried = i === this.carriedIndex
       if (carried) {
-        // Picked up: the egg follows the hand that pinched it.
-        const hand = this.handPoint(this.carrier)
-        if (hand !== null) {
-          t.setWorldPosition(hand.add(this.carryOffset))
+        // Held: the egg follows the middle of the hands holding it, and stops at the floor.
+        const c = this.holdCenter()
+        if (c !== null) {
+          const p = c.add(this.carryOffset)
+          const floorY = Floor.below(p).y
+          if (p.y <= floorY + TOUCH_FLOOR_CM) {
+            // It touches the floor: set down right there, even if the hand has not opened yet.
+            t.setWorldPosition(new vec3(p.x, floorY, p.z))
+            this.letGo()
+            return
+          }
+          t.setWorldPosition(p)
         }
       } else {
         const base = this.basePos[i]
         const bob = Math.sin(time * this.bobSpeed + i * 1.3) * this.bobAmplitudeCm
-        t.setLocalPosition(new vec3(base.x, base.y + bob, base.z))
+        let local = new vec3(base.x, base.y + bob, base.z)
+        const r = this.returning
+        if (r !== null && r.index === i) {
+          const u = Math.min(1, (time - r.start) / RETURN_SEC)
+          local = vec3.lerp(r.from, local, u * u * (3 - 2 * u))
+          if (u >= 1) this.returning = null
+        }
+        t.setLocalPosition(local)
       }
 
       const baseScale = this.origLocalScale[i]
@@ -257,10 +457,12 @@ export class DovePetEggPicker extends BaseScriptComponent {
   setPickingEnabled(enabled: boolean): void {
     this.pickingEnabled = enabled
     this.carriedIndex = -1
-    this.carrier = null
+    this.holders = []
+    this.returning = null
     if (!this.valid) {
       return
     }
+    this.applyTargeting()
     if (enabled) {
       this.justPickedIndex = -1
       return
@@ -323,7 +525,7 @@ export class DovePetEggPicker extends BaseScriptComponent {
       return
     }
     this.carriedIndex = -1
-    this.carrier = null
+    this.holders = []
     this.justPickedIndex = -1
     for (let i = 0; i < this.eggTransforms.length; i++) {
       const t = this.eggTransforms[i]

@@ -29,8 +29,8 @@ const EGG_DRIFT_CM = 12 // it sticks to its spot in front: follows once it is th
 const EGG_SEEN_SEC = 0.8 // looked at this long: the egg stays put, so the wearer can walk up to it
 const EGG_SEEN_DEG = 15
 const EGG_LOST_SEC = 6 // stayed put but out of view this long: it comes back in front again
-const SETTLE_SEC = 1.4 // let go: the egg on its cloud sinks gently to the floor, then hatches
-const PILLOW_UNDER_EGG_CM = 4 // the pillow cloud's base is this far below the egg's base
+const SET_DOWN_CM = 15 // let go with the egg's base this close to the floor: it is set down
+const GRAVITY_CM = 980 // the egg set down drops the last bit to the floor like a real one
 const FEED_DELAY_SEC = 1 // the food is in the hand: the dove comes a second later
 
 @component
@@ -110,7 +110,9 @@ export class DovePetMain extends BaseScriptComponent {
   @input skyTitle: string = "Something is coming"
   @input skyHint: string = "Look down into the hole."
   @input eggTitle: string = "An egg on a cloud"
-  @input eggHint: string = "Pinch it to carry it, then set it down on the floor."
+  @input eggHint: string = "Grab it with your hand and put it down on the floor."
+  @input carryHint: string = "Now put it down on the floor."
+  @input airHint: string = "All the way down: put it on the floor."
   @input feedTitle: string = "Take a walk"
   @input
   @hint("{left} is replaced with the steps still needed to grow")
@@ -155,13 +157,6 @@ export class DovePetMain extends BaseScriptComponent {
   private say(title: string, hint: string): void {
     Prompts.focusOn(() => this.focusPoint())
     Prompts.show(title, hint)
-  }
-
-  /** From the egg down to the bottom of its cloud (cm). */
-  private cloudDepth(): number {
-    // The painterly pillow is sized in world cm; the old round cloud by its scale.
-    if (this.eggPillowMaterial) return PILLOW_UNDER_EGG_CM
-    return 8.1 * (this.eggCloudScale || 1.5) - 2
   }
 
   private focusPoint(): vec3 | null {
@@ -211,6 +206,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.hatch.setViewer(cameraTransform)
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
+    this.picker.onEggGrabbed.add((element) => this.handleEggGrabbed(element))
     this.skyHole.onOpened.add(() => this.handleSkyOpened())
     this.skyHole.onEggDelivered.add(() => this.handleEggDelivered())
     const onSpot = (a: { position: vec3; rotation: quat }) => this.placeEggsAt(a.position, a.rotation)
@@ -296,10 +292,28 @@ export class DovePetMain extends BaseScriptComponent {
 
   // --- Event handlers ---------------------------------------------------------
 
+  /** The egg is taken in the hand: it leaves its cloud, which waits where it was. */
+  private handleEggGrabbed(element: EggElement): void {
+    if (!this.started || !this.useIntro() || element !== this.introElement) return
+    if (this.eggCloud !== null && !isNull(this.eggCloud)) {
+      this.eggCloud.setParentPreserveWorldTransform(this.picker.getSceneObject())
+    }
+    this.say(this.eggTitle, this.carryHint)
+  }
+
   private handleEggPicked(element: EggElement): void {
     if (!this.started) return
     const surface = this.state.surface
     if (surface === null) return
+    if (this.useIntro() && element === this.introElement && !global.deviceInfoSystem.isEditor()) {
+      // It has to be put on the floor: let go higher up, it floats back onto its cloud.
+      const at = this.picker.getEggObject(element).getTransform().getWorldPosition()
+      if (at.y - Floor.below(at).y > SET_DOWN_CM) {
+        this.picker.returnEgg(element)
+        this.say(this.eggTitle, this.airHint)
+        return
+      }
+    }
     // Stop the bob/hover before the egg leaves the row (picker contract).
     this.picker.setPickingEnabled(false)
     if (!this.state.selectEgg(element)) return
@@ -307,8 +321,9 @@ export class DovePetMain extends BaseScriptComponent {
     // The chosen egg drops onto the table spot and hatches there. After the walk-up intro it
     // hatches where it landed, on the hole's edge (the spot itself is open sky).
     if (this.useIntro() && element === this.introElement) {
-      // Let go: the egg on its cloud sinks gently to the floor under where it was let go, and
-      // hatches there (updateSettle -> hatchSettled).
+      // Set down: the egg drops the last few cm onto the floor under where it was let go, and
+      // hatches right there (updateSettle -> hatchSettled). In the Lens Studio Preview the mouse
+      // cannot reach the floor, so it falls from wherever it is let go.
       this.eggFloating = false
       const from = this.picker.getEggObject(element).getTransform().getWorldPosition()
       let floorY = surface.position.y
@@ -316,7 +331,7 @@ export class DovePetMain extends BaseScriptComponent {
         const f = Floor.below(from)
         if (f) floorY = f.y
       } catch (e) {}
-      let to = new vec3(from.x, Math.min(from.y, floorY + this.cloudDepth()), from.z)
+      let to = new vec3(from.x, Math.min(from.y, floorY), from.z)
       // Not into the hole: let go over it, the egg settles on the rim nearest the wearer.
       const hole = surface.position
       const r = (this.skyHole.holeRadiusCm || 40) + 18
@@ -334,19 +349,17 @@ export class DovePetMain extends BaseScriptComponent {
     this.hatch.playHatch(this.picker.getEggObject(element), element, surface.position, this.viewerPosition())
   }
 
-  /** The egg sinks to its spot on the floor; then it hatches there. */
+  /** The egg drops onto its spot on the floor, like a real one; then it hatches there. */
   private updateSettle(): void {
     const s = this.settle
     if (s === null) return
     const egg = this.picker.getEggObject(s.element)
-    // Only while the wearer looks at it: otherwise it waits in the air.
-    if (!Head.sees(egg.getTransform().getWorldPosition(), 35)) {
-      s.start += getDeltaTime()
-      return
-    }
-    const u = Math.min(1, (getTime() - s.start) / SETTLE_SEC)
-    const e = u * u * (3 - 2 * u)
-    egg.getTransform().setWorldPosition(vec3.lerp(s.from, s.to, e))
+    const drop = Math.max(0, s.from.y - s.to.y)
+    const sec = Math.max(0.12, Math.sqrt((2 * drop) / GRAVITY_CM))
+    const u = Math.min(1, (getTime() - s.start) / sec)
+    // Falling: faster and faster down; sideways (onto the rim, if let go over the hole) smoothly.
+    const side = vec3.lerp(s.from, s.to, u * u * (3 - 2 * u))
+    egg.getTransform().setWorldPosition(new vec3(side.x, s.from.y - drop * u * u, side.z))
     if (u < 1) return
     this.settle = null
     print("[DovePetMain] egg set down at " + s.to.toString() + ": hatching")
@@ -356,16 +369,10 @@ export class DovePetMain extends BaseScriptComponent {
   private hatchSettled(element: EggElement, eggAt: vec3): void {
     const surface = this.state.surface
     if (surface === null) return
-    {
-      const v = this.viewerPosition()
-      let away = new vec3(eggAt.x - v.x, 0, eggAt.z - v.z)
-      away = away.length > 0.01 ? away.normalize() : new vec3(0, 0, -1)
-      // The chick hops off the cloud onto the floor, a little toward the wearer.
-      const land = new vec3(eggAt.x - away.x * 22, eggAt.y - this.cloudDepth(), eggAt.z - away.z * 22)
-      // The hatch hides the egg slot: the cloud stays where the egg was, the chick hatches out of it.
-      if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.setParentPreserveWorldTransform(this.getSceneObject())
-      this.hatch.playHatch(this.picker.getEggObject(element), element, eggAt, v, land)
-    }
+    // The egg stands on the floor and hatches there: the chick pops out at floor level. Its cloud
+    // waits where the egg was taken from (it becomes the little rain cloud after the hatch).
+    if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.setParentPreserveWorldTransform(this.getSceneObject())
+    this.hatch.playHatch(this.picker.getEggObject(element), element, eggAt, this.viewerPosition(), null, true)
   }
 
   private handleHatched(): void {
@@ -622,6 +629,7 @@ export class DovePetMain extends BaseScriptComponent {
       this.eggFloating = false
       return
     }
+    if (this.picker.isCarrying()) return // in the hand: its cloud stays put
     const root = this.picker.getSceneObject().getTransform()
     const here = root.getWorldPosition()
     const dt = getDeltaTime()

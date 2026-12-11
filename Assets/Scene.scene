@@ -2638,7 +2638,7 @@
       skyTitle: Something is coming
       skyHint: Look down into the hole.
       eggTitle: An egg on a cloud
-      eggHint: "Pinch it to carry it, then set it down on the floor."
+      eggHint: "Grab it with your hand and put it down on the floor."
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
