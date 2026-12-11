@@ -37,6 +37,8 @@ const PROBE_CM = 520
 // Ahead first, then the sides, then behind: in a small room the way on may be behind the wearer.
 const PROBE_DEG = [0, -25, 25, -50, 50, -90, 90, -135, 135, 180]
 const PLACE_NEAREST_CM = 90 // a small room: the place may be this close, never beyond a wall
+// No wall seen at all (no world mesh yet, or the rays found nothing): stay this close to the wearer.
+const PLACE_BLIND_CM = 120
 const PROBE_EVERY_SEC = 0.5
 const PLACE_REACHED_CM = 70
 const BEAM_HEIGHT_CM = 140
@@ -127,8 +129,8 @@ export class PlaceCourier extends BaseScriptComponent {
   magritte: MagritteSpheres
 
   @input
-  @hint("Farthest a place may be, cm. Lower it for a small room (e.g. 250 in a hotel room).")
-  maxPlaceCm: number = 450
+  @hint("Farthest a place may be, cm: close to the wearer, so it is never in or past a wall.")
+  maxPlaceCm: number = 150
 
   @input
   @hint("Every place stays within this distance of where the floor broke, cm (keeps the walk inside the room)")
@@ -181,6 +183,9 @@ export class PlaceCourier extends BaseScriptComponent {
   private hitSession: HitTestSession | null = null
   private hitTried = false
   private free: number[] = PROBE_DEG.map(() => PROBE_CM)
+  // The rays' answers come a frame or more later: walls found are kept until a place is chosen
+  // (resetting every probe threw them away just before the choice, so every way read 'no wall').
+  private freshProbes = true
   private probeFwd = new vec3(0, 0, -1)
   private probeEye = vec3.zero()
   private lastProbe = -10
@@ -386,8 +391,11 @@ export class PlaceCourier extends BaseScriptComponent {
         this.log("no world mesh here (" + e + "), the light goes straight ahead")
       }
     }
-    const free = PROBE_DEG.map(() => PROBE_CM)
-    this.free = free
+    if (this.freshProbes) {
+      this.free = PROBE_DEG.map(() => PROBE_CM)
+      this.freshProbes = false
+    }
+    const free = this.free
     if (!this.hitSession) return
     const start = this.probeEye.add(new vec3(0, -30, 0))
     PROBE_DEG.forEach((deg, i) => {
@@ -404,7 +412,9 @@ export class PlaceCourier extends BaseScriptComponent {
     if (now - this.lastProbe > 2) this.probe(head, now)
     // Every place stays near the spot where the floor broke (inside the room, as the wearer chose
     // it), never past a wall the rays found, and never in the sky hole. Ahead is preferred.
-    const far = Math.max(PLACE_NEAREST_CM, this.maxPlaceCm || PLACE_MAX_CM)
+    const sawWall = this.free.some((d) => d < PROBE_CM)
+    let far = Math.max(PLACE_NEAREST_CM, this.maxPlaceCm || PLACE_MAX_CM)
+    if (!sawWall) far = Math.min(far, PLACE_BLIND_CM)
     const eye = head.getWorldPosition()
     const home = this.holeCenter
     const radius = Math.max(150, this.roomRadiusCm || 250)
@@ -438,7 +448,8 @@ export class PlaceCourier extends BaseScriptComponent {
       this.placeSpot = Floor.below(new vec3(home.x + u.x * 170, eye.y, home.z + u.z * 170))
     }
     this.walkHint = ""
-    this.log("free space " + this.free.map((d, i) => PROBE_DEG[i] + "deg:" + d.toFixed(0)).join(" ") + " -> " + PROBE_DEG[best] + "deg, " + dist.toFixed(0) + " cm")
+    this.log("free space " + this.free.map((d, i) => PROBE_DEG[i] + "deg:" + d.toFixed(0)).join(" ") + " -> " + PROBE_DEG[best] + "deg, " + dist.toFixed(0) + " cm" + (sawWall ? "" : " (no wall seen: kept close)"))
+    this.freshProbes = true
     this.buildMarker()
     if (this.marker) {
       this.marker.getTransform().setWorldPosition(this.placeSpot)
