@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/5c289ecf-8da1-4d6d-a8bc-448fb7d07d50>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 13b158f9-d1d4-44c6-9784-27f68872d10a
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 13b158f9-d1d4-44c6-9784-27f68872d10a
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> d8c4e3ea-b8ca-4654-a607-5f9711610a15
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/d8c4e3ea-b8ca-4654-a607-5f9711610a15>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 7ab6e579-2826-4f72-b06e-c378e8bf9434
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    inViewDeg: false
+    maxWaitSec: false
+    voice03: false
+    voice04: false
+    voice06: false
+    voice07: false
+    voice10: false
+    volume: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - voice03: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voice04: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voice06: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voice07: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      voice10: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      volume: !<float> 1.000000
+      inViewDeg: !<float> 35.000000
+      maxWaitSec: !<float> 10.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.AudioTrackAsset voice03 {"hint":"Step 3: voice_03_but_there_is_no.mp3"}'
+    - '// @input Asset.AudioTrackAsset voice04 {"hint":"Step 4: voice_04_so_we_are_sending.mp3"}'
+    - '// @input Asset.AudioTrackAsset voice06 {"hint":"Step 6: voice_06_it_has_never_seen.mp3"}'
+    - '// @input Asset.AudioTrackAsset voice07 {"hint":"Step 7: voice_07_offer_it_food_that.mp3"}'
+    - '// @input Asset.AudioTrackAsset voice10 {"hint":"Step 10: voice_10_there_now_you_are.mp3"}'
+    - '// @input float volume = 1 {"widget":"slider", "min":0, "max":1, "step":0.05}'
+    - '// @input float inViewDeg = 35 {"hint":"A line starts once its subject is within this many degrees of where the wearer looks"}'
+    - '// @input float maxWaitSec = 10 {"hint":"Seconds a line waits for its subject to come into view before it is skipped"}'

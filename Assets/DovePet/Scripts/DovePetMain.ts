@@ -21,6 +21,7 @@ import { DovePetPhase, DovePetState } from "./DovePetState"
 import { EggElement, EGG_ELEMENTS, ELEMENT_DISPLAY_NAMES, PlacementResult } from "./DovePetSceneContracts"
 import { Head } from "../../Core/Scripts/Head"
 import { Prompts } from "../../Core/Scripts/Prompts"
+import { DovePetVoice, DoveVoiceStep } from "./DovePetVoice"
 
 const EGG_AHEAD_CM = 107 // the floating egg: 3.5 ft in front of the eyes, well inside the small field of view
 const EGG_BELOW_EYES_CM = 25 // and a little below them (about 13 deg down)
@@ -58,6 +59,11 @@ export class DovePetMain extends BaseScriptComponent {
   @allowUndefined
   @hint("After hatching: treats in the wearer's steps, and growing every N steps. Leave empty to skip.")
   treatTrail: DovePetTreatTrail
+
+  @input
+  @allowUndefined
+  @hint("The old pigeon's voice for steps 3, 4, 6, 7 and 10 (Docs/VOICE.md). Leave empty: one is added at start.")
+  voice: DovePetVoice
 
   @input
   @allowUndefined
@@ -116,10 +122,10 @@ export class DovePetMain extends BaseScriptComponent {
   @hint("{left} is replaced with the steps still needed to grow")
   feedHint: string = "It eats the treats in your steps. {left} steps to grow."
   @input seedsHint: string = "Pinch the glowing seeds to pick them up."
-  @input cloudTitle: string = "Hold out your hand"
-  @input cloudHint: string = "Palm up, under the little cloud."
-  @input holdSeedsTitle: string = "Hold out your hand"
-  @input holdSeedsHint: string = "Your dove is coming to eat."
+  @input cloudTitle: string = "Hold out your open hand"
+  @input cloudHint: string = ""
+  @input holdSeedsTitle: string = "Lower your hand"
+  @input holdSeedsHint: string = ""
   @input fedTitle: string = "It loves you!"
   @input fedHint: string = "Follow it!"
   @input grewTitle: string = "Your dove grew!"
@@ -209,6 +215,9 @@ export class DovePetMain extends BaseScriptComponent {
       print("[DovePetMain] No camera found - gaze aiming and facing the user are off.")
     }
     this.hatch.setViewer(cameraTransform)
+    if (isNull(this.voice)) {
+      this.voice = this.getSceneObject().createComponent(DovePetVoice.getTypeName()) as DovePetVoice
+    }
 
     this.picker.onEggPicked.add((element) => this.handleEggPicked(element))
     this.skyHole.onOpened.add(() => this.handleSkyOpened())
@@ -393,8 +402,12 @@ export class DovePetMain extends BaseScriptComponent {
       this.handSeeds.showCloud(dove.add(new vec3(0, 45, 0)).add(dir.uniformScale(-20)), () => this.cloudSpot(), cloud)
       this.seedStage = 1
       this.say(this.cloudTitle, this.cloudHint)
+      // Step 6 about the chick, then step 7 once the treat cloud hangs in view.
+      this.voiceSay(6, () => this.hatch.getDovePosition())
+      this.voiceSay(7, () => this.handSeeds.getCloudPosition())
       return
     }
+    this.voiceSay(6, () => this.hatch.getDovePosition())
     this.startFollowing()
   }
 
@@ -426,6 +439,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.handSeeds.eat()
     this.sfx("chick_chirp")
     this.say(this.fedTitle, this.fedHint)
+    this.voiceSay(10, () => this.hatch.getDovePosition())
     this.startFollowing()
   }
 
@@ -527,6 +541,9 @@ export class DovePetMain extends BaseScriptComponent {
     this.introEggRest = this.picker.placeSingleOnSurface(this.introElement, this.floatSpot(), this.viewerPosition())
     this.putEggOnCloud(this.picker.getEggObject(this.introElement))
     this.skyHole.deliver(this.picker.getEggObject(this.introElement), this.introEggRest)
+    // Step 3: the egg is let go down in the sky (once the wearer sees it there).
+    const egg = this.picker.getEggObject(this.introElement)
+    this.voiceSay(3, () => egg.getTransform().getWorldPosition())
   }
 
   /** A fluffy cloud under the egg: it rises on it, and is carried and set down with it. */
@@ -560,6 +577,14 @@ export class DovePetMain extends BaseScriptComponent {
     this.eggSeenFor = 0
     this.eggLostFor = 0
     this.say(this.eggTitle, this.eggHint)
+    // Step 4: the egg has stopped in front of the wearer.
+    const egg = this.picker.getEggObject(this.introElement)
+    this.voiceSay(4, () => egg.getTransform().getWorldPosition())
+  }
+
+  /** The old pigeon's line for a step (DovePetVoice: one at a time, once per run, once in view). */
+  private voiceSay(step: DoveVoiceStep, where: () => vec3 | null): void {
+    if (!isNull(this.voice)) this.voice.say(step, where)
   }
 
   // --- Phase presentation -----------------------------------------------------
