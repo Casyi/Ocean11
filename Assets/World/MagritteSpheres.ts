@@ -18,7 +18,11 @@ import { Floor } from "../Core/Scripts/Floor"
 import { Sounds } from "../Core/Scripts/Sounds"
 
 const KINDS = ["float", "stretch", "sky"]
-const LABELS: { [k: string]: string } = { float: "Poke it", stretch: "Pinch and pull", sky: "Poke to open the sky" }
+const LABELS: { [k: string]: string } = { float: "Poke it", stretch: "Pinch and pull", sky: "Poke to open the sky", poke: "" }
+// "poke" things line the way to the first place: a poke pops one, floats one away, or drops one.
+const POKE_EFFECTS = ["pop", "float", "fall"]
+const GRAVITY = 980 // cm/s^2
+const WAY_THINGS = 5
 const COLORS = [
   new vec4(0.55, 0.75, 0.95, 1), // sky blue
   new vec4(0.55, 0.8, 0.4, 1), // apple green
@@ -57,6 +61,18 @@ interface Sphere {
   isSky: boolean
   lastPoke: number
   appear: number
+  // poke things
+  effect: string // pop | float | fall
+  done: boolean // poked: it is on its way out
+  doneT: number
+  scale: number
+}
+
+interface Chip {
+  obj: SceneObject
+  pos: vec3
+  vel: vec3
+  t: number
 }
 
 @component
@@ -80,6 +96,11 @@ export class MagritteSpheres extends BaseScriptComponent {
   labelTemplate: Text
 
   @input
+  @allowUndefined
+  @hint("Things to line the first way with (their mesh and material are used): the apple, the eggs... Spheres when empty")
+  wayThings: RenderMeshVisual[]
+
+  @input
   @hint("Sphere diameter, cm")
   diameterCm: number = 22
 
@@ -96,10 +117,12 @@ export class MagritteSpheres extends BaseScriptComponent {
   spawnOnLead: boolean = true
 
   @input
-  @hint("TEST: three spheres in front of you 2 s after start (one of each kind)")
+  @hint("TEST: three things to poke in front of you 2 s after start")
   testSpawnAtStart: boolean = false
 
   private spheres: Sphere[] = []
+  private chips: Chip[] = []
+  private leads = 0
   private playedListeners: ((kind: string) => void)[] = []
 
   /** Called with the kind whenever the wearer plays with a sphere. */
@@ -127,7 +150,14 @@ export class MagritteSpheres extends BaseScriptComponent {
       if (this.testSpawnAtStart) {
         const ev = this.createEvent("DelayedCallbackEvent")
         ev.bind(() => {
-          for (let i = 0; i < 3; i++) this.spawnAt(Head.inFront(110, -25, (i - 1) * 45), KINDS[i])
+          for (let i = 0; i < 3; i++) this.spawnAt(Head.inFront(110, -25, (i - 1) * 45), "poke")
+          // One of each effect, poked by itself 3 s later.
+          for (let i = 0; i < 3; i++) this.spheres[this.spheres.length - 3 + i].effect = POKE_EFFECTS[i]
+          const poke = this.createEvent("DelayedCallbackEvent")
+          poke.bind(() => {
+            for (const sp of this.spheres) if (sp.kind === "poke") this.onPress(sp, null)
+          })
+          poke.reset(3)
         })
         ev.reset(2)
       }
@@ -143,6 +173,19 @@ export class MagritteSpheres extends BaseScriptComponent {
     const dir = flat.normalize()
     const right = dir.cross(vec3.up()).normalize()
     const eyeY = from.y
+    this.leads++
+    if (this.leads === 1) {
+      // The first way: things to poke (or not), left and right in turn. No text: they are a bonus.
+      for (let i = 0; i < WAY_THINGS; i++) {
+        const f = 0.15 + (0.7 * i) / (WAY_THINGS - 1)
+        const side = (i % 2 === 0 ? 1 : -1) * (55 + Math.random() * 35)
+        const p = from.add(flat.uniformScale(f)).add(right.uniformScale(side))
+        const y = Math.max(Floor.y() + 60, eyeY - 35 + (Math.random() - 0.5) * 30)
+        this.spawnAt(new vec3(p.x, y, p.z), "poke")
+      }
+      print("[MagritteSpheres] " + WAY_THINGS + " things to poke along the way to " + target.toString())
+      return
+    }
     const fracs = [0.3, 0.55, 0.8]
     for (let i = 0; i < fracs.length; i++) {
       const side = (i % 2 === 0 ? 1 : -1) * (65 + Math.random() * 30)
@@ -178,11 +221,23 @@ export class MagritteSpheres extends BaseScriptComponent {
     const body = global.scene.createSceneObject("Body")
     body.setParent(root)
     const visual = body.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    visual.mesh = this.sphereMesh
-    const mat = this.sphereMaterial.clone()
-    try {
-      mat.mainPass.baseColor = COLORS[Math.floor(Math.random() * COLORS.length)]
-    } catch (e) {}
+    let mesh = this.sphereMesh
+    let mat = this.sphereMaterial.clone()
+    let meshR = this.meshRadius
+    const things = (this.wayThings || []).filter((v) => v && !isNull(v) && v.mesh)
+    if (kind === "poke" && things.length > 0 && Math.random() < 0.75) {
+      // A Magritte thing from the project (the apple, an egg...), sized like a sphere.
+      const from = things[Math.floor(Math.random() * things.length)]
+      mesh = from.mesh
+      mat = from.mainMaterial ? from.mainMaterial.clone() : mat
+      const sz = mesh.aabbMax.sub(mesh.aabbMin)
+      meshR = Math.max(0.0001, Math.max(sz.x, sz.y, sz.z) / 2)
+    } else {
+      try {
+        mat.mainPass.baseColor = COLORS[Math.floor(Math.random() * COLORS.length)]
+      } catch (e) {}
+    }
+    visual.mesh = mesh
     visual.mainMaterial = mat
     let sky: Material | null = null
     if (kind === "sky" && this.skyTexture) {
@@ -192,8 +247,13 @@ export class MagritteSpheres extends BaseScriptComponent {
         sky.mainPass.baseTex = this.skyTexture
       } catch (e) {}
     }
-    const s = this.diameterCm / 2 / this.meshRadius
+    const s = this.diameterCm / 2 / meshR
     body.getTransform().setLocalScale(new vec3(s, s, s))
+    if (kind === "poke" && mesh !== this.sphereMesh) {
+      // Centre the thing on its root (its mesh may not be centred).
+      const c = mesh.aabbMin.add(mesh.aabbMax).uniformScale(0.5)
+      body.getTransform().setLocalPosition(c.uniformScale(-s))
+    }
 
     const collider = root.createComponent("Physics.ColliderComponent") as ColliderComponent
     const shape = Shape.createSphereShape()
@@ -221,6 +281,7 @@ export class MagritteSpheres extends BaseScriptComponent {
       floating: false, vel: vec3.zero(), pos, floatT: 0, returning: -1, returnFrom: pos,
       held: false, grab: null, pull: vec3.zero(), wobble: vec3.zero(), wobbleVel: vec3.zero(),
       isSky: false, lastPoke: -10, appear: 0,
+      effect: POKE_EFFECTS[Math.floor(Math.random() * POKE_EFFECTS.length)], done: false, doneT: 0, scale: s,
     }
     root.getTransform().setLocalScale(new vec3(0.01, 0.01, 0.01))
 
@@ -253,6 +314,26 @@ export class MagritteSpheres extends BaseScriptComponent {
         l(sp.kind)
       } catch (err) {}
     }
+    if (sp.kind === "poke") {
+      if (sp.done) return
+      sp.done = true
+      sp.doneT = 0
+      sp.pos = at
+      const away = new vec3(at.x - Head.position().x, 0, at.z - Head.position().z)
+      const out = away.length > 0.01 ? away.normalize() : vec3.zero()
+      if (sp.effect === "pop") {
+        this.burst(sp, at)
+        Sounds.play("hatch_pop", at)
+      } else if (sp.effect === "float") {
+        sp.vel = out.uniformScale(40).add(new vec3((Math.random() - 0.5) * 30, 70, (Math.random() - 0.5) * 30))
+        Sounds.play("egg_select", at)
+      } else {
+        sp.vel = out.uniformScale(30).add(new vec3(0, 60, 0))
+        Sounds.play("egg_select", at)
+      }
+      print("[MagritteSpheres] poked: " + sp.effect)
+      return
+    }
     if (sp.kind === "float") {
       if (sp.floating) return
       const away = new vec3(at.x - Head.position().x, 0, at.z - Head.position().z)
@@ -277,6 +358,72 @@ export class MagritteSpheres extends BaseScriptComponent {
     }
   }
 
+  /** Pop: the thing bursts into a handful of little bits that fly out and fade. */
+  private burst(sp: Sphere, at: vec3): void {
+    for (let i = 0; i < 10; i++) {
+      const o = global.scene.createSceneObject("PopChip")
+      o.setParent(this.getSceneObject())
+      const v = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      v.mesh = this.sphereMesh
+      v.mainMaterial = sp.material
+      const k = (this.diameterCm * (0.12 + Math.random() * 0.1)) / 2 / this.meshRadius
+      o.getTransform().setLocalScale(new vec3(k, k, k))
+      o.getTransform().setWorldPosition(at)
+      const dir = new vec3(Math.random() - 0.5, Math.random() * 0.8 + 0.1, Math.random() - 0.5).normalize()
+      this.chips.push({ obj: o, pos: at, vel: dir.uniformScale(120 + Math.random() * 80), t: 0 })
+    }
+  }
+
+  private updatePoked(sp: Sphere, dt: number): boolean {
+    const tr = sp.root.getTransform()
+    sp.doneT += dt
+    const r = this.diameterCm / 2
+    if (sp.effect === "pop") {
+      // A quick swell, then gone.
+      const u = Math.min(1, sp.doneT / 0.18)
+      const k = u < 1 ? 1 + 0.35 * u : 0.01
+      tr.setLocalScale(new vec3(k, k, k))
+      return sp.doneT > 0.25
+    }
+    if (sp.effect === "float") {
+      // Low gravity, then off up and away; it shrinks out of sight.
+      sp.vel = sp.vel.add(new vec3(0, 12 * dt, 0)).uniformScale(1 - 0.1 * dt)
+      sp.pos = sp.pos.add(sp.vel.uniformScale(dt))
+      tr.setWorldPosition(sp.pos)
+      tr.setWorldRotation(tr.getWorldRotation().multiply(quat.angleAxis(dt * 1.5, new vec3(0.3, 1, 0.2).normalize())))
+      const fade = Math.max(0.01, 1 - Math.max(0, sp.doneT - 5) / 2)
+      tr.setLocalScale(new vec3(fade, fade, fade))
+      return sp.doneT > 7
+    }
+    // Fall: real gravity, a few bounces, then it rests on the floor.
+    sp.vel = sp.vel.add(new vec3(0, -GRAVITY * dt, 0))
+    sp.pos = sp.pos.add(sp.vel.uniformScale(dt))
+    const floorY = Floor.y() + r
+    if (sp.pos.y < floorY) {
+      sp.pos = new vec3(sp.pos.x, floorY, sp.pos.z)
+      if (sp.vel.y < -60) Sounds.play("egg_place", sp.pos)
+      sp.vel = new vec3(sp.vel.x * 0.6, Math.abs(sp.vel.y) * 0.35, sp.vel.z * 0.6)
+    }
+    tr.setWorldPosition(sp.pos)
+    return false
+  }
+
+  private updateChips(dt: number): void {
+    for (const c of this.chips) {
+      c.t += dt
+      c.vel = c.vel.add(new vec3(0, -GRAVITY * 0.4 * dt, 0)).uniformScale(1 - 1.5 * dt)
+      c.pos = c.pos.add(c.vel.uniformScale(dt))
+      if (!isNull(c.obj)) {
+        c.obj.getTransform().setWorldPosition(c.pos)
+        const f = Math.max(0.01, 1 - c.t / 0.9)
+        const s = c.obj.getTransform().getLocalScale()
+        if (c.t > 0.5) c.obj.getTransform().setLocalScale(s.uniformScale(Math.max(0.85, f)))
+      }
+    }
+    for (const c of this.chips) if (c.t > 0.9 && !isNull(c.obj)) c.obj.destroy()
+    this.chips = this.chips.filter((c) => c.t <= 0.9)
+  }
+
   private handPoint(e: any): vec3 | null {
     const it = e && e.interactor
     if (!it) return null
@@ -290,9 +437,14 @@ export class MagritteSpheres extends BaseScriptComponent {
     const dt = Math.min(0.05, getDeltaTime())
     const t = getTime()
     const r = this.diameterCm / 2
+    this.updateChips(dt)
     for (const sp of this.spheres) {
       if (isNull(sp.root)) continue
       const tr = sp.root.getTransform()
+      if (sp.kind === "poke" && sp.done) {
+        if (this.updatePoked(sp, dt)) sp.root.enabled = false
+        continue
+      }
       if (sp.appear < 1) {
         sp.appear = Math.min(1, sp.appear + dt / 0.8)
         const a = sp.appear * sp.appear * (3 - 2 * sp.appear)

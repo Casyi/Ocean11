@@ -525,8 +525,9 @@ export class PlaceCourier extends BaseScriptComponent {
       Prompts.focusOn(() => this.placeSpot)
       Prompts.show("An apple is in the way", "Push it, hit it, or pinch and pull it")
     } else if ((stop === "float" || stop === "sky") && this.magritte) {
-      // One strange thing to discover here, floating at chest height just past the spot.
-      const kind = stop
+      // One strange thing to discover here, floating at chest height just past the spot. The poke
+      // was learned on the egg: the first place teaches the next power, pinch and pull.
+      const kind = stop === "float" ? "stretch" : stop
       const away = new vec3(this.placeSpot.x - eye.x, 0, this.placeSpot.z - eye.z)
       const u = away.length > 1 ? away.normalize() : this.flatForward(head)
       const at = new vec3(this.placeSpot.x + u.x * 40, Math.max(Floor.y() + 70, eye.y - 45), this.placeSpot.z + u.z * 40)
