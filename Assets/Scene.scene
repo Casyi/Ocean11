@@ -2275,6 +2275,9 @@
     doveLengthCm: true
     doveLeads: true
     leadDelaySeconds: true
+    moveOnAfterPlay: true
+    moveOnAnyway: true
+    testLeadAfter: true
     debug: true
   ScriptTypesDefault:
     {}
@@ -2307,6 +2310,10 @@
       markerMaterial: !<reference.Material> 2e0cc30a-c92f-4ee2-845e-1c8d595ee6a3
       doveLeads: true
       leadDelaySeconds: !<float> 12.000000
+      magritte: !<MappingBased.AssignableType_1> 6c115daf-0938-4a27-b758-8d8171557f1b
+      moveOnAfterPlay: !<float> 6.000000
+      moveOnAnyway: !<float> 45.000000
+      testLeadAfter: !<float> 0.000000
       debug: true
   ScriptTypes:
     "":
@@ -2544,7 +2551,6 @@
     diameterCm: true
     maxSpheres: true
     labelScale: true
-    spawnOnLead: true
     testSpawnAtStart: true
   ScriptTypesDefault:
     {}
@@ -2557,7 +2563,7 @@
       diameterCm: !<float> 22.000000
       maxSpheres: !<float> 9.000000
       labelScale: 1.600000
-      spawnOnLead: true
+      spawnOnLead: false
       testSpawnAtStart: false
   ScriptTypes:
     "":

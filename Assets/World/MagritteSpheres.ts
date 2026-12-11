@@ -100,6 +100,17 @@ export class MagritteSpheres extends BaseScriptComponent {
   testSpawnAtStart: boolean = false
 
   private spheres: Sphere[] = []
+  private playedListeners: ((kind: string) => void)[] = []
+
+  /** Called with the kind whenever the wearer plays with a sphere. */
+  onPlayed(listener: (kind: string) => void): void {
+    this.playedListeners.push(listener)
+  }
+
+  /** What the line under a sphere of this kind says. */
+  static labelFor(kind: string): string {
+    return LABELS[kind] || ""
+  }
   private meshRadius = 1
   private count = 0
 
@@ -231,6 +242,11 @@ export class MagritteSpheres extends BaseScriptComponent {
     if (now - sp.lastPoke < 0.5) return // one poke can fire twice
     sp.lastPoke = now
     const at = sp.root.getTransform().getWorldPosition()
+    for (const l of this.playedListeners) {
+      try {
+        l(sp.kind)
+      } catch (err) {}
+    }
     if (sp.kind === "float") {
       if (sp.floating) return
       const away = new vec3(at.x - Head.position().x, 0, at.z - Head.position().z)
