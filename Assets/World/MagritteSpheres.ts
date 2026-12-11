@@ -260,6 +260,14 @@ export class MagritteSpheres extends BaseScriptComponent {
       mat = from.mainMaterial ? from.mainMaterial.clone() : mat
       const sz = mesh.aabbMax.sub(mesh.aabbMin)
       meshR = Math.max(0.0001, Math.max(sz.x, sz.y, sz.z) / 2)
+      // One in three is made of sky (the Magritte trick: anything can be).
+      if (this.skyTexture && Math.random() < 0.35) {
+        try {
+          mat = this.sphereMaterial.clone()
+          mat.mainPass.baseColor = new vec4(1, 1, 1, 1)
+          mat.mainPass.baseTex = this.skyTexture
+        } catch (e) {}
+      }
     } else {
       try {
         mat.mainPass.baseColor = COLORS[Math.floor(Math.random() * COLORS.length)]

@@ -67,6 +67,22 @@ export const SkyWater = {
     return mb.getMesh()
   },
 
+  /** Dresses every mesh under `obj` in a picture (the sky, a photo...): the Magritte trick that
+   *  works on anything, like the photo birds. One material per call, shared by its meshes. */
+  skin(obj: SceneObject, base: Material, picture: Texture): Material {
+    const m = SkyWater.skyMaterial(base, picture)
+    const visit = (o: SceneObject) => {
+      const n = o.getComponentCount("Component.RenderMeshVisual")
+      for (let i = 0; i < n; i++) {
+        const v = o.getComponentByIndex("Component.RenderMeshVisual", i) as RenderMeshVisual
+        if (v) v.mainMaterial = m
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i))
+    }
+    visit(obj)
+    return m
+  },
+
   /** A see-through glass look (a pale tint, no depth write, both sides). */
   glassMaterial(base: Material): Material {
     const m = base.clone()
