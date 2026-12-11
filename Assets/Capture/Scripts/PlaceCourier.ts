@@ -68,6 +68,7 @@ const PLAN_AFTER_OPEN_SEC = 2 // let the room scan settle a moment after the flo
 const PLACE_STORY_SEC = 27 // the place's view stays up this long: its story starts after 5 s and runs about 20 s
 const STEP_CM = 70 // one walking step, for the "steps left" count
 const ARROW_SIZE_CM = 18
+const WALK_OFF_CM = 60 // walking this far from where the picture was taken ends the place view
 
 enum Stage {
   Waiting,
@@ -205,6 +206,8 @@ export class PlaceCourier extends BaseScriptComponent {
   // The walk: four photo stops, one per place (WALK_PLACES).
   private static readonly STOPS = ["photo", "photo", "photo", "photo"]
   private arrow: WalkCloudArrow | null = null
+  private takenAt: vec3 | null = null
+  private placeFaded = false
   private stepsShown = -1
   private planned: vec3[] = []
   private planState = 0 // 0 waiting for the floor to open, 1 planning a leg, 2 done
@@ -310,6 +313,14 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.marker && this.marker.enabled) this.pulseMarker(now)
     if (this.leaving) this.updateLeaving(now)
     if (this.arrow) this.arrow.update(head, this.stage === Stage.Walking ? this.placeSpot : null)
+    // The wearer walks off while the place is still showing: it fades away now.
+    if (!this.placeFaded && this.takenAt && (this.stage === Stage.Viewing || this.stage === Stage.Kept)) {
+      const e = head.getWorldPosition()
+      if (new vec3(e.x - this.takenAt.x, 0, e.z - this.takenAt.z).length > WALK_OFF_CM) {
+        this.placeFaded = true
+        GameBus.placeDone.invoke()
+      }
+    }
   }
 
   // ---- 13: the dove flies in ----
@@ -372,6 +383,8 @@ export class PlaceCourier extends BaseScriptComponent {
     GameBus.placeRequested.invoke({ place: place.key, position: this.inFront(cam0, 90, 0, 0) })
     this.placeShown = true
     this.log("place requested: " + place.title)
+    this.takenAt = cam0.getWorldPosition()
+    this.placeFaded = false
     if (this.voice) {
       if (!this.audio) this.audio = this.getSceneObject().createComponent("Component.AudioComponent") as AudioComponent
       this.audio.audioTrack = this.voice
@@ -465,6 +478,7 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.doveLeads) {
       // The cloud arrow and the steps left guide the walk; the dove keeps the wearer company.
       StoryVoice.say(16)
+      GameBus.placeDone.invoke()
       GameBus.doveCompanion.invoke(true)
       if (this.arrow) this.arrow.show(true)
       this.stepsShown = -1

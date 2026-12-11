@@ -107,6 +107,7 @@ export class MemoryHandle extends BaseScriptComponent {
       print("MemoryHandle: MemorySplat has no Gaussian Splatting component.")
       return
     }
+    this.endFade(visual)
     const longest = Math.max(bounds.size.x, bounds.size.y, bounds.size.z, 0.001)
     const s = this.targetSizeCm / longest
     visual.asset = asset
@@ -129,6 +130,86 @@ export class MemoryHandle extends BaseScriptComponent {
       )
     }
     print(`MemoryHandle: showing a memory of ${(bounds.size.x * s).toFixed(0)} x ${(bounds.size.y * s).toFixed(0)} x ${(bounds.size.z * s).toFixed(0)} cm`)
+  }
+
+  // ---- Fading the memory away (the place view is over) ----
+  private fadeMat: Material | null = null
+  private fade0: number[] = [] // the material's hiddenWithinCm and fadeStartCm before a fade
+  private fadeStart = -1
+  private fadeSeconds = 3
+  private fadeScale0: vec3 | null = null
+  private fadeEvent: SceneEvent | null = null
+
+  /** Fades the shown memory away slowly: it dissolves from the nearest splats to the farthest. */
+  public fadeOut(seconds: number = 3): void {
+    if (!this.splatObject || this.fadeStart >= 0) return
+    const visual = this.splatObject.getComponent("Component.GaussianSplattingVisual") as GaussianSplattingVisual
+    if (!visual || !visual.enabled || !visual.asset) return
+    if (!this.fadeMat && visual.mainMaterial) {
+      this.fadeMat = visual.mainMaterial.clone()
+      visual.mainMaterial = this.fadeMat
+    }
+    try {
+      const p = this.fadeMat!.mainPass as any
+      this.fade0 = [p.hiddenWithinCm as number, p.fadeStartCm as number]
+      if (typeof this.fade0[0] !== "number" || typeof this.fade0[1] !== "number") this.fade0 = []
+    } catch (e) {
+      this.fade0 = []
+    }
+    this.fadeScale0 = this.splatObject.getTransform().getLocalScale()
+    this.fadeSeconds = Math.max(0.5, seconds)
+    this.fadeStart = getTime()
+    if (!this.fadeEvent) this.fadeEvent = this.createEvent("UpdateEvent")
+    this.fadeEvent.bind(() => this.updateFade(visual))
+    this.fadeEvent.enabled = true
+    print("MemoryHandle: the memory fades away")
+  }
+
+  private updateFade(visual: GaussianSplattingVisual): void {
+    if (this.fadeStart < 0) return
+    const u = Math.min(1, (getTime() - this.fadeStart) / this.fadeSeconds)
+    const e = u * u * (3 - 2 * u)
+    if (this.fade0.length === 2) {
+      // Push the "hidden near the eye" distance out past the whole memory, softly.
+      const cam = this.findCameraDistance()
+      const reach = cam + this.targetSizeCm * 1.5
+      const p = this.fadeMat!.mainPass as any
+      const soft = Math.max(10, this.fade0[1] - this.fade0[0])
+      p.hiddenWithinCm = this.fade0[0] + (reach - this.fade0[0]) * e
+      p.fadeStartCm = p.hiddenWithinCm + soft * (1 + 2 * e)
+    } else if (this.fadeScale0) {
+      this.splatObject.getTransform().setLocalScale(this.fadeScale0.uniformScale(Math.max(0.0001, 1 - e)))
+    }
+    for (const c of this.corners) c.enabled = u < 0.5
+    if (u >= 1) {
+      visual.enabled = false
+      this.fadeStart = -1
+      if (this.fadeEvent) this.fadeEvent.enabled = false
+    }
+  }
+
+  /** Undoes a fade (a new memory is shown). */
+  private endFade(visual: GaussianSplattingVisual): void {
+    this.fadeStart = -1
+    if (this.fadeEvent) this.fadeEvent.enabled = false
+    if (this.fadeMat && this.fade0.length === 2) {
+      const p = this.fadeMat.mainPass as any
+      p.hiddenWithinCm = this.fade0[0]
+      p.fadeStartCm = this.fade0[1]
+    }
+    visual.enabled = true
+    for (const c of this.corners) c.enabled = true
+  }
+
+  private findCameraDistance(): number {
+    const n = global.scene.getRootObjectsCount()
+    for (let i = 0; i < n; i++) {
+      const o = global.scene.getRootObject(i)
+      if (o.getComponent("Component.Camera")) {
+        return o.getTransform().getWorldPosition().distance(this.splatObject.getTransform().getWorldPosition())
+      }
+    }
+    return 200
   }
 
   /** Counter the memory's scale on each corner so markers stay the same size in the world. */

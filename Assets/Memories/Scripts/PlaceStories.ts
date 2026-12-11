@@ -18,6 +18,9 @@ import {GameBus, PlaceRequestedArgs} from "../../Core/Scripts/GameBus"
 // Middle and size of each prepared splat in its own units (cm), ignoring the outer 2% of splats,
 // the same measure MemorySplatDecoder.bounds() gives for a live memory. An imported .ply cannot be
 // measured in the Lens, so these come from the file (see Docs/PLACES.md). Keyed by asset name.
+// How slowly a place fades away once its story is told or the walk there starts.
+const FADE_SECONDS = 3
+
 const BOUNDS: {[assetName: string]: number[]} = {
   place_magritte_museum_50k: [-72.0, 22471.2, -45916.0, 49882.6, 32486.3, 42156.0],
   place_fleur_en_papier_dore_50k: [133.8, 73.6, -1214.0, 725.4, 388.4, 1963.1],
@@ -102,7 +105,15 @@ export class PlaceStories extends BaseScriptComponent {
       if (!this.openPlaceByName(e.place)) print(`PlaceStories: no place called ${e.place}.`)
     }
     GameBus.placeRequested.add(onPlace, true) // Places sits outside the area Restart rebuilds
-    this.createEvent("OnDestroyEvent").bind(() => GameBus.placeRequested.remove(onPlace))
+    // Area C: the walk to the place starts, so the place view is over.
+    const onDone = () => {
+      if (this.handle) this.handle.fadeOut(FADE_SECONDS)
+    }
+    GameBus.placeDone.add(onDone, true)
+    this.createEvent("OnDestroyEvent").bind(() => {
+      GameBus.placeRequested.remove(onPlace)
+      GameBus.placeDone.remove(onDone)
+    })
   }
 
   /** Opens place number index: shows its splat now and starts its story after storyDelaySeconds. */
@@ -231,6 +242,8 @@ export class PlaceStories extends BaseScriptComponent {
     if (this.playing < 0) return
     this.count("story_finished", this.playing)
     this.playing = -1
+    // The story is told: the place fades away slowly (or when the walk starts, if that is first).
+    if (this.handle) this.handle.fadeOut(FADE_SECONDS)
   }
 
   private nameOf(index: number): string {
