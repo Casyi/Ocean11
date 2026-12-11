@@ -223,7 +223,7 @@ export class PlaceCourier extends BaseScriptComponent {
       this.magritte.onPlayed(() => {
         if (this.stage === Stage.Arrived && this.playedAt < 0) {
           this.playedAt = getTime()
-          Prompts.flash("Strange, isn't it?", "Take a photo any time: left hand, poke Photo", 5)
+          Prompts.flash("Strange, isn't it?", "Look at it a moment.", 3)
         }
       })
     }
@@ -502,7 +502,7 @@ export class PlaceCourier extends BaseScriptComponent {
       Prompts.show("Something strange is here", MagritteSpheres.labelFor(kind))
     } else {
       Prompts.focusOn(() => this.placeSpot)
-      Prompts.show("You're here!", "Take a photo: left hand, poke Photo")
+      Prompts.show("One last picture, so it remembers", "Turn your left palm to you, poke Photo")
     }
     Sounds.play("egg_select", this.placeSpot)
     this.setStage(Stage.Arrived, now)
@@ -510,28 +510,57 @@ export class PlaceCourier extends BaseScriptComponent {
   }
 
   /** At a place: once the wearer has played with its object (or after a while), the dove leads on. */
+  private askedPhotoAt = -1
+
+  /** At a stop: play with its object, then a picture so the dove remembers it; the picture leads on. */
   private updateDiscover(now: number) {
     // The apple counts as played once it has flown to the wearer; give it a little longer.
     if (this.stopKind() === "apple" && this.apple && this.playedAt < 0 && this.apple.isTriggered()) this.playedAt = now
     const wait = this.stopKind() === "apple" ? this.moveOnAfterPlay + 8 : this.moveOnAfterPlay
     const played = this.playedAt >= 0 && now - this.playedAt > wait
-    if (!played && now - this.arrivedAt < this.moveOnAnyway) return
+    if (this.askedPhotoAt < 0 && (played || now - this.arrivedAt > 20)) this.askPhoto(now)
+    // Nobody takes the picture: the dove leads on anyway after a while.
+    if (now - this.arrivedAt > this.moveOnAnyway + 15) this.leadOn(now, "no picture taken")
+  }
+
+  private askPhoto(now: number) {
+    this.askedPhotoAt = now
+    Prompts.focusOn(() => this.placeSpot)
+    Prompts.show("Take a picture, so it remembers", "Turn your left palm to you, poke Photo")
+    this.log("asking for a picture")
+  }
+
+  /** The dove leads to the next stop, or the walk ends after the last one. */
+  private leadOn(now: number, why: string) {
     if (this.stopKind() === "apple" && this.apple) this.apple.goAway()
     this.visits++
+    this.askedPhotoAt = -1
     if (this.marker) this.marker.enabled = false
     Sounds.play("chick_chirp", this.placeSpot)
     GameBus.placeVisited.invoke()
-    Prompts.flash("Your dove wants to show you more", "Follow it!", 4)
+    if (this.visits >= PlaceCourier.STOPS.length) {
+      // The last stop: the walk is over. The museum comes when the memory is ready.
+      this.stage = Stage.Done
+      Prompts.flash("Your dove keeps these moments", "Memories are being made. Then poke Museum on your left hand.", 8)
+      this.log("the walk is over (" + why + ")")
+      return
+    }
+    if (why === "picture taken") Prompts.flash("Your dove keeps this place", "It ate your picture. Follow it to the next one.", 5)
+    else Prompts.flash("Your dove wants to show you more", "Follow it!", 4)
     this.stage = Stage.Waiting
     // Lead on after a short breath, not the full wait.
     this.armedAt = now - Math.max(0, this.leadDelaySeconds - 4)
     this.walkHint = ""
-    this.log("discovered (visit " + this.visits + "), leading on")
+    this.log("stop " + this.visits + " done (" + why + "), leading on")
   }
 
   private photoAtPlace() {
     if (this.stage !== Stage.Arrived) return
-    if (this.doveLeads && this.stopKind() !== "photo") return // photos any time; only the photo stop moves on with one
+    if (this.doveLeads) {
+      // Every stop: the dove eats the picture, then leads on.
+      this.leadOn(getTime(), "picture taken")
+      return
+    }
     this.visits++
     PhotoCta.hide()
     if (this.marker) this.marker.enabled = false
