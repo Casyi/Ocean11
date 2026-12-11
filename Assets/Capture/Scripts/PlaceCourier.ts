@@ -55,7 +55,7 @@ const BEAM_HEIGHT_CM = 140
 const WALK_PLACES = [
   { key: "Greenwich", title: "Le Greenwich" },
   { key: "La Fleur", title: "La Fleur en Papier Doré" },
-  { key: "Magritte Museum", title: "Magritte Museum" },
+  // Magritte Museum left out for now (Justin, 11 Dec): its splat stays in PlaceStories.
   { key: "Pigeon Soldier", title: "Pigeon Soldier" },
 ]
 const LEG_MIN_CM = 350 // about 7 steps
@@ -205,7 +205,7 @@ export class PlaceCourier extends BaseScriptComponent {
   private holeCenter: vec3 | null = null
   private arrivedAt = -1
   // The walk: four photo stops, one per place (WALK_PLACES).
-  private static readonly STOPS = ["photo", "photo", "photo", "photo"]
+  private static readonly STOPS = ["photo", "photo", "photo"] // one per place in WALK_PLACES
   private arrow: WalkCloudArrow | null = null
   private takenAt: vec3 | null = null
   private placeFaded = false
