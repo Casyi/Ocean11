@@ -50,6 +50,9 @@ const STREAM_SMALLER_DIM_EDITOR = 512
 /** Stills are requested at roughly this smaller dimension (enough for a 512 crop, cheap to read back). */
 const STILL_SMALLER_DIM = 640
 
+/** Blend our AR world into the photo. Off: the photo is the camera picture only. */
+const PHOTO_WITH_AR = false
+
 @component
 export class PhotoCapture extends BaseScriptComponent {
   @input
@@ -158,7 +161,9 @@ export class PhotoCapture extends BaseScriptComponent {
         this.useStreamFrame(job)
       }
       this.jobs.push(job)
-      if (this.arSnapshot) {
+      // No AR layer in the photo (Justin, 11 Dec): it painted the sky hole's clouds over the
+      // picture. The photo is what the camera saw.
+      if (this.arSnapshot && PHOTO_WITH_AR) {
         job.arPending = true
         this.arSnapshot.snapshot((r: ARPixels | null) => {
           job.ar = r

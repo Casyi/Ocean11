@@ -354,7 +354,7 @@ export class PlaceCourier extends BaseScriptComponent {
     this.hangCard(p)
     if (t < 1) return
     Prompts.focusOn(() => (this.card ? this.card.getTransform().getWorldPosition() : null))
-    Prompts.show("A carrier dove", "Take the message: pinch or touch the picture.")
+    Prompts.show("A carrier dove", "Touch the bird to see the place.")
     this.setStage(Stage.Hovering, now)
   }
 
@@ -899,8 +899,6 @@ export class PlaceCourier extends BaseScriptComponent {
     this.dove = global.scene.createSceneObject("CarrierDove")
     this.dove.setParent(root)
     this.pigeon = Pigeons.dress(this.dove, { lengthCm: this.doveLengthCm || 40, growth: 1, clip: "Flap", name: "CarrierPigeon", sky: true })
-    // It brings the message: the scroll round its neck.
-    if (this.pigeon) this.pigeon.setScroll(true)
     this.dove.enabled = false
 
     this.card = root.copyWholeHierarchy(this.cardTemplate)
@@ -916,8 +914,21 @@ export class PlaceCourier extends BaseScriptComponent {
     } else {
       print("[PlaceCourier] no " + this.photoFaceName + " in the card, or no placePicture")
     }
-    this.makeInteractable(this.card, 9, () => this.take())
+    // No picture under the bird any more (Justin, 11 Dec): the card stays as the bird's invisible
+    // touch target, so touching or pinching the bird itself opens the place's splat.
+    this.hideVisuals(this.card)
+    this.makeInteractable(this.card, 20, () => this.take())
     this.card.enabled = false
+  }
+
+  private hideVisuals(obj: SceneObject) {
+    const vs = obj.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+    for (const v of vs) v.enabled = false
+    const imgs = obj.getComponents("Component.Image") as Image[]
+    for (const v of imgs) v.enabled = false
+    const texts = obj.getComponents("Component.Text") as Text[]
+    for (const v of texts) v.enabled = false
+    for (let i = 0; i < obj.getChildrenCount(); i++) this.hideVisuals(obj.getChild(i))
   }
 
   private makeInteractable(obj: SceneObject, radius: number, onTrigger: () => void) {
@@ -940,7 +951,7 @@ export class PlaceCourier extends BaseScriptComponent {
 
   private hangCard(dovePos: vec3) {
     const ct = this.card.getTransform()
-    ct.setWorldPosition(dovePos.add(new vec3(0, -16, 0)))
+    ct.setWorldPosition(dovePos.add(new vec3(0, -3, 0))) // on the bird: it is the bird's touch target
     const cam = Head.object()
     if (cam) this.face(ct, cam.getTransform())
   }
