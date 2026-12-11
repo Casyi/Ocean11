@@ -167,10 +167,37 @@ export class MemoryMuseum extends BaseScriptComponent {
       this.paintings.push(this.makePainting(wall, list[i].id, list[i].photo, new vec3(x, y, 0)))
     }
     this.phase = "wall"
+    this.muteBlockers()
     this.refreshLabels()
     this.wallHint()
     Sounds.play("memory_open", at)
     print("[MemoryMuseum] open, " + list.length + " paintings")
+  }
+
+  // Invisible pinch targets left in the room (the egg picker's "...EggHit" boxes stay on after the hatch,
+  // at chest height in front of you) swallow the pinch meant for a painting. Off while the museum is open.
+  private muted: SceneObject[] = []
+
+  private muteAt = 0
+
+  private muteBlockers(): void {
+    const before = this.muted.length
+    const visit = (o: SceneObject) => {
+      if (!o.enabled) return
+      if (o.name.endsWith("EggHit")) {
+        o.enabled = false
+        this.muted.push(o)
+        return
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i))
+    }
+    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) visit(global.scene.getRootObject(i))
+    if (this.muted.length > before) print("[MemoryMuseum] muted " + (this.muted.length - before) + " hidden pinch targets in front of the wall")
+  }
+
+  private unmuteBlockers(): void {
+    for (const o of this.muted) if (!isNull(o)) o.enabled = true
+    this.muted = []
   }
 
   private close(): void {
@@ -180,6 +207,7 @@ export class MemoryMuseum extends BaseScriptComponent {
     this.paintings = []
     this.entering = null
     this.phase = "closed"
+    this.unmuteBlockers()
     Prompts.hide()
     print("[MemoryMuseum] closed")
   }
@@ -413,6 +441,10 @@ export class MemoryMuseum extends BaseScriptComponent {
   private update(): void {
     if (this.pullId) this.updatePull(getDeltaTime())
     if (this.waiting.length > 0) this.checkWaiting()
+    if (this.phase !== "closed" && getTime() > this.muteAt) {
+      this.muteAt = getTime() + 0.5
+      this.muteBlockers()
+    }
     if (this.phase === "wall") this.refreshLabels()
     if (this.phase === "entering" && this.entering && this.wall) {
       const dt = getDeltaTime()

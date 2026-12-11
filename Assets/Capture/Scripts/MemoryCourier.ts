@@ -189,9 +189,25 @@ export class MemoryCourier extends BaseScriptComponent {
 
   // ---------------------------------------------------------------- memory
 
+  // How many times each photo's memory was retried after the server said it was busy.
+  private busyRetries: { [id: string]: number } = {}
+
   private startMemory(p: CourierPhoto): void {
     GameBus.memoryStarted.invoke({ photoId: p.id })
     const fail = (reason: string) => {
+      // The server is busy (503): try again shortly instead of giving the memory up.
+      const tries = this.busyRetries[p.id] || 0
+      if ((reason.indexOf("503") >= 0 || reason.toLowerCase().indexOf("busy") >= 0) && tries < 10) {
+        this.busyRetries[p.id] = tries + 1
+        p.note = "server busy, retrying"
+        print("[MemoryCourier] memory " + p.id + ": server busy, retry " + (tries + 1) + " in 20 s")
+        const ev = this.createEvent("DelayedCallbackEvent")
+        ev.bind(() => {
+          if (this.ready && p.state !== "ready") this.startMemory(p)
+        })
+        ev.reset(20)
+        return
+      }
       print("[MemoryCourier] memory " + p.id + " failed: " + reason)
       p.state = "failed"
       GameBus.memoryFailed.invoke({ photoId: p.id, reason })
