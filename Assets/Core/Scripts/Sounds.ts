@@ -62,6 +62,8 @@ export const Sounds = {
 }
 
 let musicUser = 1
+/** The background music stays very soft, under the voices. */
+const MUSIC_MAX = 0.08
 let sfxUser = 1
 
 const MUSIC_FADE_SEC = 0.7
@@ -84,7 +86,7 @@ export class SoundService extends BaseScriptComponent {
 
   @input
   @widget(new SliderWidget(0, 1, 0.05))
-  ambienceVolume: number = 0.35
+  ambienceVolume: number = 0.08
 
   @input
   @widget(new SliderWidget(0, 1, 0.05))
@@ -267,7 +269,8 @@ export class SoundService extends BaseScriptComponent {
     this.musicLevel = this.musicOn ? Math.min(1, this.musicLevel + step) : Math.max(0, this.musicLevel - step)
     // smoothstep, so the fade has no audible corners
     const l = this.musicLevel * this.musicLevel * (3 - 2 * this.musicLevel)
-    a.volume = Math.max(0, Math.min(1, this.ambienceVolume)) * l * musicUser
+    // Soft background only: the music never goes above MUSIC_MAX, whatever the slider says.
+    a.volume = Math.max(0, Math.min(MUSIC_MAX, this.ambienceVolume)) * l * musicUser
     if (!this.musicOn && this.musicLevel <= 0 && playing) {
       try {
         a.pause()

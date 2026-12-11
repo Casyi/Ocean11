@@ -1988,7 +1988,7 @@ export class FloorWindowController extends BaseScriptComponent {
     this.clock += dt
     if (this.ambience) {
       // The sky is a little louder close to the hole and when looking down into it.
-      const target = 0.07 + 0.13 * this.presence
+      const target = 0.04 + 0.06 * this.presence // soft, under the voices
       this.ambienceLevel += (target - this.ambienceLevel) * Math.min(1, dt * 1.5)
       this.ambience.volume = Math.max(0, Math.min(1, this.ambienceLevel * this.masterVolume))
     }

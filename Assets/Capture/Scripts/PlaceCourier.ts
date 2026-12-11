@@ -290,7 +290,7 @@ export class PlaceCourier extends BaseScriptComponent {
           this.arrive(head, now)
           if (this.visits === 0) {
             // The old pigeon tells the keeper the job (storyboard steps 11 to 14).
-            Prompts.show("Keeper...", "Listen to the old pigeon")
+            Prompts.show("Look up, keeper", "The old pigeon flies to you. Listen.")
             StoryVoice.say(11)
           }
         }
@@ -337,6 +337,9 @@ export class PlaceCourier extends BaseScriptComponent {
     this.card.enabled = true
     if (this.pigeon) this.pigeon.play("Flap")
     Sounds.play("dove_arrive", this.from)
+    // Point the wearer at the sky bird while it flies in (an arrow when it is out of view).
+    Prompts.focusOn(() => (this.dove ? this.dove.getTransform().getWorldPosition() : null))
+    Prompts.show("Look up!", "A sky bird flies to you with the next place.")
     this.setStage(Stage.Arriving, now)
     this.log("dove on its way")
   }

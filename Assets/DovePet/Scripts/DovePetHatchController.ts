@@ -739,7 +739,9 @@ export class DovePetHatchController extends BaseScriptComponent {
     const f = Head.forward()
     let flat = new vec3(f.x, 0, f.z)
     flat = flat.length > 0.05 ? flat.normalize() : new vec3(0, 0, -1)
-    return v.add(flat.uniformScale(75)).add(new vec3(0, -22, 0))
+    // On the floor in front of the wearer: the dove always stays on the ground.
+    const ahead = v.add(flat.uniformScale(85))
+    return new vec3(ahead.x, this.doveHome.y, ahead.z)
   }
 
   /** Walk companion: it flies around the wearer (ahead, beside, behind), never leading. */
@@ -830,7 +832,9 @@ export class DovePetHatchController extends BaseScriptComponent {
         let flat = new vec3(f.x, 0, f.z)
         flat = flat.length > 0.05 ? flat.normalize() : new vec3(0, 0, -1)
         const dir = quat.angleAxis(COMPANION_DEG[this.companionSlot] * MathUtils.DegToRad, vec3.up()).multiplyVec3(flat)
-        const target = viewer.add(dir.uniformScale(COMPANION_CM)).add(new vec3(0, -COMPANION_BELOW_EYES_CM, 0))
+        // It walks along on the floor: around the wearer, never in the air.
+        const around = viewer.add(dir.uniformScale(COMPANION_CM))
+        const target = new vec3(around.x, this.doveHome.y, around.z)
         const to = target.sub(pos)
         if (to.length > 3) {
           pos = pos.add(to.normalize().uniformScale(Math.min(to.length, COMPANION_SPEED_CM * dt)))
@@ -838,7 +842,7 @@ export class DovePetHatchController extends BaseScriptComponent {
         } else faceYaw = this.yawToward(pos, viewer, this.doveFrontIsPlusZ)
       }
       this.dovePos = pos
-      pos = pos.add(new vec3(0, 2 * Math.sin(now * 6), 0))
+      // on the floor: no hover bob
     } else if (this.leadPhase === 3) {
       // Away: a fast arc up and off; once far, it just waits out of sight.
       const u = Math.min(1, (now - this.leadStart) / AWAY_SEC)
@@ -853,14 +857,13 @@ export class DovePetHatchController extends BaseScriptComponent {
       const target = this.frontSpot()
       const u = Math.min(1, (now - this.leadStart) / BACK_SEC)
       const e = u * u * (3 - 2 * u)
-      if (u < 1) pos = vec3.lerp(this.leadFrom, target, e).add(new vec3(0, 25 * Math.sin(u * Math.PI), 0))
+      if (u < 1) pos = vec3.lerp(this.leadFrom, target, e).add(new vec3(0, 8 * Math.sin(u * Math.PI), 0))
       else pos = vec3.lerp(pos, target, Math.min(1, dt * 2))
       if (viewer !== null) faceYaw = this.yawToward(pos, viewer, this.doveFrontIsPlusZ)
       roll = 5 * Math.sin(now * 20)
       this.dovePos = pos
-      // Standing on a spot (the table): still, no hover bob.
-      if (!this.backSpot || u < 1) pos = pos.add(new vec3(0, 1.5 * Math.sin(now * 6), 0))
-      else roll = 0
+      // Standing on the floor: still, no hover bob.
+      if (u >= 1) roll = 0
     } else {
       const u = Math.min(1, (now - this.leadStart) / LEAD_LAND_SEC)
       const e = u * u * (3 - 2 * u)
