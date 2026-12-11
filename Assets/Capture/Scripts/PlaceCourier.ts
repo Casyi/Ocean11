@@ -587,6 +587,7 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.doveLeads) GameBus.doveAway.invoke()
     this.arrivedAt = now
     GameBus.photoToBird = false
+    GameBus.placeTitle = this.placeTitle()
     this.log("arrived at " + this.placeTitle())
     // Every stop is a photo stop: the picture is asked for right away.
     this.askPhoto(now)

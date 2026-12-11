@@ -124,10 +124,8 @@ export class MemoryMuseum extends BaseScriptComponent {
     return (this.paintingAction || "drop") !== "enter" && !!this.courier && !!this.courier.particles && !!this.courier.splatDrop
   }
 
-  private wallHint(): void {
-    if (this.isDrop()) Prompts.show("Memory museum", "Pinch a painting and pull: carry its memory, let go where it should live")
-    else Prompts.show("Memory museum", "Pinch a painting to step into it")
-  }
+  /** No instruction over the pictures (Justin, 11 Dec): the ending speaks for itself. */
+  private wallHint(): void {}
 
   /** Museum button: closed -> wall -> closed; inside a memory -> back to the wall. */
   toggle(): void {
@@ -498,8 +496,8 @@ export class MemoryMuseum extends BaseScriptComponent {
     for (const p of this.paintings) {
       if (!p.label) continue
       const e = this.entry(p.id)
-      // Only a ready memory says something; nothing under the others (no "No memory", Justin 11 Dec).
-      const text = e && e.memory ? "Pinch to step in" : ""
+      // Under each picture: the name of the place where it was taken (Justin, 11 Dec).
+      const text = e && e.place ? e.place : ""
       if (p.label.text !== text) p.label.text = text
     }
   }

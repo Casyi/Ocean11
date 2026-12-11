@@ -148,6 +148,8 @@ class GameBusImpl {
   dovePosition: (() => vec3 | null) | null = null
   /** Set by C at a stop: the kept picture turns into a sky bird (a memory) instead of feeding the dove. */
   photoToBird = false
+  /** The walk's current place (its title), so a photo taken now knows where it was taken. */
+  placeTitle = ""
 
   // ---- Sent by area C ----
   readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()

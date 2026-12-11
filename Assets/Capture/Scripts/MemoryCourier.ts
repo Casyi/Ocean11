@@ -28,6 +28,7 @@ interface CourierPhoto {
   stage: string // away | bird | palette
   elapsed: number
   note: string
+  place?: string // where it was taken (the walk's place)
 }
 
 @component
@@ -139,18 +140,18 @@ export class MemoryCourier extends BaseScriptComponent {
 
   /** The pet dove ate this picture: keep it for the museum, and (eatenPhotosMakeMemories) make its 3D memory in the background. */
   keepPhoto(id: string, photo: Texture | null, fov: number | null): void {
-    const p: CourierPhoto = { id, photo, fov, state: this.eatenPhotosMakeMemories ? "working" : "photo", memory: null, stage: "kept", elapsed: 0, note: "" }
+    const p: CourierPhoto = { id, photo, fov, state: this.eatenPhotosMakeMemories ? "working" : "photo", memory: null, stage: "kept", elapsed: 0, note: "", place: GameBus.placeTitle }
     this.photos.push(p)
     print("[MemoryCourier] photo " + id + " kept for the museum (" + this.photos.length + " so far)")
     if (this.eatenPhotosMakeMemories) this.startMemory(p)
   }
 
   /** Every photo so far, oldest first, for the memory museum. memory: the splat (or the test one), null while not ready. */
-  museumPhotos(): { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null }[] {
-    const out: { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null }[] = []
+  museumPhotos(): { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null; place: string }[] {
+    const out: { id: string; photo: Texture | null; state: string; note: string; memory: GaussianSplattingAsset | null; place: string }[] = []
     for (const p of this.photos) {
       const mem = p.memory ? p.memory : this.testMemory && p.state !== "working" ? this.testMemory : null
-      out.push({ id: p.id, photo: p.photo, state: p.state, note: p.note, memory: mem })
+      out.push({ id: p.id, photo: p.photo, state: p.state, note: p.note, memory: mem, place: p.place || "" })
     }
     return out
   }
