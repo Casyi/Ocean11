@@ -286,6 +286,7 @@ export class FloorBreakReveal extends BaseScriptComponent {
   private crackGlowPass: any = null
   private crackGlowWidth = 0 // cm
   private crackGlowStart = 0
+  private restartHintClock = false
   private crackGlowOpacity = 0
   private crackGlowTint = true // false once its brightness port turns out not to be settable
   private holeMask: Texture | null = null
@@ -343,11 +344,15 @@ export class FloorBreakReveal extends BaseScriptComponent {
     }
   }
 
-  private begin(now: number) {
+  private begin(frameStart: number) {
     if (!this.build()) {
       this.stage = Stage.Failed
       return
     }
+    const now = frameStart
+    // Building takes a moment (about a second in the Preview), all in this frame: the hint and
+    // the glow are timed from the next frame, or the glow would be seen for less than its minimum.
+    this.restartHintClock = true
     if (!this.controller.startClosed) this.log("the floor window is not set to Start Closed, so its hole shows before the floor breaks")
     this.hintObject.enabled = this.showHintLine
     if (this.crackGlowObject) {
@@ -362,6 +367,11 @@ export class FloorBreakReveal extends BaseScriptComponent {
   }
 
   private updateHint(now: number) {
+    if (this.restartHintClock) {
+      this.restartHintClock = false
+      this.stageStart = now
+      this.crackGlowStart = now
+    }
     const t = now - this.stageStart
     if (t <= HINT_SECONDS + 0.1 || this.breakAsked) {
       const k = this.breakAsked ? 1 : Math.min(t / HINT_SECONDS, 1)
