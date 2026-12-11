@@ -24,7 +24,10 @@ import { Prompts } from "../../Core/Scripts/Prompts"
 import { DovePetVoice, DoveVoiceStep } from "./DovePetVoice"
 
 const EGG_AHEAD_CM = 107 // the floating egg: 3.5 ft in front of the eyes, well inside the small field of view
-const EGG_BELOW_EYES_CM = 25 // and a little below them (about 13 deg down)
+const EGG_BELOW_EYES_CM = 25
+const CHICK_ON_CLOUD_CM = 4 // the egg sits IN its pillow; the chick stands on top of it
+const EGG_NEAR_CM = 45 // walking up brings the egg this close (in reach of a poke)
+const EGG_FOLLOW_RATE = 2.5 // how fast it glides to where the wearer looks (per second) // and a little below them (about 13 deg down)
 const CHICK_LAND_AHEAD_CM = 45 // the chick lands this much further ahead than the egg floated
 const EGG_DRIFT_CM = 12 // it sticks to its spot in front: follows once it is this far off
 const EGG_SEEN_SEC = 0.8 // looked at this long: the egg stays put, so the wearer can walk up to it
@@ -203,6 +206,7 @@ export class DovePetMain extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => {
       this.keepEggInView()
       this.updateSettle()
+      this.followGazeWhilePoking()
       this.updateFeedDelay()
     })
   }
@@ -389,8 +393,8 @@ export class DovePetMain extends BaseScriptComponent {
       const v = this.viewerPosition()
       let away = new vec3(eggAt.x - v.x, 0, eggAt.z - v.z)
       away = away.length > 0.01 ? away.normalize() : new vec3(0, 0, -1)
-      // The chick hops off the cloud onto the floor, a little toward the wearer.
-      const land = new vec3(eggAt.x - away.x * 22, eggAt.y - this.cloudDepth(), eggAt.z - away.z * 22)
+      // The chick is born on the cloud and stays on it (it does not hop down to the floor).
+      const land = eggAt.add(new vec3(0, CHICK_ON_CLOUD_CM, 0)) // on top of the pillow, not in it
       // The hatch hides the egg slot: the cloud stays where the egg was, the chick hatches out of it.
       if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.setParentPreserveWorldTransform(this.getSceneObject())
       this.hatch.playHatch(this.picker.getEggObject(element), element, eggAt, v, land)
@@ -413,13 +417,21 @@ export class DovePetMain extends BaseScriptComponent {
       // A small cloud brings the treat from above the chick to hang in front of the wearer;
       // a hand held under it gets the seeds (storyboard 8).
       // The egg's pillow becomes a little cumulus and brings it, if there is one.
+      // The chick keeps its own cloud: a new cloud comes in above it and rains food.
       let cloud: SceneObject | null = null
-      if (this.eggCloud !== null && !isNull(this.eggCloud) && this.eggPillowMaterial) {
-        cloud = this.eggCloud
-        reshapePillowCloud(cloud, true)
-        this.eggCloud = null // the seeds now own it
+      if (this.eggPillowMaterial) {
+        const holder = global.scene.createSceneObject("RainCloud")
+        holder.setParent(this.getSceneObject())
+        const above = dove.add(new vec3(0, 55, 0)).add(dir.uniformScale(-15))
+        holder.getTransform().setWorldPosition(above)
+        const tex = this.eggCloudTexture ? this.eggCloudTexture : null
+        const c = makePillowCloud(holder, tex, this.eggPillowMaterial, (this.eggCloudWidthCm || 17) * 0.9, "RainCloudPillow")
+        if (c) {
+          reshapePillowCloud(c, true)
+          cloud = holder
+        } else holder.destroy()
       }
-      this.handSeeds.showCloud(dove.add(new vec3(0, 45, 0)).add(dir.uniformScale(-20)), () => this.cloudSpot(), cloud)
+      this.handSeeds.showCloud(dove.add(new vec3(0, 55, 0)).add(dir.uniformScale(-15)), () => this.cloudSpot(), cloud)
       this.seedStage = 1
       this.say(this.cloudTitle, this.cloudHint)
       // Step 6 about the chick, then step 7 once the treat cloud hangs in view.
@@ -670,9 +682,15 @@ export class DovePetMain extends BaseScriptComponent {
     return v.add(flat.uniformScale(EGG_AHEAD_CM)).add(new vec3(0, -EGG_BELOW_EYES_CM, 0))
   }
 
-  /** Where the treat cloud hangs: in front of the wearer, a little below the eyes, so a hand fits under it. */
+  /** Where the treat cloud hangs: above the chick on its cloud, a little toward the wearer (a hand fits under it). */
   private cloudSpot(): vec3 {
     const v = this.viewerPosition()
+    if (this.state.phase === DovePetPhase.Hatched && this.seedStage < 3) {
+      const dove = this.hatch.getDovePosition()
+      const to = new vec3(v.x - dove.x, 0, v.z - dove.z)
+      const u = to.length > 1 ? to.normalize() : vec3.forward()
+      return dove.add(new vec3(0, 38, 0)).add(u.uniformScale(Math.min(12, to.length * 0.15)))
+    }
     let flat = new vec3(0, 0, -1)
     if (!isNull(this.cameraObject)) {
       const back = this.cameraObject.getTransform().back
@@ -681,7 +699,30 @@ export class DovePetMain extends BaseScriptComponent {
     return v.add(flat.uniformScale(50)).add(new vec3(0, -8, 0))
   }
 
-  /** Until it is picked, the egg glides back in front of the wearer when they turn or walk away. */
+  /**
+   * Where the egg should be: where the wearer looks, a little below the eyes, at the distance it is
+   * now (so walking up to it brings it closer), between EGG_NEAR_CM and EGG_AHEAD_CM.
+   */
+  private gazeSpot(now: vec3): vec3 {
+    const v = this.viewerPosition()
+    let flat = new vec3(0, 0, -1)
+    if (!isNull(this.cameraObject)) {
+      const back = this.cameraObject.getTransform().back
+      if (Math.abs(back.x) + Math.abs(back.z) > 0.05) flat = new vec3(back.x, 0, back.z).normalize()
+    }
+    const d = Math.max(EGG_NEAR_CM, Math.min(EGG_AHEAD_CM, new vec3(now.x - v.x, 0, now.z - v.z).length))
+    return v.add(flat.uniformScale(d)).add(new vec3(0, -EGG_BELOW_EYES_CM, 0))
+  }
+
+  /** After the first poke: the egg on its cloud keeps following the gaze until the last poke. */
+  private followGazeWhilePoking(): void {
+    if (!this.started || this.state.phase !== DovePetPhase.Hatching || this.settle !== null) return
+    const at = this.hatch.getEggTarget()
+    const k = Math.min(1, getDeltaTime() * EGG_FOLLOW_RATE)
+    this.hatch.moveWaitingEgg(vec3.lerp(at, this.gazeSpot(at), k))
+  }
+
+  /** Until it is picked, the egg follows where the wearer looks. */
   private keepEggInView(): void {
     if (!this.eggFloating) return
     if (!this.started || this.state.phase !== DovePetPhase.Pick) {
@@ -691,33 +732,8 @@ export class DovePetMain extends BaseScriptComponent {
     const root = this.picker.getSceneObject().getTransform()
     const here = root.getWorldPosition()
     const dt = getDeltaTime()
-    // Once the wearer has looked at it, it stays where it is: they can walk up to it. If it is then
-    // out of view for a while (they turned away or wandered off), it comes back in front.
-    const seen = Head.sees(here, EGG_SEEN_DEG)
-    if (!this.eggStays) {
-      this.eggSeenFor = seen && !this.eggGliding ? this.eggSeenFor + dt : 0
-      if (this.eggSeenFor >= EGG_SEEN_SEC) {
-        this.eggStays = true
-        this.eggLostFor = 0
-        print("[DovePetMain] egg seen: it stays put, walk up to it")
-      }
-    } else {
-      this.eggLostFor = Head.sees(here, 40) ? 0 : this.eggLostFor + dt
-      if (this.eggLostFor < EGG_LOST_SEC) return
-      this.eggStays = false
-      this.eggSeenFor = 0
-      this.eggGliding = true
-      print("[DovePetMain] egg out of view too long: back in front")
-    }
-    const target = this.floatSpot()
-    const off = here.distance(target)
-    if (off > EGG_DRIFT_CM) this.eggGliding = true
-    if (!this.eggGliding) return
-    if (off < 2) {
-      this.eggGliding = false // back in place: rest until the wearer moves away again
-      return
-    }
-    const k = Math.min(1, dt * 3)
+    const target = this.gazeSpot(here)
+    const k = Math.min(1, dt * EGG_FOLLOW_RATE)
     const next = vec3.lerp(here, target, k)
     root.setWorldPosition(next)
     const v = this.viewerPosition()

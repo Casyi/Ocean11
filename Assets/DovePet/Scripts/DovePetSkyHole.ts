@@ -454,11 +454,11 @@ export class DovePetSkyHole extends BaseScriptComponent {
 
   // --- The opening: free birds, rising clouds, the egg shot onto its cloud ----------
 
-  private static readonly CLOUDS_UP_SEC = 1.3 // clouds rise and stop
-  private static readonly EGG_SHOT_AT = 0.9 // the egg leaves the hole
-  private static readonly EGG_FLIGHT_SEC = 1.25 // up and down onto its cloud
+  private static readonly CLOUDS_UP_SEC = 2.2 // clouds rise and stop
+  private static readonly EGG_SHOT_AT = 2.5 // the egg leaves the hole
+  private static readonly EGG_FLIGHT_SEC = 1.7 // up and down onto its cloud
   private static readonly EGG_BOUNCE_SEC2 = 0.9 // two small bounces
-  private static readonly SINK_SEC = 1.6 // the other clouds sink back into the sky
+  private static readonly SINK_SEC = 2.4 // the other clouds sink back into the sky
 
   private startLaunch(egg: SceneObject, restPos: vec3): void {
     this.clearLaunch()
@@ -516,7 +516,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
         const back = -40 - 50 * Math.random() // past the hole, away from the wearer
         const y = restPos.y + (i % 2 === 0 ? 35 : -10) + 15 * Math.random()
         const to = new vec3(this.spot.x, y, this.spot.z).add(side.uniformScale(sideOff)).add(toViewer.uniformScale(back))
-        cloudTo(c, to, made ? 1 : big, 0.05 * i, holeOut.add(side.uniformScale(sideOff * 0.2)))
+        cloudTo(c, to, made ? 1 : big, 0.12 * i, holeOut.add(side.uniformScale(sideOff * 0.2)))
       }
     }
     // Sky birds, free at last: out of the hole, up and away in every direction.
@@ -535,7 +535,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
       const to = this.spot.add(dir.uniformScale(420 + 120 * Math.random())).add(new vec3(0, 260 + 120 * Math.random(), 0))
       const ctrl = this.spot.add(dir.uniformScale(60)).add(new vec3(0, 170, 0))
       o.getTransform().setWorldPosition(holeOut)
-      this.flyers.push({ obj: o, from: holeOut, ctrl, to, delay: 0.12 * i, dur: 2.4 + 0.5 * Math.random(), prev: holeOut })
+      this.flyers.push({ obj: o, from: holeOut, ctrl, to, delay: 0.25 * i, dur: 4.0 + 0.8 * Math.random(), prev: holeOut })
     }
     this.eggFrom = holeOut
     egg.getTransform().setWorldPosition(holeOut)

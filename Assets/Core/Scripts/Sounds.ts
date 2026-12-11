@@ -17,8 +17,12 @@ import { Head } from "./Head"
 let service: SoundService | null = null
 
 
-/** True inside Lens Studio (Preview), false on Specs. */
+/** Sound in the Lens Studio Preview too (so the voice lines can be heard while testing). */
+export const EDITOR_SOUND = true
+
+/** True inside Lens Studio (Preview) when the editor is silent, false on Specs. */
 function inEditor(): boolean {
+  if (EDITOR_SOUND) return false
   try {
     return global.deviceInfoSystem.isEditor()
   } catch (e) {

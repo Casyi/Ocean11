@@ -25,6 +25,8 @@ import { CanvasController } from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import { createChildSceneObjectWithParentLayer } from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
 import { Head } from "./Head"
 
+const ALWAYS_IN_VIEW = true
+
 interface PromptText {
   title: string
   hint: string
@@ -192,7 +194,9 @@ export class PromptPanel extends BaseScriptComponent {
     } catch (e) {
       at = null
     }
-    if (!at) return Head.inFront(Math.max(this.distance, this.minDistance), -this.below)
+    // Always in view: the panel stays ahead of the eyes and never waits by an object the wearer
+    // may not be looking at (so nobody gets stuck not knowing what to do).
+    if (!at || ALWAYS_IN_VIEW) return Head.inFront(Math.max(this.distance, this.minDistance), -this.below)
     const p = at.add(new vec3(0, this.aboveFocus, 0))
     // Too close: push it back along the line from the wearer, so it stays behind/above the
     // object (never between the wearer and it).

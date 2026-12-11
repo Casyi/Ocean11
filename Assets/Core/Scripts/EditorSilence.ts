@@ -5,10 +5,16 @@
 // place stories, anything a script creates) by holding its volume at 0, before and after the
 // scripts of each frame run. There is no switch: sound in the editor is off, always.
 
+import { EDITOR_SOUND } from "./Sounds"
+
 @component
 export class EditorSilence extends BaseScriptComponent {
   onAwake() {
     if (!global.deviceInfoSystem.isEditor()) return
+    if (EDITOR_SOUND) {
+      print("EditorSilence: off, sound plays in the editor (Sounds.EDITOR_SOUND)")
+      return
+    }
     print("EditorSilence: no sound in the editor (Specs plays all sounds)")
     this.createEvent("OnStartEvent").bind(() => this.muteAll())
     this.createEvent("UpdateEvent").bind(() => this.muteAll())

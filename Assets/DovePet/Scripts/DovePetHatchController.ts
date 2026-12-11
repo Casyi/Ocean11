@@ -479,6 +479,24 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   /** A tap on the waiting egg: the first cracks it, the second cracks it more and it opens. */
+  /**
+   * While the egg waits for pokes (in the air, on its cloud), it can be moved: it follows the
+   * wearer's gaze. Returns false once it can no longer move (the last poke, or hatched).
+   */
+  moveWaitingEgg(p: vec3): boolean {
+    if (!this.tapToCrack || this.tapCount >= TAPS_TO_OPEN) return false
+    if (this.stage !== Stage.Drop && this.stage !== Stage.Wobble && this.stage !== Stage.WaitTap) return false
+    // The chick's landing spot moves with the egg (it keeps its lift above the egg).
+    if (this.landPos) this.landPos = this.landPos.add(p.sub(this.targetPos))
+    this.targetPos = p
+    return true
+  }
+
+  /** Where the waiting egg rests now (for the gaze follow). */
+  getEggTarget(): vec3 {
+    return this.targetPos
+  }
+
   tap(): void {
     // A poke while the egg is still settling counts: skip the settle (players poke straight away).
     if (this.tapToCrack && (this.stage === Stage.Drop || this.stage === Stage.Wobble) && !isNull(this.eggTransform)) {
