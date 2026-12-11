@@ -1,8 +1,8 @@
 // BreadTable.ts
-// The first place (stop 1): a table with a round bread, a bottle and a glass of sky water.
-// The wearer learns to STRETCH (pinch the bread and pull: a baguette), then picks up the glass and
-// drinks the sky (bring it to the mouth). From then on the world turns Magritte (onDrank): crumbs
-// fall from the baguette and sky birds fly in to eat. After a moment it is ready for the picture.
+// The first place (stop 1): a table with a bottle of sky and a glass that a floating square of sky
+// fills forever. The wearer picks up the glass and drinks the sky (bring it to the mouth). Then
+// (showBread) a round bread appears: STRETCH it (pinch and pull) into a baguette, POKE it: crumbs,
+// and sky pigeons fly in to eat (onCrumbs: the world turns Magritte). Then it is ready for a picture.
 //
 // Placeholder look until the 3D bread / baguette / table arrive: spheres squashed into shapes.
 //
@@ -119,6 +119,9 @@ export class BreadTable extends BaseScriptComponent {
   private loafModel: SceneObject | null = null
   private baguetteShown = false
   private onDrank: (() => void) | null = null
+  private onCrumbs: (() => void) | null = null
+  private breadShown = false
+  private breadAppear = 1
   private glass: SceneObject | null = null
   private glassWater: SceneObject | null = null
   private glassHome = vec3.zero()
@@ -135,7 +138,8 @@ export class BreadTable extends BaseScriptComponent {
   private level = 1
 
   /** The callbacks for when the wearer is at the table (the table itself is already standing there). */
-  arm(cb: { onBaguette?: () => void; onEating?: () => void; onDrank?: () => void }): void {
+  arm(cb: { onBaguette?: () => void; onEating?: () => void; onDrank?: () => void; onCrumbs?: () => void }): void {
+    this.onCrumbs = cb.onCrumbs || null
     this.onBaguette = cb.onBaguette || null
     this.onEating = cb.onEating || null
     this.onDrank = cb.onDrank || null
@@ -181,7 +185,7 @@ export class BreadTable extends BaseScriptComponent {
     inter.targetingMode = 7
     inter.colliders = [col]
     inter.onTriggerStart.add((e) => {
-      if (this.drank || this.stage < 3) return
+      if (this.drank) return
       this.glassHeld = true
       this.glassBack = -1
       this.heldT = 0
@@ -282,7 +286,21 @@ export class BreadTable extends BaseScriptComponent {
     print("[BreadTable] the wearer drank the sky")
     this.say("")
     if (this.onDrank) this.onDrank()
-    this.dropCrumbs()
+  }
+
+  /** After the drink: a round bread appears on the table, to stretch. */
+  showBread(): void {
+    if (this.breadShown || !this.bread || isNull(this.bread)) return
+    this.breadShown = true
+    this.bread.enabled = true
+    this.breadAppear = 0
+    Sounds.play("hatch_pop", this.topCenter)
+    this.say("Pinch the bread and pull")
+    print("[BreadTable] a bread appears")
+  }
+
+  isBreadShown(): boolean {
+    return this.breadShown
   }
 
 
@@ -306,7 +324,7 @@ export class BreadTable extends BaseScriptComponent {
   }
 
   /** Builds the table at `spot` (on the floor), its long side across the wearer's view. */
-  begin(spot: vec3, viewer: vec3, cb: { onBaguette?: () => void; onEating?: () => void; onDrank?: () => void } = {}): void {
+  begin(spot: vec3, viewer: vec3, cb: { onBaguette?: () => void; onEating?: () => void; onDrank?: () => void; onCrumbs?: () => void } = {}): void {
     this.clear()
     if (!this.sphereMesh || !this.material) {
       print("[BreadTable] no mesh or material")
@@ -315,6 +333,7 @@ export class BreadTable extends BaseScriptComponent {
     this.onBaguette = cb.onBaguette || null
     this.onEating = cb.onEating || null
     this.onDrank = cb.onDrank || null
+    this.onCrumbs = cb.onCrumbs || null
     let tv = new vec3(viewer.x - spot.x, 0, viewer.z - spot.z)
     tv = tv.length > 1 ? tv.normalize() : new vec3(0, 0, 1)
     this.toViewer = tv
@@ -386,8 +405,11 @@ export class BreadTable extends BaseScriptComponent {
       l.getTransform().setLocalPosition(new vec3(-TOP_W * 0.25, TABLE_TOP_CM + 20, 0))
       l.getTransform().setWorldScale(this.labelTemplate.getSceneObject().getTransform().getWorldScale().uniformScale(2.2))
       this.label = l
-      this.say("Pinch the bread and pull")
+      this.say("Pick up the glass and drink")
     }
+    // No bread yet: it comes after the drink.
+    bread.enabled = false
+    this.breadShown = false
     this.buildDrinks(root)
     this.stage = 1
     this.stageT = 0
@@ -434,14 +456,19 @@ export class BreadTable extends BaseScriptComponent {
   /** A pinch (stretch) on the bread, or a poke on the baguette. */
   private press(e: any): void {
     const now = getTime()
-    if (this.stage === 1) {
+    if (this.stage === 1 && this.breadShown) {
       this.held = true
       this.grab = this.handPoint(e) || (this.bread ? this.bread.getTransform().getWorldPosition() : null)
       this.pull = 0
       Sounds.play("egg_select", this.topCenter)
       return
     }
-    // The baguette is done: the glass is next (poking it does nothing more).
+    if (this.stage === 3) {
+      if (now - this.lastPoke < 0.4) return
+      this.lastPoke = now
+      this.dropCrumbs()
+      if (this.onCrumbs) this.onCrumbs()
+    }
   }
 
   /** Stretched far enough: the loaf becomes a baguette. */
@@ -495,6 +522,12 @@ export class BreadTable extends BaseScriptComponent {
     this.stageT += dt
     this.updateGlass(dt)
     this.updatePour(dt, now)
+    if (this.breadAppear < 1 && this.bread && !isNull(this.bread)) {
+      this.breadAppear = Math.min(1, this.breadAppear + dt / 0.6)
+      const u = this.breadAppear
+      const k = Math.max(0.01, 1 + 1.2 * Math.pow(u - 1, 3) + 0.2 * Math.pow(u - 1, 2))
+      this.bread.getTransform().setLocalScale(new vec3(k, k, k))
+    }
     if (this.label && !isNull(this.label)) this.label.getTransform().setWorldRotation(Head.faceUser(this.label.getTransform().getWorldPosition()))
     const bt = this.breadBody ? this.breadBody.getTransform() : null
     if (this.stage === 1 && bt) {
@@ -529,7 +562,7 @@ export class BreadTable extends BaseScriptComponent {
         bt.setLocalScale(this.scaleFor(BAGUETTE))
         this.stage = 3
         this.stageT = 0
-        this.say("Pick up the glass and drink")
+        this.say("Poke it")
         if (this.onBaguette) this.onBaguette()
       }
     }
@@ -679,15 +712,22 @@ export class BreadTable extends BaseScriptComponent {
         this.begin(Floor.below(Head.inFront(130, 0, 0)), Head.position(), {
           onBaguette: () => print("[BreadTable] TEST: baguette"),
           onDrank: () => print("[BreadTable] TEST: drank"),
+          onCrumbs: () => print("[BreadTable] TEST: crumbs"),
           onEating: () => print("[BreadTable] TEST: eating, ready"),
         })
         ev.reset(1.5)
       } else if (step === 2) {
+        this.drink()
+        ev.reset(1)
+      } else if (step === 3) {
+        this.showBread()
+        ev.reset(1.5)
+      } else if (step === 4) {
         this.held = true
         this.pull = STRETCH_TO_BAGUETTE_CM + 1
         ev.reset(2)
-      } else if (step === 3) {
-        this.drink()
+      } else if (step === 5) {
+        this.press(null)
       }
     })
     ev.reset(2)

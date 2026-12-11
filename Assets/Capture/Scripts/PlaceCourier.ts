@@ -542,7 +542,13 @@ export class PlaceCourier extends BaseScriptComponent {
       this.breadTable.arm({
         onBaguette: () => {
           Prompts.focusOn(() => spot)
-          Prompts.show("A baguette!", "Thirsty? Pick up the glass and drink")
+          Prompts.show("A baguette!", "Poke it")
+        },
+        onCrumbs: () => {
+          // Crumbs, sky pigeons, and from here on the world is Magritte's.
+          Prompts.focusOn(null)
+          Prompts.flash("Look who's hungry", "", 3)
+          if (this.magritte) this.magritte.trip(spot)
         },
         onDrank: () => {
           // From here on the world is Magritte's.
@@ -556,7 +562,11 @@ export class PlaceCourier extends BaseScriptComponent {
           later(2.8, () => Prompts.flash("Oh... was it the water?", "", 2.5))
           later(5.6, () => {
             Prompts.flash("Or something else?", "", 3)
-            if (this.magritte) this.magritte.trip(spot)
+            this.breadTable.showBread()
+          })
+          later(8.8, () => {
+            Prompts.focusOn(() => spot)
+            Prompts.show("Where did that bread come from?", "Pinch it and pull, to stretch it")
           })
         },
         onEating: () => {
@@ -566,7 +576,7 @@ export class PlaceCourier extends BaseScriptComponent {
         },
       })
       Prompts.focusOn(() => spot)
-      Prompts.show("A bread on a table", "Pinch it and pull, to stretch it")
+      Prompts.show("A glass of sky", "Pick up the glass and drink")
     } else if (stop === "apple" && this.apple) {
       Prompts.focusOn(() => this.placeSpot)
       Prompts.show("An apple is in the way", "Push it, hit it, or pinch and pull it")
