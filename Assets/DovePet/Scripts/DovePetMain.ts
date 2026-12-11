@@ -133,7 +133,7 @@ export class DovePetMain extends BaseScriptComponent {
   @hint("{left} is replaced with the steps still needed to grow")
   feedHint: string = "It eats the treats in your steps. {left} steps to grow."
   @input seedsHint: string = "Pinch the glowing seeds to pick them up."
-  @input cloudTitle: string = "Hold out your open hand"
+  @input cloudTitle: string = "Open your palm"
   @input cloudHint: string = ""
   @input holdSeedsTitle: string = "Lower your hand"
   @input holdSeedsHint: string = ""
