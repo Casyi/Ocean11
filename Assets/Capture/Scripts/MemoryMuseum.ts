@@ -106,6 +106,8 @@ export class MemoryMuseum extends BaseScriptComponent {
   private pullMem: GaussianSplattingAsset | null = null
   private dropped = 0
   private editor = false
+  // Memories let go before the server finished them: they grow at their spot when they arrive.
+  private waiting: { id: string; anchor: SceneObject }[] = []
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
@@ -274,7 +276,8 @@ export class MemoryMuseum extends BaseScriptComponent {
     const p = this.paintingOf(id)
     if (!entry || !p) return
     const mem = entry.memory ? entry.memory : this.editor && this.editorMemory ? this.editorMemory : null
-    if (mem && this.isDrop()) {
+    if (this.isDrop()) {
+      // Always pour out: if the server hasn't made the memory yet, it grows where it lands once it arrives.
       this.pullOut(p, mem)
       return
     }
@@ -295,7 +298,7 @@ export class MemoryMuseum extends BaseScriptComponent {
 
   // ---- drop: the painting's memory pours out as particles; let go and it grows there ----
 
-  private pullOut(p: Painting, mem: GaussianSplattingAsset): void {
+  private pullOut(p: Painting, mem: GaussianSplattingAsset | null): void {
     const card = this.findNamed(p.root, "PaintingCard")
     const faceObj = card ? this.findNamed(card, this.photoFaceName) : null
     const face = faceObj ? (faceObj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual) : null
@@ -335,11 +338,23 @@ export class MemoryMuseum extends BaseScriptComponent {
       const flat = new vec3(to.x, 0, to.z)
       anchor.getTransform().setWorldRotation(quat.lookAt(flat.length > 0.01 ? flat.normalize() : new vec3(0, 0, 1), vec3.up()))
       Sounds.play("memory_open", spot)
-      if (mem) this.courier.splatDrop.show(mem, anchor, "floor", "museum_" + id)
-      this.courier.particles.fadeOut(0.4, 1.4)
       this.dropped++
-      Prompts.flash("A memory, standing in your room", this.dropped < 2 ? "Pinch another painting, or poke Museum to close" : "Poke Museum to close", 5)
-      print("[MemoryMuseum] memory " + id + " landed at " + spot.toString())
+      const entry = this.entry(id)
+      if (mem) {
+        this.courier.splatDrop.show(mem, anchor, "floor", "museum_" + id)
+        this.courier.particles.fadeOut(0.4, 1.4)
+        Prompts.flash("A memory, standing in your room", this.dropped < 2 ? "Pinch another painting, or poke Museum to close" : "Poke Museum to close", 5)
+        print("[MemoryMuseum] memory " + id + " landed at " + spot.toString())
+      } else if (entry && entry.state === "failed") {
+        this.courier.particles.fadeOut(0.4, 2.5)
+        Prompts.flash("This memory could not be made", "The server could not make it; try another painting", 4)
+        print("[MemoryMuseum] memory " + id + " landed, but the server failed it")
+      } else {
+        // Not made yet: the particles stay on the floor until it arrives.
+        this.waiting.push({ id, anchor })
+        Prompts.flash("Its memory settles here", "It grows here as soon as it is made", 5)
+        print("[MemoryMuseum] memory " + id + " landed at " + spot.toString() + ", waiting for the server")
+      }
     })
   }
 
@@ -365,6 +380,29 @@ export class MemoryMuseum extends BaseScriptComponent {
     }
   }
 
+  private checkWaiting(): void {
+    for (let i = this.waiting.length - 1; i >= 0; i--) {
+      const w = this.waiting[i]
+      const entry = this.entry(w.id)
+      if (!entry || isNull(w.anchor)) {
+        this.waiting.splice(i, 1)
+        continue
+      }
+      if (entry.memory) {
+        this.waiting.splice(i, 1)
+        Sounds.play("memory_open", w.anchor.getTransform().getWorldPosition())
+        this.courier.splatDrop.show(entry.memory, w.anchor, "floor", "museum_" + w.id)
+        if (!this.pullId) this.courier.particles.fadeOut(0.4, 1.4)
+        Prompts.flash("A memory, standing in your room", "It was made, and it grew where you left it", 5)
+        print("[MemoryMuseum] memory " + w.id + " arrived and grew at its spot")
+      } else if (entry.state === "failed") {
+        this.waiting.splice(i, 1)
+        if (!this.pullId) this.courier.particles.fadeOut(0.4, 2.5)
+        print("[MemoryMuseum] memory " + w.id + " failed on the server")
+      }
+    }
+  }
+
   /** Test hook: pull the first painting's memory out and drop it. */
   testDrop(): boolean {
     if (this.phase !== "wall" || this.paintings.length === 0) return false
@@ -374,6 +412,7 @@ export class MemoryMuseum extends BaseScriptComponent {
 
   private update(): void {
     if (this.pullId) this.updatePull(getDeltaTime())
+    if (this.waiting.length > 0) this.checkWaiting()
     if (this.phase === "wall") this.refreshLabels()
     if (this.phase === "entering" && this.entering && this.wall) {
       const dt = getDeltaTime()
@@ -453,7 +492,7 @@ export class MemoryMuseum extends BaseScriptComponent {
     for (const p of this.paintings) {
       if (!p.label) continue
       const e = this.entry(p.id)
-      const text = !e ? "" : e.state === "photo" ? "" : e.memory ? "Ready: pinch to step in" : e.state === "failed" ? "No memory" : "Making the memory" + (e.note ? " (" + e.note + ")" : "...")
+      const text = !e ? "" : e.state === "photo" ? "" : e.memory ? (this.isDrop() ? "Ready: pinch and pull it out" : "Ready: pinch to step in") : e.state === "failed" ? "No memory" : "Making the memory" + (e.note ? " (" + e.note + ")" : "...")
       if (p.label.text !== text) p.label.text = text
     }
   }
