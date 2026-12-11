@@ -15,10 +15,10 @@
 //     (slow: about 2 s in the editor), so pass the PNG.
 //   baseMaterial: an unlit material with a base texture, e.g. FloorOpening/Materials/FW_Concrete.
 //     Cloned per puff and made see-through (Normal blend, no depth write, depth test on).
-//   reshapePillowCloud(cloud, toCumulus, seconds)
-//     Morphs a built cloud into a classic cumulus (about 25 x 14 cm for a 17 cm pillow, flat
-//     base at the root, dish filled in) or back. Sizes stay in world cm: after reparenting,
-//     keep the root's world scale at 1 (reshape does this when it starts).
+//   reshapePillowCloud(cloud, true, seconds = 2)
+//     Reforms a built pillow into a little hand-sized cumulus (about 16 x 9 cm for a 17 cm pillow, flat
+//     base at the root): the pillow's puffs dissolve while a new cumulus condenses in place,
+//     under the same root. Sizes stay in world cm (the root is set to world scale 1).
 
 import { Head } from "../../Core/Scripts/Head"
 
@@ -47,10 +47,12 @@ const FRONT: number[][] = [
   [3.4, -3.8, 0.4, 9.6, 1.35, 5, 0.8, 0.99, 1],
   [0.2, -4.1, 0.8, 8.4, 1.18, -1, 0.45, 0.96, 0]
 ]
-// The cumulus the pillow becomes, one row per puff above (same order, same mirroring), in cm
-// for a 17 cm pillow, around the base centre, all in the level frame: a tall rounded crown,
-// shoulders, a flat blue-grey base, and the dish filled in front.
+// The cumulus that condenses where the pillow was, in cm for a 17 cm pillow, around the base
+// centre, in the level frame, back to front: a tall rounded crown, shoulders, a flat blue-grey
+// base, and the front filled in.
 // x, z, bottom, width, squash, tilt, warmth, brightness.
+// CUMULUS_SIZE shrinks it to a hand-sized cloud: about 16 x 9 cm (the layout alone is 25 x 14).
+const CUMULUS_SIZE = 0.64
 const CUMULUS: number[][] = [
   [0.5, -3.0, 5.5, 12.0, 1.15, 2, 1.0, 1.0], // crown
   [-4.5, -2.0, 4.0, 10.5, 1.0, -5, 1.0, 1.0], // upper left
@@ -62,7 +64,16 @@ const CUMULUS: number[][] = [
   [3.6, 3.8, 0.8, 9.6, 1.0, 4, 0.55, 0.97], // front right
   [0.3, 4.5, 1.2, 10.4, 1.1, -1, 0.5, 0.96] // front middle, fills the dish
 ]
-const RESHAPE_SEC = 1.4
+// The reform (for a 2 s reshape): the pillow dissolves, staggered; the cumulus condenses from
+// the centre outward, starting a little later.
+const RESHAPE_SEC = 2.0
+const OUT_SEC = 0.6
+const OUT_SPREAD_SEC = 0.5
+const IN_DELAY_SEC = 0.3
+const IN_SEC = 0.75
+const IN_SPREAD_SEC = 0.65
+// Which cumulus puffs are mirrored (the right-hand ones), for variety.
+const MIRROR_CUMULUS = [0, 0, 1, 0, 1, 0, 0, 1, 0]
 
 // How far the egg's front reaches towards the viewer near its base (cm, 10 cm egg), straight on
 // and per degree of looking down; plus a margin.
@@ -137,7 +148,6 @@ export function makePillowCloud(
     v.mesh = quadMesh()
     v.mainMaterial = mat
     // Fixed phases, so every cloud breathes the same calm way.
-    const s = i * 1.618
     bb.addPuff(o.getTransform(), {
       front: front,
       x: x * f,
@@ -150,15 +160,18 @@ export function makePillowCloud(
       tilt: tilt,
       mat: mat,
       col: col,
-      cu: cumulusSpec(i, f, mirror > 0),
-      speeds: [0.55 + 0.016 * ((i * 5) % 7), 0.45 + 0.026 * ((i * 3) % 5), 0.5 + 0.033 * ((i * 2) % 3), 0.42 + 0.022 * (i % 4)],
-      phases: [s, s * 2.3 + 1, s * 0.7 + 2, s * 1.9 + 3]
+      speeds: puffSpeeds(i),
+      phases: puffPhases(i)
     })
   }
   return root
 }
 
-/** Morphs a built cloud into the cumulus (true) or back into the pillow (false). */
+/**
+ * Reforms the pillow into a little cumulus: the pillow's puffs dissolve while a new cumulus
+ * condenses in the same place, under the same root (which is returned to callers unchanged).
+ * `toCumulus` false does nothing (the pillow does not come back). `seconds` is the whole reform.
+ */
 export function reshapePillowCloud(cloud: SceneObject, toCumulus: boolean, seconds: number = RESHAPE_SEC): void {
   if (!cloud || isNull(cloud)) return
   const bb = cloud.getComponent(PillowCloudBillboards.getTypeName()) as PillowCloudBillboards
@@ -174,29 +187,13 @@ function tint(warmth: number, bright: number): vec4 {
   )
 }
 
-/** Puff i of the cumulus, in the level frame. */
-function cumulusSpec(i: number, f: number, mirror: boolean): CumulusSpec {
-  const [x, z, bottom, w, squash, tilt, warmth, bright] = CUMULUS[Math.min(i, CUMULUS.length - 1)]
-  const h = w * squash
-  return {
-    x: x * f,
-    y: (bottom + h * (0.5 - TEX_BASE_V)) * f,
-    z: z * f,
-    w: w * f * (mirror ? -1 : 1),
-    h: h * f,
-    tilt: tilt,
-    col: tint(warmth, bright)
-  }
+function puffSpeeds(i: number): number[] {
+  return [0.55 + 0.016 * ((i * 5) % 7), 0.45 + 0.026 * ((i * 3) % 5), 0.5 + 0.033 * ((i * 2) % 3), 0.42 + 0.022 * (i % 4)]
 }
 
-interface CumulusSpec {
-  x: number
-  y: number
-  z: number
-  w: number
-  h: number
-  tilt: number
-  col: vec4
+function puffPhases(i: number): number[] {
+  const s = i * 1.618
+  return [s, s * 2.3 + 1, s * 0.7 + 2, s * 1.9 + 3]
 }
 
 interface PuffSpec {
@@ -209,12 +206,21 @@ interface PuffSpec {
   tilt: number
   mat: Material
   col: vec4
-  cu: CumulusSpec
   speeds: number[]
   phases: number[]
 }
 
-/** Turns the pillow's front to the viewer, keeps every puff facing them, and breathes. */
+interface Puff {
+  t: Transform
+  p: PuffSpec
+  // Reform, in seconds after it starts (-1: not part of it).
+  outAt: number // starts dissolving
+  inAt: number // starts condensing
+  away: vec3 // where it drifts as it dissolves (cm, in its own frame)
+  done: boolean
+}
+
+/** Turns the cloud's front to the viewer, keeps every puff facing them, breathes, and reforms. */
 @component
 export class PillowCloudBillboards extends BaseScriptComponent {
   /** Dish height above the cloud's base, world cm. */
@@ -222,20 +228,17 @@ export class PillowCloudBillboards extends BaseScriptComponent {
   /** Layout scale (widthCm / 17). */
   scale = 1
 
-  private puffs: {t: Transform; p: PuffSpec}[] = []
-  // 0 pillow .. 1 cumulus, eased from `mixFrom` to `mixTo`.
-  private mix = 0
-  private mixFrom = 0
-  private mixTo = 0
-  private mixStart = 0
-  private mixSec = 1
+  private puffs: Puff[] = []
+  private reformStart = -1
+  private reformK = 1 // timeline stretch (seconds / RESHAPE_SEC)
+  private cumulus = false
 
   onAwake(): void {
     this.createEvent("LateUpdateEvent").bind(() => this.onLate())
   }
 
   addPuff(t: Transform, p: PuffSpec): void {
-    this.puffs.push({t: t, p: p})
+    this.puffs.push({t: t, p: p, outAt: -1, inAt: -1, away: vec3.zero(), done: false})
     // Until the first frame: a plain layout, front puffs just in front.
     const z = p.front ? (FRONT_DEPTH_CM + FRONT_MARGIN_CM) * this.scale + p.z : p.z
     const y = p.front ? p.y + this.seatCm : p.y
@@ -244,18 +247,67 @@ export class PillowCloudBillboards extends BaseScriptComponent {
     t.setLocalRotation(quat.angleAxis(p.tilt * MathUtils.DegToRad, vec3.forward()))
   }
 
-  /** Morph into the cumulus (true) or back into the pillow (false), with a soft ease. */
+  /** Reform into the cumulus (see reshapePillowCloud). */
   reshape(toCumulus: boolean, seconds: number = RESHAPE_SEC): void {
+    if (!toCumulus || this.cumulus || this.puffs.length === 0) return
+    this.cumulus = true
     // Sizes are world cm: keep the root at world scale 1 wherever it now hangs.
     this.getTransform().setWorldScale(vec3.one())
-    this.mixFrom = this.mix
-    this.mixTo = toCumulus ? 1 : 0
-    this.mixStart = getTime()
-    this.mixSec = Math.max(0.01, seconds)
+    this.reformStart = getTime()
+    this.reformK = Math.max(0.1, seconds / RESHAPE_SEC)
+    const f = this.scale
+    // The pillow thins out, front puffs first, each drifting a little apart and up.
+    const old = this.puffs.slice()
+    for (let i = 0; i < old.length; i++) {
+      const pf = old[i]
+      const rank = old.length - 1 - i
+      pf.outAt = (rank / Math.max(1, old.length - 1)) * (OUT_SPREAD_SEC)
+      const sx = pf.p.x >= 0 ? 1 : -1
+      pf.away = new vec3(sx * (0.8 + Math.abs(pf.p.x) * 0.25), 1.6, pf.p.front ? 0.8 : -0.6).uniformScale(f)
+    }
+    // A fresh cumulus condenses in the same place, from the centre outward.
+    const src = old[0].p.mat
+    const layer = this.getSceneObject().layer
+    const order = CUMULUS.map((r, i) => ({i: i, d: Math.sqrt(r[0] * r[0] + Math.pow(r[2] + r[3] * r[4] * 0.33 - 6, 2))}))
+    order.sort((u, v) => u.d - v.d)
+    const rankOf: number[] = []
+    for (let r = 0; r < order.length; r++) rankOf[order[r].i] = r
+    for (let i = 0; i < CUMULUS.length; i++) {
+      const [x, z, bottom, w, squash, tilt, warmth, bright] = CUMULUS[i]
+      const h = w * squash
+      const mat = src.clone()
+      const col = tint(warmth, bright)
+      mat.mainPass.baseColor = new vec4(col.x, col.y, col.z, 0)
+      const o = global.scene.createSceneObject("Cumulus" + i)
+      o.setParent(this.getSceneObject())
+      o.layer = layer
+      const v = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      v.mesh = quadMesh()
+      v.mainMaterial = mat
+      const mirror = MIRROR_CUMULUS[i] > 0
+      // A small, cute cloud, about as large as an open hand.
+      const c = f * CUMULUS_SIZE
+      this.addPuff(o.getTransform(), {
+        front: false,
+        x: x * c,
+        y: (bottom + h * (0.5 - TEX_BASE_V)) * c,
+        z: z * c,
+        w: w * c * (mirror ? -1 : 1),
+        h: h * c,
+        tilt: tilt,
+        mat: mat,
+        col: col,
+        speeds: puffSpeeds(i + 9),
+        phases: puffPhases(i + 9)
+      })
+      const pf = this.puffs[this.puffs.length - 1]
+      pf.inAt = IN_DELAY_SEC + (rankOf[i] / Math.max(1, CUMULUS.length - 1)) * IN_SPREAD_SEC
+      pf.t.setLocalScale(new vec3(0.001, 0.001, 1))
+    }
   }
 
   isCumulus(): boolean {
-    return this.mixTo > 0.5
+    return this.cumulus
   }
 
   /** Draw all puffs at this render order (they keep their back-to-front order among themselves). */
@@ -291,53 +343,72 @@ export class PillowCloudBillboards extends BaseScriptComponent {
     const frontDepth = (FRONT_DEPTH_CM + FRONT_DEPTH_PER_DEG * pitch + FRONT_MARGIN_CM) * this.scale
     const drift = DRIFT_CM * this.scale
     const t = getTime()
-    const prevMix = this.mix
-    if (this.mix !== this.mixTo) {
-      const u = Math.min(1, (t - this.mixStart) / this.mixSec)
-      const e = u * u * u * (u * (u * 6 - 15) + 10) // smootherstep
-      this.mix = u >= 1 ? this.mixTo : this.mixFrom + (this.mixTo - this.mixFrom) * e
-    }
-    const m = this.mix
+    const rtime = this.reformStart >= 0 ? (t - this.reformStart) / this.reformK : -1
+    let reforming = false
     for (let i = 0; i < this.puffs.length; i++) {
       const pf = this.puffs[i]
       const p = pf.p
       const a = p.speeds
       const ph = p.phases
-      const x = p.x + Math.sin(t * a[0] + ph[0]) * drift
-      const y = p.y + Math.sin(t * a[1] + ph[1]) * drift * 0.7
-      const z = p.z + Math.sin(t * a[2] + ph[2]) * drift
+      let x = p.x + Math.sin(t * a[0] + ph[0]) * drift
+      let y = p.y + Math.sin(t * a[1] + ph[1]) * drift * 0.7
+      let z = p.z + Math.sin(t * a[2] + ph[2]) * drift
+      let size = 1
+      let alpha = -1 // -1: leave the material alone
+      if (rtime >= 0 && pf.outAt >= 0 && !pf.done) {
+        // Dissolving: fade, drift apart and up, swell a little.
+        const u = Math.max(0, Math.min(1, (rtime - pf.outAt) / OUT_SEC))
+        const e = u * u * (3 - 2 * u)
+        x += pf.away.x * e
+        y += pf.away.y * e
+        z += pf.away.z * e
+        size = 1 + 0.1 * e
+        alpha = 1 - e
+        if (u >= 1) pf.done = true
+        else reforming = true
+      } else if (rtime >= 0 && pf.inAt >= 0 && !pf.done) {
+        // Condensing: fade in and grow from 40%, easing out.
+        const u = Math.max(0, Math.min(1, (rtime - pf.inAt) / IN_SEC))
+        const e = 1 - Math.pow(1 - u, 3)
+        size = 0.4 + 0.6 * e
+        alpha = e
+        if (u >= 1) pf.done = true
+        else reforming = true
+      }
+      if (alpha >= 0) p.mat.mainPass.baseColor = new vec4(p.col.x, p.col.y, p.col.z, alpha)
       let pos: vec3
       if (p.front) {
         pos = seat.add(cRight.uniformScale(x * sr)).add(cUp.uniformScale(y * sr)).add(c.uniformScale((frontDepth + z) * sr))
       } else {
         pos = base.add(right.uniformScale(x * sr)).add(up.uniformScale(y * sr)).add(fwd.uniformScale(z * sr))
       }
-      const q = p.cu
-      if (m > 0) {
-        // The cumulus spot, in the level frame, breathing the same way.
-        const cx = x - p.x + q.x
-        const cy = y - p.y + q.y
-        const cz = z - p.z + q.z
-        const cpos = base.add(right.uniformScale(cx * sr)).add(up.uniformScale(cy * sr)).add(fwd.uniformScale(cz * sr))
-        pos = m >= 1 ? cpos : vec3.lerp(pos, cpos, m)
-      }
-      if (m !== prevMix) {
-        const col = vec4.lerp(p.col, q.col, m)
-        p.mat.mainPass.baseColor = col
-      }
       pf.t.setWorldPosition(pos)
-      const swell = 1 + Math.sin(t * a[3] * 0.8 + ph[3]) * SWELL
-      const pw = p.w + (q.w - p.w) * m
-      const phh = p.h + (q.h - p.h) * m
-      pf.t.setLocalScale(new vec3(pw * swell, phh * swell, 1))
+      const swell = (1 + Math.sin(t * a[3] * 0.8 + ph[3]) * SWELL) * size
+      pf.t.setLocalScale(new vec3(p.w * swell, p.h * swell, 1))
       // Face the viewer, with the puff's flat base kept level.
       const to = cam.sub(pos)
       if (to.lengthSquared < 0.0001) continue
       const dir = to.normalize()
       const lookUp = Math.abs(dir.y) > 0.97 ? fwd : vec3.up()
-      const tilt = (p.tilt + (q.tilt - p.tilt) * m + Math.sin(t * a[3] + ph[0]) * TURN_DEG) * MathUtils.DegToRad
+      const tilt = (p.tilt + Math.sin(t * a[3] + ph[0]) * TURN_DEG) * MathUtils.DegToRad
       pf.t.setWorldRotation(quat.lookAt(dir, lookUp).multiply(quat.angleAxis(tilt, vec3.forward())))
     }
+    if (rtime >= 0 && !reforming) this.finishReform()
+  }
+
+  /** The pillow's puffs are gone: remove them; the cumulus stays. */
+  private finishReform(): void {
+    this.reformStart = -1
+    const keep: Puff[] = []
+    for (const pf of this.puffs) {
+      if (pf.outAt >= 0) pf.t.getSceneObject().destroy()
+      else {
+        pf.inAt = -1
+        pf.done = false
+        keep.push(pf)
+      }
+    }
+    this.puffs = keep
   }
 }
 

@@ -91,6 +91,9 @@ export class DovePetMain extends BaseScriptComponent {
   @hint("On: once fed, the dove leads the wearer to the next place (GameBus.doveLead). Off: it follows the wearer's steps.")
   doveLeads: boolean = true
 
+  @input tapTitle: string = "Something is moving inside"
+  @input tapHint: string = "Tap the egg."
+  @input tapAgainHint: string = "Tap it again."
   @input hatchingTitle: string = "Hatching..."
   @input hatchingHint: string = "Watch closely!"
   @input
@@ -163,6 +166,10 @@ export class DovePetMain extends BaseScriptComponent {
 
   private focusPoint(): vec3 | null {
     const p = this.state.phase
+    if (p === DovePetPhase.Hatching) {
+      const egg = this.hatch.getEggPosition()
+      if (egg !== null) return egg
+    }
     if (p === DovePetPhase.Hatched || p === DovePetPhase.Hatching) return this.hatch.getDovePosition()
     if (this.introElement !== null) return this.picker.getEggObject(this.introElement).getTransform().getWorldPosition()
     return null
@@ -220,6 +227,12 @@ export class DovePetMain extends BaseScriptComponent {
     this.createEvent("OnDestroyEvent").bind(() => GameBus.hatchSpotChosen.remove(onSpot))
     this.hatch.onEggLanded.add(() => this.sfx("egg_place"))
     this.hatch.onCrack.add(() => this.sfx("egg_crack"))
+    // Tap to crack: ask for the taps, then watch it open.
+    this.hatch.onTapStep.add((step) => {
+      if (step === 0) this.say(this.tapTitle, this.tapHint)
+      else if (step === 1) this.say(this.tapTitle, this.tapAgainHint)
+      else this.say(this.hatchingTitle, this.hatchingHint)
+    })
     this.hatch.onBurst.add(() => {
       this.sfx("hatch_pop")
       this.sfx("hatch_sparkle")

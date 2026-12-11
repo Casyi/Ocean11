@@ -54,6 +54,7 @@
     smile: false
     smileOffset: false
     smileWidth: false
+    tapToCrack: false
     wanderRadiusCm: false
     waterTint: false
     wobbleCount: false
@@ -80,6 +81,7 @@
       waterTint: !<Vec4> {x: 0.550000, y: 0.820000, z: 1.000000, w: 1.000000}
       wobbleCount: !<float> 3.000000
       hatchDelaySec: 2.500000
+      tapToCrack: true
       dropHeightCm: !<float> 15.000000
       proceduralIdle: true
       doveFrontIsPlusZ: true
@@ -112,6 +114,7 @@
     - '// @input vec4 waterTint = {0.55,0.82,1,1} {"widget":"color"}'
     - '// @input float wobbleCount = 3 {"hint":"Number of wobble pulses before the crack"}'
     - '// @input float hatchDelaySec = 2.5 {"hint":"Total wobble duration (seconds) before the egg cracks"}'
+    - '// @input bool tapToCrack = true {"hint":"The egg waits on the floor until it is tapped: tap 1 cracks it, tap 2 cracks it more and it opens. Off: it hatches by itself."}'
     - '// @input float dropHeightCm = 15 {"hint":"Height (cm) of the hop that carries the egg onto the spot"}'
     - '// @input bool proceduralIdle = true {"hint":"Keep the hatched dove moving: hops, waddles and head tilts"}'
     - "// @input bool doveFrontIsPlusZ = true {\"hint\":\"The dove model's beak points along +Z (BabyDove.glb does). Turn off for a model that faces -Z.\"}"

@@ -63,6 +63,9 @@
     skyHint: false
     skyHole: false
     skyTitle: false
+    tapAgainHint: false
+    tapHint: false
+    tapTitle: false
     treatTrail: false
     walkHint: false
     walkTitle: false
@@ -88,6 +91,9 @@
       eggCloudTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       eggCloudWidthCm: !<float> 17.000000
       doveLeads: true
+      tapTitle: Something is moving inside
+      tapHint: Tap the egg.
+      tapAgainHint: Tap it again.
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
@@ -129,6 +135,9 @@
     - '// @input Asset.Texture eggCloudTexture {"hint":"Cloud puff for the pillow (DovePet/Textures/PillowCloudPuff.png). Empty: drawn at runtime, slower."}'
     - "// @input float eggCloudWidthCm = 17 {\"hint\":\"Width of the egg's pillow cloud, in cm\"}"
     - "// @input bool doveLeads = true {\"hint\":\"On: once fed, the dove leads the wearer to the next place (GameBus.doveLead). Off: it follows the wearer's steps.\"}"
+    - '// @input string tapTitle = "Something is moving inside"'
+    - '// @input string tapHint = "Tap the egg."'
+    - '// @input string tapAgainHint = "Tap it again."'
     - '// @input string hatchingTitle = "Hatching..."'
     - '// @input string hatchingHint = "Watch closely!"'
     - '// @input string hatchedTextTemplate = "Your {element} dove has hatched!" {"hint":"{element} is replaced with grass / fire / water"}'

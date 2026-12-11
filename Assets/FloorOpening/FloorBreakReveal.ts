@@ -21,6 +21,13 @@
 // frozen as it breaks, so each piece takes its own patch of the floor the
 // wearer is standing on down with it.
 //
+// With Crack Glow Material set (Skyhole/Cracks Texture.mat, from the
+// teammate's SkyHole effect), the hint is his glowing cracked-concrete
+// texture instead of the thin line: it spreads over the spot in about a
+// second (his reveal curve is inside the material), flares as the floor
+// gives way, and goes out while the pieces fall. A mask of the hole's own
+// outline, drawn here, keeps it off the open sky.
+//
 // Units are centimetres, in the hole's own space: y up, the floor at y = 0,
 // angles measured from +x toward +z, as in FloorWindowController.
 
@@ -51,6 +58,13 @@ const EDGE = 6 // cm of a spreading crack that is still opening
 const UNDER = 0.92 // a piece's underside is this much of its top
 const LIGHT = new vec4(0.9, 0.95, 1.0, 1) // daylight from the sky below
 const SANDY = new vec4(0.86, 0.68, 0.48, 1) // warm tan, like the broken edge of the hole
+
+const GLOW_FADE_IN = 1.0 // s the crack glow takes to spread over the spot
+const GLOW_REST = 0.69 // the crack glow's own brightness (his material's)
+const GLOW_FLARE = 1.8 // its brightness as the floor gives way
+const GLOW_OUT = 1.1 // s from the break until it has gone out
+const GLOW_BURST = 1.6 // how much taller its light grows at the flare
+const MASK_SIZE = 64 // pixels across the hole mask
 
 const CORE = 0
 const MIDDLE = 1
@@ -171,6 +185,19 @@ export class FloorBreakReveal extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("Optional. Skyhole/Cracks Texture.mat: the glowing crack texture, spread over the spot before the break and flared as it breaks. Empty: the thin hint crack line instead.")
+  crackGlowMaterial: Material
+
+  @input
+  @hint("Width of the crack glow, as a multiple of the hole's widest diameter")
+  crackGlowSize: number = 1.7
+
+  @input
+  @hint("Keep the thin hint crack line under the crack glow")
+  keepHintLine: boolean = true
+
+  @input
+  @allowUndefined
   @hint("Optional. Played as the floor cracks")
   crackSound: AudioTrackAsset
 
@@ -251,6 +278,19 @@ export class FloorBreakReveal extends BaseScriptComponent {
   private rimLines: LineMesh | null = null
   private rimMaterial: Material | null = null
   private rimObject: SceneObject | null = null
+  private showHintLine = true
+
+  // The crack glow (Crack Glow Material), and the mask that keeps it off the open hole.
+  private crackGlowObject: SceneObject | null = null
+  private crackGlowPass: any = null
+  private crackGlowWidth = 0 // cm
+  private crackGlowStart = 0
+  private crackGlowOpacity = 0
+  private crackGlowTint = true // false once its brightness port turns out not to be settable
+  private holeMask: Texture | null = null
+  private holeMaskBase: Float32Array = new Float32Array(0) // 1 inside the hole, 0 on the floor
+  private holeMaskData: Uint8Array = new Uint8Array(0)
+  private holeMaskLevel = -1
 
   // The camera's picture, and how fast the head turns.
   private cameraTexture: Texture | null = null
@@ -308,7 +348,12 @@ export class FloorBreakReveal extends BaseScriptComponent {
       return
     }
     if (!this.controller.startClosed) this.log("the floor window is not set to Start Closed, so its hole shows before the floor breaks")
-    this.hintObject.enabled = true
+    this.hintObject.enabled = this.showHintLine
+    if (this.crackGlowObject) {
+      this.crackGlowObject.enabled = true
+      this.crackGlowStart = now
+      this.setCrackGlow(0, GLOW_REST)
+    }
     this.stage = Stage.Hint
     this.stageStart = now
     this.play(this.crackVoice, this.crackSound, 0.45)
@@ -323,6 +368,7 @@ export class FloorBreakReveal extends BaseScriptComponent {
       this.hintLines.setReveal(eased * (this.hintLines.reach + EDGE), EDGE, eased)
     }
     this.setColor(this.hintMaterial, 0.84 + 0.16 * Math.sin(now * 2.2)) // breathing
+    this.spreadCrackGlow(now)
     let time = this.breakAsked
     if (this.testOpenAfter > 0 && t >= Math.max(this.testOpenAfter, HINT_SECONDS)) time = true
     if (this.openDistance > 0 && t >= HINT_SECONDS && this.headDistance() <= this.openDistance) time = true
@@ -337,6 +383,7 @@ export class FloorBreakReveal extends BaseScriptComponent {
   // with a steady head, so the picture on the pieces is a good one.
   private updateArming(now: number) {
     this.setColor(this.hintMaterial, 0.84 + 0.16 * Math.sin(now * 2.2))
+    this.spreadCrackGlow(now)
     const waited = now - this.stageStart
     const good = this.viewIsGood()
     if (good || waited >= WAIT_FOR_VIEW) {
@@ -358,6 +405,11 @@ export class FloorBreakReveal extends BaseScriptComponent {
     this.setColor(this.hintMaterial, 1)
     this.setColor(this.crackMaterial, 1)
     this.setColor(this.rimMaterial, 1)
+    // The crack glow finishes spreading, if it had not, and brightens with the fracture lines.
+    if (this.crackGlowObject) {
+      this.crackGlowOpacity = Math.max(this.crackGlowOpacity, eased)
+      this.setCrackGlow(this.crackGlowOpacity, GLOW_REST + (1 - GLOW_REST) * eased)
+    }
     if (t >= CRACK_SECONDS) this.jolt(now)
   }
 
@@ -401,6 +453,7 @@ export class FloorBreakReveal extends BaseScriptComponent {
       this.hintObject.enabled = false
     }
     if (t > 0.95) this.rimObject.enabled = false
+    this.flareCrackGlow(t)
 
     if (!this.glassShown && t >= this.glassAt && this.controller.hasGlass()) {
       this.glassShown = true
@@ -532,6 +585,7 @@ export class FloorBreakReveal extends BaseScriptComponent {
     try {
       this.planFracture(random)
       if (!this.buildLines(random)) return false
+      this.buildCrackGlow()
       if (!this.buildPieces(random)) return false
     } catch (e) {
       print("FloorBreakReveal: ERROR building the break: " + e)
@@ -877,6 +931,134 @@ export class FloorBreakReveal extends BaseScriptComponent {
     this.visual(object, lines.getMesh(), material, 20)
     object.enabled = false
     return object
+  }
+
+  // ---- the crack glow (Crack Glow Material) ----
+
+  // A flat square over the hole, centred on it, carrying the crack glow
+  // material. Its shader draws it 25 times, each a little higher (a tenth of
+  // its width at the top), so the light seems to rise out of the cracks; a
+  // unit square scaled up keeps that height in proportion. Without the
+  // material, or if it fails, the thin hint line is used instead.
+  private buildCrackGlow() {
+    this.showHintLine = true
+    if (!this.crackGlowMaterial) return
+    try {
+      let widest = 0
+      for (let i = 0; i < this.outline.length; i++) widest = Math.max(widest, this.outline[i])
+      const width = Math.max(2 * widest * Math.max(this.crackGlowSize, 1.05), 20)
+      const material = this.crackGlowMaterial.clone()
+      const pass = material.mainPass as any
+      pass.twoSided = true
+      pass.Opacity = 0
+
+      // The hole mask: its shader hides the glow where the mask is white.
+      // Black until the floor breaks, so the glow covers the whole spot.
+      const n = this.outline.length
+      this.holeMaskBase = new Float32Array(MASK_SIZE * MASK_SIZE)
+      this.holeMaskData = new Uint8Array(MASK_SIZE * MASK_SIZE * 4)
+      for (let row = 0; row < MASK_SIZE; row++) {
+        for (let column = 0; column < MASK_SIZE; column++) {
+          // Same layout as the square's texture coordinates: u along +x, v along +z.
+          const x = ((column + 0.5) / MASK_SIZE - 0.5) * width
+          const z = ((row + 0.5) / MASK_SIZE - 0.5) * width
+          let angle = Math.atan2(z, x)
+          if (angle < 0) angle += TWO_PI
+          const f = (angle / TWO_PI) * n
+          const i0 = Math.floor(f) % n
+          const i1 = (i0 + 1) % n
+          const rim = this.outline[i0] + (this.outline[i1] - this.outline[i0]) * (f - Math.floor(f))
+          // 1 well inside the hole, 0 from just past its rim.
+          this.holeMaskBase[row * MASK_SIZE + column] = smooth((rim + 0.5 - Math.sqrt(x * x + z * z)) / 3)
+        }
+      }
+      this.holeMask = ProceduralTextureProvider.createWithFormat(MASK_SIZE, MASK_SIZE, TextureFormat.RGBA8Unorm)
+      this.setHoleMask(0)
+      pass.holemask = this.holeMask
+
+      const builder = new MeshBuilder([
+        { name: "position", components: 3 },
+        { name: "normal", components: 3 },
+        { name: "texture0", components: 2 }
+      ])
+      builder.topology = MeshTopology.Triangles
+      builder.indexType = MeshIndexType.UInt16
+      builder.appendVerticesInterleaved([-0.5, 0, -0.5, 0, 1, 0, 0, 0, 0.5, 0, -0.5, 0, 1, 0, 1, 0, 0.5, 0, 0.5, 0, 1, 0, 1, 1, -0.5, 0, 0.5, 0, 1, 0, 0, 1])
+      builder.appendIndices([0, 2, 1, 0, 3, 2])
+      builder.updateMesh()
+
+      const object = this.child(this.root, "CrackGlow")
+      object.getTransform().setLocalPosition(new vec3(0, LIFT, 0))
+      object.getTransform().setLocalScale(new vec3(width, width, width))
+      this.visual(object, builder.getMesh(), material, 21)
+      object.enabled = false
+      this.crackGlowObject = object
+      this.crackGlowPass = pass
+      this.crackGlowWidth = width
+      this.showHintLine = this.keepHintLine
+      this.log("crack glow ready, " + width.toFixed(0) + " cm across")
+    } catch (e) {
+      print("FloorBreakReveal: could not build the crack glow, using the hint line instead (" + e + ")")
+      this.crackGlowObject = null
+      this.crackGlowPass = null
+      this.showHintLine = true
+    }
+  }
+
+  // Before the break: the glow spreads over the spot, then breathes.
+  private spreadCrackGlow(now: number) {
+    if (!this.crackGlowObject) return
+    const t = now - this.crackGlowStart
+    this.crackGlowOpacity = Math.min(t / GLOW_FADE_IN, 1)
+    const breathing = t > GLOW_FADE_IN ? 0.9 + 0.1 * Math.cos((t - GLOW_FADE_IN) * 2.2) : 1
+    this.setCrackGlow(this.crackGlowOpacity, GLOW_REST * breathing)
+  }
+
+  // From the break: the glow flares and its light shoots up, the hole's
+  // middle is masked out just before the first pieces drop, and it goes out.
+  private flareCrackGlow(t: number) {
+    if (!this.crackGlowObject || !this.crackGlowObject.enabled) return
+    const up = smooth(t / 0.08)
+    const out = smooth((t - 0.08) / (GLOW_OUT - 0.08))
+    this.setCrackGlow(1 - out, (1 + (GLOW_FLARE - 1) * up) * (1 - out))
+    const burst = 1 + GLOW_BURST * up * (1 - smooth((t - 0.08) / 0.6))
+    const w = this.crackGlowWidth
+    this.crackGlowObject.getTransform().setLocalScale(new vec3(w, w * burst, w))
+    this.setHoleMask(smooth((t - 0.25) / 0.2))
+    if (t >= GLOW_OUT) this.crackGlowObject.enabled = false
+  }
+
+  // Opacity drives his reveal (through his curve); brightness scales his colours.
+  private setCrackGlow(opacity: number, brightness: number) {
+    const pass = this.crackGlowPass
+    if (!pass) return
+    pass.Opacity = Math.min(Math.max(opacity, 0), 1)
+    if (!this.crackGlowTint) return
+    try {
+      const b = Math.max(brightness, 0)
+      pass.Port_Input2_N034 = new vec4(b, b, b, 1)
+    } catch (e) {
+      this.crackGlowTint = false
+      this.log("the crack glow's brightness cannot be set, it fades by its reveal only (" + e + ")")
+    }
+  }
+
+  // How much of the hole is masked out of the glow: 0 none, 1 all of it.
+  private setHoleMask(level: number) {
+    if (!this.holeMask) return
+    const step = Math.round(Math.min(Math.max(level, 0), 1) * 16)
+    if (step === this.holeMaskLevel) return
+    this.holeMaskLevel = step
+    const k = step / 16
+    const data = this.holeMaskData
+    for (let i = 0; i < this.holeMaskBase.length; i++) {
+      const v = Math.round(255 * this.holeMaskBase[i] * k)
+      data[i * 4] = v
+      data[i * 4 + 1] = v
+      data[i * 4 + 2] = v
+      data[i * 4 + 3] = 255
+    }
+    ;(this.holeMask.control as ProceduralTextureProvider).setPixels(0, 0, MASK_SIZE, MASK_SIZE, data)
   }
 
   // ---- the pieces ----

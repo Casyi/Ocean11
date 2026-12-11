@@ -32,9 +32,12 @@
     breakMaterial: false
     breakSound: false
     controller: false
+    crackGlowMaterial: false
+    crackGlowSize: false
     crackSound: false
     debug: false
     glowMaterial: false
+    keepHintLine: false
     openDistance: false
     pictureGain: false
     pieceCount: false
@@ -53,6 +56,9 @@
     - controller: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       breakMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       glowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      crackGlowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      crackGlowSize: 1.700000
+      keepHintLine: false
       crackSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       breakSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
       openDistance: !<float> 150.000000
@@ -69,6 +75,9 @@
     - '// @input AssignableType_1 controller {"hint":"The floor window this breaks open. Turn on its Start Closed."}'
     - '// @input Asset.Material breakMaterial {"hint":"Behaviour/Materials/FloorBreak.mat: plays the falling pieces from their position texture"}'
     - '// @input Asset.Material glowMaterial {"hint":"Behaviour/Materials/FootprintGlow.mat: additive, for the glowing crack lines"}'
+    - '// @input Asset.Material crackGlowMaterial {"hint":"Optional. Skyhole/Cracks Texture.mat: the glowing crack texture, spread over the spot before the break and flared as it breaks. Empty: the thin hint crack line instead."}'
+    - "// @input float crackGlowSize = 1.7 {\"hint\":\"Width of the crack glow, as a multiple of the hole's widest diameter\"}"
+    - '// @input bool keepHintLine = true {"hint":"Keep the thin hint crack line under the crack glow"}'
     - '// @input Asset.AudioTrackAsset crackSound {"hint":"Optional. Played as the floor cracks"}'
     - '// @input Asset.AudioTrackAsset breakSound {"hint":"Optional. Played as the pieces break away"}'
     - "// @input float openDistance = 150 {\"hint\":\"Break when the wearer's head comes within this many cm of the middle of the hole, measured along the floor. 0 never breaks this way.\"}"
