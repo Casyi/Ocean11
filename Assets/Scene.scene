@@ -2604,6 +2604,8 @@
       sphereMaterial: !<reference.Material> 55a21c28-096f-45d1-9ad8-461c21d3a3cd
       skyTexture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
       labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
+      baguetteMesh: !<reference.RenderMesh> a297847d-3616-4d5a-bd37-eefddd306608
+      baguetteMaterial: !<reference.Material> 546da554-fdf2-4bee-be38-889872650bb7
       wayThings: !<reference.RenderMeshVisual[]>
         - !<reference> 4d64527c-47b9-4c04-a873-469042fdfcb7
         - !<reference> 18afd828-1f18-4296-9fe1-359c54fc576c

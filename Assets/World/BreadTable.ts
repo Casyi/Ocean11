@@ -498,7 +498,17 @@ export class BreadTable extends BaseScriptComponent {
       const along = (Math.random() - 0.5) * BAGUETTE.x
       const p = this.topCenter.add(this.side.uniformScale(along)).add(new vec3(0, BAGUETTE.y, 0))
       const out = this.toViewer.uniformScale((Math.random() - 0.3) * 60).add(this.side.uniformScale((Math.random() - 0.5) * 40))
-      const o = this.part(this.root!, "Crumb", vec3.zero(), new vec3(1.6, 1.2, 1.4).uniformScale(0.8 + Math.random() * 0.6), new vec4(0.9, 0.7, 0.4, 1))
+      const size = new vec3(1.6, 1.2, 1.4).uniformScale(0.8 + Math.random() * 0.6)
+      let o: SceneObject
+      if (this.breadPrefab) {
+        // A crumb is a tiny piece of the bread model.
+        o = global.scene.createSceneObject("Crumb")
+        o.setParent(this.root!)
+        this.fitModel(o, this.breadPrefab, size, false)
+        o.getTransform().setLocalRotation(quat.angleAxis(Math.random() * 6.28, new vec3(Math.random(), 1, Math.random()).normalize()))
+      } else {
+        o = this.part(this.root!, "Crumb", vec3.zero(), size, new vec4(0.9, 0.7, 0.4, 1))
+      }
       o.getTransform().setWorldPosition(p)
       this.crumbs.push({ obj: o, pos: p, vel: out.add(new vec3(0, 60 + Math.random() * 40, 0)), rest: false })
     }

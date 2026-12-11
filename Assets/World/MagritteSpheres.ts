@@ -97,6 +97,15 @@ export class MagritteSpheres extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("The baguette model's mesh, for the rising baguettes")
+  baguetteMesh: RenderMesh
+
+  @input
+  @allowUndefined
+  baguetteMaterial: Material
+
+  @input
+  @allowUndefined
   @hint("Things to line the first way with (their mesh and material are used): the apple, the eggs... Spheres when empty")
   wayThings: RenderMeshVisual[]
 
@@ -248,11 +257,18 @@ export class MagritteSpheres extends BaseScriptComponent {
     const things = (this.wayThings || []).filter((v) => v && !isNull(v) && v.mesh)
     let baguette = false
     if (kind === "poke" && look === "baguette") {
-      // A baguette (placeholder: a long golden sphere), rising slowly from the floor.
+      // A baguette rising slowly from the floor: the baguette model (a long golden sphere without it).
       baguette = true
-      try {
-        mat.mainPass.baseColor = new vec4(0.85, 0.6, 0.3, 1)
-      } catch (e) {}
+      if (this.baguetteMesh) {
+        mesh = this.baguetteMesh
+        if (this.baguetteMaterial) mat = this.baguetteMaterial.clone()
+        const sz = mesh.aabbMax.sub(mesh.aabbMin)
+        meshR = Math.max(0.0001, Math.max(sz.x, sz.y, sz.z) / 2)
+      } else {
+        try {
+          mat.mainPass.baseColor = new vec4(0.85, 0.6, 0.3, 1)
+        } catch (e) {}
+      }
     } else if (kind === "poke" && things.length > 0 && Math.random() < 0.75) {
       // A Magritte thing from the project (the apple, an egg...), sized like a sphere.
       const from = things[Math.floor(Math.random() * things.length)]
@@ -284,12 +300,13 @@ export class MagritteSpheres extends BaseScriptComponent {
       } catch (e) {}
     }
     const s = this.diameterCm / 2 / meshR
-    body.getTransform().setLocalScale(baguette ? new vec3(s * 2.4, s * 0.32, s * 0.36) : new vec3(s, s, s))
+    const model = baguette && mesh !== this.sphereMesh
+    body.getTransform().setLocalScale(model ? new vec3(s * 2.4, s * 2.4, s * 2.4) : baguette ? new vec3(s * 2.4, s * 0.32, s * 0.36) : new vec3(s, s, s))
     if (baguette) body.getTransform().setLocalRotation(quat.angleAxis(Math.random() * 6.28, vec3.up()).multiply(quat.angleAxis(0.5, vec3.forward())))
     if (kind === "poke" && mesh !== this.sphereMesh) {
       // Centre the thing on its root (its mesh may not be centred).
       const c = mesh.aabbMin.add(mesh.aabbMax).uniformScale(0.5)
-      body.getTransform().setLocalPosition(c.uniformScale(-s))
+      body.getTransform().setLocalPosition(c.uniformScale(-s * (model ? 2.4 : 1)))
     }
 
     const collider = root.createComponent("Physics.ColliderComponent") as ColliderComponent
