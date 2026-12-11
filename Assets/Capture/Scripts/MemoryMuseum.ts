@@ -15,6 +15,7 @@ import { Head } from "../../Core/Scripts/Head"
 import { Prompts } from "../../Core/Scripts/Prompts"
 import { Sounds } from "../../Core/Scripts/Sounds"
 import { MemoryCourier } from "./MemoryCourier"
+import { Floor } from "../../Core/Scripts/Floor"
 
 const PER_ROW = 4
 const MAX_PAINTINGS = 8
@@ -73,6 +74,23 @@ export class MemoryMuseum extends BaseScriptComponent {
   @hint("Size of the status text, times the template's size")
   labelScale: number = 2.5
 
+  @input
+  @hint("Pinch a painting: drop = its memory pours out as particles, carry and let go, the memory grows there; enter = step into it")
+  paintingAction: string = "drop"
+
+  @input
+  @allowUndefined
+  @hint("Editor only: the memory to use when the server made none (to test without the server)")
+  editorMemory: GaussianSplattingAsset
+
+  @input
+  @hint("Self-test: a photo goes into the museum, which opens, and its memory is pulled out and dropped")
+  testAtStart: boolean = false
+
+  @input
+  @allowUndefined
+  testPhoto: Texture
+
   private phase = "closed" // closed | wall | entering | inside
   private wall: SceneObject | null = null
   private paintings: Painting[] = []
@@ -81,13 +99,33 @@ export class MemoryMuseum extends BaseScriptComponent {
   private splatRoot: SceneObject | null = null
   private splatGrow = 0
   private lastPokeAt = -10
+  // Drop: the memory pulled out of a painting as particles.
+  private pullId = ""
+  private pullPoint: vec3 | null = null
+  private pullT = 0
+  private pullMem: GaussianSplattingAsset | null = null
+  private dropped = 0
+  private editor = false
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
+      if (this.testAtStart) this.runTest()
       GameBus.museumToggle.add(() => this.toggle())
       print("[MemoryMuseum] ready: poke Museum on the left hand")
     })
     this.createEvent("UpdateEvent").bind(() => this.update())
+    try {
+      this.editor = global.deviceInfoSystem.isEditor()
+    } catch (e) {}
+  }
+
+  private isDrop(): boolean {
+    return (this.paintingAction || "drop") !== "enter" && !!this.courier && !!this.courier.particles && !!this.courier.splatDrop
+  }
+
+  private wallHint(): void {
+    if (this.isDrop()) Prompts.show("Memory museum", "Pinch a painting and pull: carry its memory, let go where it should live")
+    else Prompts.show("Memory museum", "Pinch a painting to step into it")
   }
 
   /** Museum button: closed -> wall -> closed; inside a memory -> back to the wall. */
@@ -128,7 +166,7 @@ export class MemoryMuseum extends BaseScriptComponent {
     }
     this.phase = "wall"
     this.refreshLabels()
-    Prompts.show("Memory museum", "Pinch a painting to step into it")
+    this.wallHint()
     Sounds.play("memory_open", at)
     print("[MemoryMuseum] open, " + list.length + " paintings")
   }
@@ -160,7 +198,7 @@ export class MemoryMuseum extends BaseScriptComponent {
       }
       this.phase = "wall"
       this.refreshLabels()
-      Prompts.show("Memory museum", "Pinch a painting to step into it")
+      this.wallHint()
     } else {
       this.phase = "closed"
       Prompts.hide()
@@ -199,7 +237,20 @@ export class MemoryMuseum extends BaseScriptComponent {
     const inter = root.createComponent(Interactable.getTypeName()) as Interactable
     inter.targetingMode = 7 // direct, indirect and poke
     inter.colliders = [collider]
-    inter.onTriggerStart.add(() => this.onPainting(id))
+    inter.onTriggerStart.add((e: any) => {
+      this.pullPoint = this.pointOf(e)
+      this.onPainting(id)
+    })
+    inter.onTriggerUpdate.add((e: any) => {
+      if (this.pullId !== id) return
+      const p = this.pointOf(e)
+      if (p) this.pullPoint = p
+    })
+    const let_go = () => {
+      if (this.pullId === id) this.letGo()
+    }
+    inter.onTriggerEnd.add(let_go)
+    inter.onTriggerCanceled.add(let_go)
 
     let label: Text | null = null
     if (this.labelTemplate) {
@@ -222,6 +273,11 @@ export class MemoryMuseum extends BaseScriptComponent {
     const entry = this.entry(id)
     const p = this.paintingOf(id)
     if (!entry || !p) return
+    const mem = entry.memory ? entry.memory : this.editor && this.editorMemory ? this.editorMemory : null
+    if (mem && this.isDrop()) {
+      this.pullOut(p, mem)
+      return
+    }
     if (!entry.memory) {
       if (entry.state === "photo") return // a picture only: nothing to step into
       Prompts.flash(entry.state === "failed" ? "This photo has no memory" : "This memory isn't ready yet",
@@ -237,7 +293,87 @@ export class MemoryMuseum extends BaseScriptComponent {
     this.phase = "entering"
   }
 
+  // ---- drop: the painting's memory pours out as particles; let go and it grows there ----
+
+  private pullOut(p: Painting, mem: GaussianSplattingAsset): void {
+    const card = this.findNamed(p.root, "PaintingCard")
+    const faceObj = card ? this.findNamed(card, this.photoFaceName) : null
+    const face = faceObj ? (faceObj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual) : null
+    const cam = Head.object()
+    if (!card || !face || !cam) return
+    const entry = this.entry(p.id)
+    this.pullId = p.id
+    this.pullT = 0
+    this.pullMem = mem
+    this.courier.particles.pullFrom(card, face, entry ? entry.photo : null, cam)
+    Sounds.play("memory_open", card.getTransform().getWorldPosition())
+    Prompts.focusOn(null)
+    Prompts.show("Its memory pours out", "Carry it, and let go where it should live")
+    print("[MemoryMuseum] pulling the memory out of " + p.id)
+  }
+
+  private updatePull(dt: number): void {
+    this.pullT += dt
+    let at = this.pullPoint
+    // A click in the editor (or a pinch with no movement): the cloud drifts toward you, then drops.
+    if (!at || (this.editor && this.pullT > 0.3)) at = Head.inFront(70, -25)
+    this.courier.particles.setTarget(at)
+    if (this.pullT > 12) this.letGo()
+  }
+
+  private letGo(): void {
+    const id = this.pullId
+    if (!id) return
+    this.pullId = ""
+    const mem = this.pullMem
+    const at = this.pullPoint && !this.editor ? this.pullPoint : Head.inFront(70, -25)
+    this.courier.particles.release("floor", at, Floor.y(), (spot: vec3) => {
+      const anchor = global.scene.createSceneObject("MuseumMemoryAnchor_" + id)
+      anchor.setParent(this.getSceneObject())
+      anchor.getTransform().setWorldPosition(spot)
+      const to = Head.position().sub(spot)
+      const flat = new vec3(to.x, 0, to.z)
+      anchor.getTransform().setWorldRotation(quat.lookAt(flat.length > 0.01 ? flat.normalize() : new vec3(0, 0, 1), vec3.up()))
+      Sounds.play("memory_open", spot)
+      if (mem) this.courier.splatDrop.show(mem, anchor, "floor", "museum_" + id)
+      this.courier.particles.fadeOut(0.4, 1.4)
+      this.dropped++
+      Prompts.flash("A memory, standing in your room", this.dropped < 2 ? "Pinch another painting, or poke Museum to close" : "Poke Museum to close", 5)
+      print("[MemoryMuseum] memory " + id + " landed at " + spot.toString())
+    })
+  }
+
+  private pointOf(e: any): vec3 | null {
+    const it = e && e.interactor
+    if (!it) return null
+    if (it.planecastPoint) return it.planecastPoint
+    if (it.endPoint) return it.endPoint
+    return null
+  }
+
+  private runTest(): void {
+    const steps: [number, () => void][] = [
+      [3, () => this.courier.addPhoto("museumtest", this.testPhoto || null, 60, Head.inFront(60))],
+      [5, () => { this.toggle(); print("[MemoryMuseum] TEST: open " + this.phase) }],
+      [7, () => print("[MemoryMuseum] TEST: pulling " + this.testDrop())],
+      [9, () => this.letGo()],
+    ]
+    for (const [t, fn] of steps) {
+      const ev = this.createEvent("DelayedCallbackEvent")
+      ev.bind(fn)
+      ev.reset(t)
+    }
+  }
+
+  /** Test hook: pull the first painting's memory out and drop it. */
+  testDrop(): boolean {
+    if (this.phase !== "wall" || this.paintings.length === 0) return false
+    this.onPainting(this.paintings[this.paintings.length - 1].id)
+    return this.pullId !== ""
+  }
+
   private update(): void {
+    if (this.pullId) this.updatePull(getDeltaTime())
     if (this.phase === "wall") this.refreshLabels()
     if (this.phase === "entering" && this.entering && this.wall) {
       const dt = getDeltaTime()

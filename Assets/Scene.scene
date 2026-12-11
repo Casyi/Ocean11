@@ -1756,6 +1756,8 @@
     roomSizeCm: true
     enterSeconds: true
     labelScale: true
+    paintingAction: true
+    testAtStart: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1770,6 +1772,10 @@
       roomSizeCm: !<float> 320.000000
       enterSeconds: 1.300000
       labelScale: 2.500000
+      paintingAction: drop
+      editorMemory: !<reference.GaussianSplattingAsset> 6a523999-abbc-4e32-b5ec-b371d6e5d466
+      testAtStart: false
+      testPhoto: !<reference.Texture> 1b4b12af-c7a4-4eb0-9c0a-a016973bbc8c
   ScriptTypes:
     "":
       {}
