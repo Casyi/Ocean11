@@ -599,7 +599,7 @@ export class DovePetHandSeeds extends BaseScriptComponent {
 let glowTex: Texture | null = null
 
 /** A soft round falloff, bright in the middle and gone at the edge (cached). */
-function softGlowTexture(): Texture {
+export function softGlowTexture(): Texture {
   if (glowTex === null) {
     const N = 64
     const data = new Uint8Array(N * N * 4)
@@ -632,7 +632,7 @@ export function setAdditive(mat: Material): void {
   }
 }
 
-function meshFrom(verts: number[], idx: number[]): RenderMesh {
+export function meshFrom(verts: number[], idx: number[]): RenderMesh {
   const mb = new MeshBuilder([
     { name: "position", components: 3 },
     { name: "normal", components: 3, normalized: true },

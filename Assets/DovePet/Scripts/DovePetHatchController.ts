@@ -30,6 +30,7 @@ import { DovePetHatchEffects, easeOutBack } from "./DovePetHatchEffects"
 import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData"
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { DovePetEggCracks } from "./DovePetEggCracks"
+import { DovePetEggShell } from "./DovePetEggShell"
 
 const HOLE_KEEP_OUT_CM = 105 // the new floor's hole is about 180 cm wide, plus its ragged rim
 const enum Stage {
@@ -78,6 +79,9 @@ export const TAPS_TO_OPEN = 4
 const JOLT_SEC = [0.5, 0.55, 0.55, 0.6]
 const JOLT_DEG = [5, 6, 7, 9]
 const JOLT_HOP_CM = [3, 3.5, 4, 5]
+// An egg model with a blend shape (the new egg) cracks along its own seams (DovePetEggShell):
+// how open they are after each poke, of the full shape.
+const SHELL_SEAMS = [0.02, 0.035, 0.05, 0.065]
 const SPARKLES = 18
 const HOP_SEC = 0.5
 const HOP_CM = 2.6
@@ -314,6 +318,7 @@ export class DovePetHatchController extends BaseScriptComponent {
   private landTime = -1
   // Tap to crack
   private cracks: DovePetEggCracks | null = null
+  private shell: DovePetEggShell | null = null // keeps running after the burst, until its pieces fade
   private tapUnsub: (() => void) | null = null
   private tapCount = 0
   private lastTapTime = -10
@@ -518,17 +523,22 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.lastTapTime = now
     this.lastNudge = now
     this.tapCount++
-    if (this.cracks === null) {
-      const seed = 7 + (this.element === "fire" ? 1 : this.element === "water" ? 2 : 0)
-      this.cracks = new DovePetEggCracks(this.egg, this.findVisual(this.egg), this.effectMaterial, seed)
+    if (this.shell !== null) {
+      // The new egg: its own seams open.
+      this.shell.setSeams(SHELL_SEAMS[this.tapCount - 1])
+    } else {
+      if (this.cracks === null) {
+        const seed = 7 + (this.element === "fire" ? 1 : this.element === "water" ? 2 : 0)
+        this.cracks = new DovePetEggCracks(this.egg, this.findVisual(this.egg), this.effectMaterial, seed)
+      }
+      // Two crack stages: the first poke, then the third.
+      if (this.tapCount === 1) this.cracks.open(1)
+      if (this.tapCount === 3) this.cracks.open(2)
     }
-    // Two crack stages for now (new crack graphics come later): the first poke, then the third.
-    if (this.tapCount === 1) this.cracks.open(1)
-    if (this.tapCount === 3) this.cracks.open(2)
     if (this.tapCount === TAPS_TO_OPEN) {
       // A couple of tiny shell chips flick off the crack.
       this.stopTapListen()
-      const f = this.cracks.frontPoint()
+      const f = this.shell !== null ? this.shell.frontPoint() : this.cracks.frontPoint()
       const floorY = this.landPos ? this.landPos.y : this.targetPos.y
       this.effects.burstChips(this.findVisual(this.egg), f.at, f.out, floorY, 3)
     }
@@ -548,6 +558,7 @@ export class DovePetHatchController extends BaseScriptComponent {
     }
     this.stopTapListen()
     this.clearCracks()
+    this.dropShell()
     this.stage = Stage.Idle
     this.egg = null
     this.eggTransform = null
@@ -557,6 +568,14 @@ export class DovePetHatchController extends BaseScriptComponent {
   private clearCracks(): void {
     if (this.cracks !== null) this.cracks.destroy()
     this.cracks = null
+  }
+
+  /** Puts the egg's shell back as it was (an egg that already burst stays hidden). */
+  private dropShell(): void {
+    if (this.shell === null) return
+    if (this.shell.isBursting() && !isNull(this.shell.eggObject())) this.shell.eggObject().enabled = false
+    this.shell.restore()
+    this.shell = null
   }
 
   private stopTapListen(): void {
@@ -1013,6 +1032,11 @@ export class DovePetHatchController extends BaseScriptComponent {
     if (this.effects) {
       this.effects.update(dt, this.viewerPos())
     }
+    if (this.shell !== null && this.shell.isBursting()) {
+      // The pieces of the burst egg fly and fade while the dove pops out.
+      this.shell.update()
+      if (this.shell.isDone()) this.shell = null
+    }
     if (this.stage === Stage.Idle) {
       return
     }
@@ -1184,6 +1208,8 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.twitchStart = getTime() + 0.6
     this.twitchDeg = 3
     this.listenForTaps()
+    this.dropShell()
+    this.shell = DovePetEggShell.from(this.egg, this.findVisual(this.egg))
     this.onTapStepEvent.invoke(0)
   }
 
@@ -1219,6 +1245,7 @@ export class DovePetHatchController extends BaseScriptComponent {
         this.twitchStart = now
         this.twitchDeg = 7
         if (this.cracks !== null) this.cracks.pulse()
+        if (this.shell !== null) this.shell.pulse()
         this.onTapStepEvent.invoke(this.tapCount)
       } else if (now - this.twitchStart > TAP_TWITCH_EVERY_SEC) {
         this.twitchStart = now
@@ -1234,7 +1261,13 @@ export class DovePetHatchController extends BaseScriptComponent {
       this.cracks.setIntensity(last ? 1 + 1.4 * Math.min(1, sinceTap / TAP_OPEN_SEC) : 1)
       this.cracks.update()
     }
-    this.eggTransform.setWorldPosition(this.targetPos.add(new vec3(0, hop, 0)))
+    let lift = 0
+    if (this.shell !== null) {
+      this.shell.setGlow(last ? 1 + 1.4 * Math.min(1, sinceTap / TAP_OPEN_SEC) : 1)
+      this.shell.update()
+      lift = this.shell.liftCm() // the seams push the bottom piece down: keep it on the floor
+    }
+    this.eggTransform.setWorldPosition(this.targetPos.add(new vec3(0, hop + lift, 0)))
     this.eggTransform.setWorldRotation(this.eggYaw.multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward())))
     this.setEggSquash(sxz, sy)
     if (last && sinceTap >= TAP_OPEN_SEC) {
@@ -1267,22 +1300,35 @@ export class DovePetHatchController extends BaseScriptComponent {
     this.burst()
   }
 
-  /** The shell bursts: hide the egg, throw shell pieces and sparkles, pop the dove out. */
+  /**
+   * The shell bursts and the dove pops out. The new egg throws its own six pieces apart, which fade
+   * (DovePetEggShell); an egg without a blend shape is hidden and copies of it fly off as shell pieces.
+   */
   private burst(): void {
     this.stopTapListen()
     this.clearCracks()
     const eggVisual = this.findVisual(this.egg)
+    if (this.shell === null) this.shell = DovePetEggShell.from(this.egg, eggVisual)
     this.effects.setFallbackMaterial(eggVisual ? eggVisual.mainMaterial : null)
     const center = this.targetPos.add(new vec3(0, 3, 0))
     const floorY = this.landPos ? this.landPos.y : this.targetPos.y
-    this.effects.burstShell(eggVisual, center, floorY, SHELL_PIECES)
+    if (this.shell !== null) {
+      const f = this.shell.frontPoint()
+      this.effects.burstChips(eggVisual, this.shell.centerWorld(), f.out, floorY, 4)
+    } else {
+      this.effects.burstShell(eggVisual, center, floorY, SHELL_PIECES)
+    }
     this.effects.burstSparkles(center, this.tintFor(this.element), this.landPos ? SPARKLES * 2 : SPARKLES)
     if (!this.landPos) this.effects.burstSplash(this.targetPos, this.targetPos.y, this.splashColorFor(this.element), 1)
 
     this.eggTransform.setWorldPosition(this.targetPos)
     this.eggTransform.setWorldRotation(this.eggYaw)
     this.eggTransform.setLocalScale(this.eggBaseScale)
-    this.egg.enabled = false
+    if (this.shell !== null) {
+      this.shell.burst(this.targetPos) // hides the egg itself once its pieces have faded
+    } else {
+      this.egg.enabled = false
+    }
     this.onBurstEvent.invoke()
     this.startPop()
   }
