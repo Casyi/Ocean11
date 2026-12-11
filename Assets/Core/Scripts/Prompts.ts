@@ -29,7 +29,7 @@ const ALWAYS_IN_VIEW = true
 // The panel follows the gaze: this many degrees above its middle, and between these pitches.
 const GAZE_ABOVE_DEG = 7
 const GAZE_MIN_DEG = -55
-const GAZE_MAX_DEG = 12
+const GAZE_MAX_DEG = 0 // never above eye height
 
 interface PromptText {
   title: string
