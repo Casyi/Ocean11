@@ -111,7 +111,8 @@ export class HandMenu extends BaseScriptComponent {
     shape.radius = ((this.buttonSizeCm || 5) * 0.6) / Math.max(0.0001, Math.max(sc.x, sc.y, sc.z))
     collider.shape = shape
     const inter = btn.createComponent(Interactable.getTypeName()) as Interactable
-    inter.targetingMode = POKE_ONLY
+    // The editor mouse is not a poke: let it click the buttons there.
+    inter.targetingMode = this.isEditor ? 7 : POKE_ONLY
     inter.colliders = [collider]
     inter.onTriggerStart.add(() => onPress())
 

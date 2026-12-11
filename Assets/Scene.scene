@@ -326,6 +326,7 @@
     - !<own> 6c115daf-0938-4a27-b758-8d8171557f1b
     - !<own> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
     - !<own> 8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54
+    - !<own> f08f50b5-f041-4a6f-abb0-bb51b800590c
 - !<SceneObject/03e5d190-5009-4724-a2a6-73358244de01>
   PrefabRemaps:
     []
@@ -3390,12 +3391,6 @@
   Enabled: true
   ScriptAsset: !<reference> e2dee423-4e05-428f-b4ca-cb99dcd04e17
   ScriptInputsDefault:
-    manPrefab: true
-    eyePrefab: true
-    faceSpherePrefab: true
-    hatPrefab: true
-    cloudPrefab: true
-    cagePrefab: true
     testAtStart: true
   ScriptTypesDefault:
     {}
@@ -3404,12 +3399,16 @@
       sphereMesh: !<reference.RenderMesh> ee06c70a-ca3f-459c-8883-dcfcac1553d2
       material: !<reference.Material> 55a21c28-096f-45d1-9ad8-461c21d3a3cd
       skyTexture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
-      manPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
-      eyePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
-      faceSpherePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
-      hatPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
-      cloudPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
-      cagePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      manPrefab: !<reference.ObjectPrefab> 69a6375e-448d-4116-aee4-593f015c240b
+      eyePrefab: !<reference.ObjectPrefab> c069b535-7f97-4dca-b315-0b1483ed5583
+      faceSpherePrefab: !<reference.ObjectPrefab> e8b42c75-2548-40bd-9745-b0d54e9df4fb
+      hatPrefab: !<reference.ObjectPrefab> a4fb74dd-93d2-444f-815a-46a2027d8535
+      cloudPrefab: !<reference.ObjectPrefab> a9056088-b13b-4bec-9685-aacbe03296a0
+      cagePrefab: !<reference.ObjectPrefab> a09f003e-7449-44a0-9a68-764b6562e9d9
+      cloudTextures: !<reference.Texture[]>
+        - !<reference> 06631653-0ee6-48e9-b5db-5f293563bc03
+        - !<reference> ff59f254-14b7-40a6-b676-241276a3d0a2
+        - !<reference> 1b4b12af-c7a4-4eb0-9c0a-a016973bbc8c
       testAtStart: false
   ScriptTypes:
     "":
@@ -5750,6 +5749,27 @@
     []
   Components:
     - !<own> 18afd828-1f18-4296-9fe1-359c54fc576c
+- !<ScriptComponent/f08f50b5-f041-4a6f-abb0-bb51b800590c>
+  PrefabRemaps:
+    []
+  Name: EditorShortcut
+  Enabled: true
+  ScriptAsset: !<reference> 6243a25b-83c5-4a0d-9b20-b8c231a49d8e
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      startAt: desk
+      breadTable: !<MappingBased.AssignableType_1> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
+      magritte: !<MappingBased.AssignableType_2> 6c115daf-0938-4a27-b758-8d8171557f1b
+      weird: !<MappingBased.AssignableType_3> 8ad9a3a6-f19b-44d9-a067-1a15a1b4cb54
+      pause: !<reference.ScriptComponent[]>
+        - !<reference> 3c1a0b28-9099-4181-9d92-51846f246aa4
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f0dfcbb1-4e33-4a2a-b7f1-0e5626246cc5>
   PrefabRemaps:
     []

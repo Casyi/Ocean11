@@ -1,9 +1,14 @@
 // After the desk the dove stops leading: the wearer explores a weird reality and takes pictures.
 //  - Eyes float around and turn to watch the wearer.
-//  - It rains tiny men in bowler hats (Golconda). Hold out a palm to CATCH one; he stands on the hand.
-//    POKE him: he tips his hat. PINCH his hat and PULL up: he grows, jumps down and becomes life-size.
+//  - Two clouds made of other pictures (night, sea, sunset, sky) drift high up: poke one, it changes.
+//  - It rains tiny men in bowler hats (Golconda). Hold out a palm under one, or pinch it: CAUGHT, he
+//    stands on the hand. POKE him: he tips his hat. PINCH and PULL up (or keep pinching): he grows,
+//    jumps down and becomes life-size.
 //  - The life-size man has the wrong head (a cloud). POKE it off. Floating heads drift around him
-//    (apple, eye, face sphere, bowler hat, birdcage): PINCH one, carry it to his neck, let go: it snaps on.
+//    (apple, eye, face sphere, bowler hat, birdcage): PINCH one and carry it to his neck, or just poke
+//    one: it flies onto his neck. Poke the head on his neck to take it off again.
+// Mouse in the editor: click = pinch/poke, hold the button = keep pinching. The caught man stands
+// low in front of you when no hand is tracked.
 // Placeholder shapes from the sphere mesh until the models are set (the *Prefab inputs).
 // begin(center) starts it; clear() removes everything.
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
@@ -17,14 +22,16 @@ import { SkyWater } from "./SkyWater"
 const TINY_CM = 9 // a caught man, standing on the palm
 const FULL_CM = 180 // a grown man
 const GROW_PULL_CM = 22 // pull the hat this far up: he jumps down and grows
-const RAIN_EVERY = 0.55
-const RAIN_MAX = 14
-const FLOOR_MEN_MAX = 18
+const RAIN_EVERY = 1.4
+const RAIN_MAX = 5
+const FLOOR_MEN_MAX = 6
 const FALL_SPEED = 22
-const EYES = 3
+const EYES = 2
+const CLOUDS = 2
+const TAP_SEC = 0.35
 const NECK_SNAP_CM = 28
 
-type ManState = "fall" | "floor" | "held" | "jump" | "grow" | "stand"
+type ManState = "fall" | "floor" | "held" | "jump" | "grow" | "walk" | "stand"
 
 interface Man {
   root: SceneObject
@@ -41,6 +48,15 @@ interface Man {
   hatT: number
   lastPoke: number
   pinchY: number | null
+  anim: AnimationPlayer | null
+  walking: boolean
+  grip: SceneObject
+  gripShape: SphereShape
+  gripCol: ColliderComponent
+  pressT: number
+  pressing: boolean
+  pressFrom: vec3 | null
+  pull: number
   jumpFrom: vec3
   jumpTo: vec3
 }
@@ -54,6 +70,17 @@ interface HeadThing {
   onNeck: boolean
   phase: number
   watches: boolean
+  pressAt: number
+  pressFrom: vec3
+}
+
+interface PictureCloud {
+  root: SceneObject
+  puffs: RenderMeshVisual[]
+  home: vec3
+  pic: number
+  phase: number
+  pop: number
 }
 
 @component
@@ -97,6 +124,11 @@ export class WeirdReality extends BaseScriptComponent {
   cagePrefab: ObjectPrefab
 
   @input
+  @allowUndefined
+  @hint("Pictures for the clouds (poke a cloud: the next picture)")
+  cloudTextures: Texture[]
+
+  @input
   @hint("TEST: start it 2 s after the lens starts, catch and grow a man and swap his head by itself")
   testAtStart: boolean = false
 
@@ -115,6 +147,9 @@ export class WeirdReality extends BaseScriptComponent {
   private told: { [k: string]: boolean } = {}
   private skyMat: Material | null = null
   private testMode = false
+  private editor = global.deviceInfoSystem.isEditor()
+  private clouds: PictureCloud[] = []
+  private cloudMats: Material[] = []
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
@@ -146,8 +181,9 @@ export class WeirdReality extends BaseScriptComponent {
       e.getTransform().setWorldPosition(p)
       this.eyes.push(e)
     }
+    this.buildClouds(center)
     this.rainT = 0
-    Prompts.flash("It is raining men", "Hold out your palm, and catch one", 6)
+    Prompts.flash("It is raining men", "Catch one: hold out your palm under him, or pinch him", 6)
     print("[WeirdReality] begins at " + center.toString())
   }
 
@@ -157,6 +193,7 @@ export class WeirdReality extends BaseScriptComponent {
     this.root = null
     this.men = []
     this.eyes = []
+    this.clouds = []
     this.heads = []
     this.held = null
     this.big = null
@@ -180,10 +217,11 @@ export class WeirdReality extends BaseScriptComponent {
       tr.setWorldPosition(p)
       this.watch(e, p)
     }
-    // Rain (lighter once a big man stands).
+    this.updateClouds(dt, now)
+    // Rain: a few at a time, none while one is held, only now and then once a big man stands.
     this.rainT -= dt
     const falling = this.men.filter((m) => m.state === "fall").length
-    if (this.rainT <= 0 && falling < RAIN_MAX) {
+    if (this.rainT <= 0 && falling < (this.big ? 2 : RAIN_MAX) && !this.held) {
       this.rainT = this.big ? RAIN_EVERY * 4 : RAIN_EVERY
       const a = Math.random() * Math.PI * 2
       const r = 25 + Math.random() * 90
@@ -233,9 +271,26 @@ export class WeirdReality extends BaseScriptComponent {
       m.h = m.h + (FULL_CM - m.h) * Math.min(1, k * 0.25 + (u >= 1 ? 1 : 0))
       if (u >= 1) {
         m.h = FULL_CM
+        m.state = "walk"
+        m.t = 0
+        m.jumpFrom = m.pos
+      }
+      tr.setWorldRotation(Head.faceUser(m.pos))
+    } else if (m.state === "walk") {
+      // He walks a few steps toward the wearer, then stops.
+      const to = Head.position().sub(m.pos)
+      const flat = new vec3(to.x, 0, to.z)
+      if (flat.length > 115 && m.t < 3.5) {
+        m.pos = m.pos.add(flat.normalize().uniformScale(dt * 45))
+      } else {
         m.state = "stand"
         m.t = 0
         this.standUp(m)
+      }
+      if (!m.anim) {
+        for (let i = 0; i < m.legs.length; i++) {
+          m.legs[i].getTransform().setLocalRotation(quat.angleAxis(Math.sin(m.t * 7 + i * Math.PI) * 0.35, vec3.right()))
+        }
       }
       tr.setWorldRotation(Head.faceUser(m.pos))
     } else if (m.state === "stand") {
@@ -252,6 +307,26 @@ export class WeirdReality extends BaseScriptComponent {
     tr.setWorldPosition(m.pos)
     const s = m.h / FULL_CM
     tr.setWorldScale(new vec3(s, s, s))
+    const walking = m.state === "walk"
+    if (m.anim && m.walking !== walking) {
+      m.walking = walking
+      try {
+        if (walking) m.anim.resumeAll()
+        else m.anim.pauseAll()
+      } catch (e) {}
+    }
+    if (!m.anim && !walking && m.state !== "stand") for (const l of m.legs) l.getTransform().setLocalRotation(quat.quatIdentity())
+    // The grip (what a pinch, a poke or the mouse hits) wraps his body; none once he is life-size.
+    const gripOn = m.state === "fall" || m.state === "floor" || m.state === "held"
+    if (m.grip.enabled !== gripOn) m.grip.enabled = gripOn
+    if (gripOn) {
+      m.grip.getTransform().setWorldPosition(m.pos.add(new vec3(0, m.h * 0.55, 0)))
+      const r = Math.max(6, m.h * 0.45)
+      if (Math.abs(m.gripShape.radius - r) > 0.5) {
+        m.gripShape.radius = r
+        m.gripCol.shape = m.gripShape
+      }
+    }
   }
 
   private updateHeld(m: Man, dt: number, now: number): void {
@@ -265,9 +340,19 @@ export class WeirdReality extends BaseScriptComponent {
       const o = data.getHand(m.hand === "left" ? "right" : "left")
       if (o && o.isTracked()) other = o
     } catch (e) {}
-    if (!palm && !this.testMode) {
+    if (!palm && (this.editor || this.testMode)) {
+      // No tracked hand (the editor): he stands low in front of you.
+      palm = Head.inFront(38, -16, 6)
+    }
+    if (m.pressing) {
+      m.pressT += dt
+      const hold = m.pressT > TAP_SEC ? (m.pressT - TAP_SEC) * 14 : 0
+      this.stretchMan(m, Math.max(m.pull, hold))
+      if (m.state !== "held") return
+    }
+    if (!palm) {
       m.lostT += dt
-      if (m.lostT > 1) {
+      if (m.lostT > 1.5) {
         // The hand went away: he falls again.
         m.state = "fall"
         this.held = null
@@ -295,7 +380,7 @@ export class WeirdReality extends BaseScriptComponent {
       if (m.pinchY !== null) this.stretchMan(m, tip.y - m.pinchY)
     } else if (m.pinchY !== null) {
       m.pinchY = null
-    } else if (m.h > TINY_CM) {
+    } else if (m.h > TINY_CM && !m.pressing) {
       m.h = Math.max(TINY_CM, m.h - dt * 40)
     }
   }
@@ -306,7 +391,7 @@ export class WeirdReality extends BaseScriptComponent {
     Sounds.play("chick_chirp", m.pos)
     if (!this.told.poked) {
       this.told.poked = true
-      Prompts.show("He tips his hat", "Now pinch his hat and pull up, to make him grow")
+      Prompts.show("He tips his hat", "Now pinch him and pull up, or keep pinching, to make him grow")
     }
   }
 
@@ -315,9 +400,37 @@ export class WeirdReality extends BaseScriptComponent {
     if (pullCm >= GROW_PULL_CM) this.jumpDown(m)
   }
 
+  /** A pinch, a poke or a mouse click on a man. */
+  private pressMan(m: Man, e: any): void {
+    if (m.state === "fall" || m.state === "floor") {
+      if (this.held) return
+      const side = e && e.interactor && e.interactor.inputType === 2 ? "left" : "right"
+      this.catchMan(m, side)
+      return
+    }
+    if (m.state !== "held") return
+    m.pressing = true
+    m.pressT = 0
+    m.pull = 0
+    m.pressFrom = this.handPoint(e)
+    if (getTime() - m.lastPoke > 0.6) this.pokeMan(m)
+  }
+
+  private dragMan(m: Man, e: any): void {
+    if (!m.pressing || !m.pressFrom) return
+    const p = this.handPoint(e)
+    if (p && p.distance(m.pressFrom) < 80) m.pull = Math.max(0, p.y - m.pressFrom.y)
+  }
+
+  private releaseMan(m: Man): void {
+    m.pressing = false
+    m.pull = 0
+  }
+
   /** He jumps off the hand to the floor in front of the wearer and grows to life size. */
   private jumpDown(m: Man): void {
     m.pinchY = null
+    m.pressing = false
     m.state = "jump"
     m.t = 0
     m.hand = null
@@ -339,7 +452,7 @@ export class WeirdReality extends BaseScriptComponent {
     Sounds.play("card_catch", m.pos)
     if (!this.told.caught) {
       this.told.caught = true
-      Prompts.show("You caught one!", "Poke him with your other hand")
+      Prompts.show("You caught one!", "Poke him")
     }
     print("[WeirdReality] caught a tiny man on the " + hand + " palm")
   }
@@ -413,19 +526,22 @@ export class WeirdReality extends BaseScriptComponent {
     const flat = new vec3(toMe.x, 0, toMe.z).normalize()
     const side = flat.cross(vec3.up()).normalize()
     for (let i = 0; i < kinds.length; i++) {
-      const u = i / (kinds.length - 1) - 0.5
-      const home = neck.add(side.uniformScale(u * 140)).add(flat.uniformScale(45 + Math.abs(u) * -20)).add(new vec3(0, -15 + Math.abs(u) * 30, 0))
+      // An arc around him, none in front of his neck: left and right, and one high above.
+      const xs = [-115, -65, 0, 65, 115]
+      const ys = [-20, 15, 55, 15, -20]
+      const home = neck.add(side.uniformScale(xs[i])).add(flat.uniformScale(i === 2 ? 0 : 25)).add(new vec3(0, ys[i], 0))
       const size = kinds[i] === "hat" ? 26 : kinds[i] === "cage" ? 28 : 22
       const o = this.makeThing(kinds[i], size)
       o.getTransform().setWorldPosition(home)
-      const ht: HeadThing = { kind: kinds[i], root: o, home, pos: home, held: false, onNeck: false, phase: Math.random() * 6, watches: kinds[i] === "eye" || kinds[i] === "face" }
+      const ht: HeadThing = {
+        kind: kinds[i], root: o, home, pos: home, held: false, onNeck: false, phase: Math.random() * 6,
+        watches: kinds[i] === "eye" || kinds[i] === "face", pressAt: 0, pressFrom: home,
+      }
       const inter = this.grabbable(o, size * 0.6)
       inter.onTriggerStart.add(() => {
         ht.held = true
-        if (ht.onNeck) {
-          ht.onNeck = false
-          this.neckThing = null
-        }
+        ht.pressAt = getTime()
+        ht.pressFrom = ht.pos
         Sounds.play("egg_select", ht.pos)
       })
       inter.onTriggerUpdate.add((e) => {
@@ -435,19 +551,43 @@ export class WeirdReality extends BaseScriptComponent {
       const release = () => {
         if (!ht.held) return
         ht.held = false
+        const tap = getTime() - ht.pressAt < TAP_SEC || ht.pos.distance(ht.pressFrom) < 4
+        if (tap) {
+          // A poke (or a click): on his neck it comes off; anywhere else it flies onto his neck.
+          ht.pos = ht.pressFrom
+          if (ht.onNeck) {
+            ht.onNeck = false
+            this.neckThing = null
+            Sounds.play("egg_crack", ht.pos)
+          } else {
+            this.putOnNeck(ht)
+          }
+          return
+        }
+        if (ht.onNeck) {
+          ht.onNeck = false
+          this.neckThing = null
+        }
         this.dropHead(ht)
       }
       inter.onTriggerEnd.add(release)
       inter.onTriggerCanceled.add(release)
       this.heads.push(ht)
     }
-    Prompts.show("Give him a new head", "Pinch one of the floating things, and put it on his neck")
+    Prompts.show("Give him a new head", "Poke one of the floating things, or carry it to his neck")
   }
 
   private dropHead(ht: HeadThing): void {
     if (!this.big) return
     const neck = this.neck(this.big)
-    if (ht.pos.distance(neck) < NECK_SNAP_CM) {
+    if (ht.pos.distance(neck) < NECK_SNAP_CM) this.putOnNeck(ht)
+    else ht.home = ht.pos
+  }
+
+  private putOnNeck(ht: HeadThing): void {
+    if (!this.big) return
+    const neck = this.neck(this.big)
+    {
       // The old one floats back home.
       if (this.neckThing && this.neckThing !== ht) {
         this.neckThing.onNeck = false
@@ -459,8 +599,6 @@ export class WeirdReality extends BaseScriptComponent {
       Prompts.focusOn(null)
       Prompts.show("A new man!", "Take his picture: make a frame with both hands")
       print("[WeirdReality] the man has a " + ht.kind + " for a head")
-    } else {
-      ht.home = ht.pos
     }
   }
 
@@ -469,9 +607,9 @@ export class WeirdReality extends BaseScriptComponent {
       if (isNull(ht.root)) continue
       const tr = ht.root.getTransform()
       let p = ht.pos
-      if (ht.onNeck && this.big) {
-        p = this.neck(this.big)
-        ht.pos = p
+      if (ht.onNeck && this.big && !ht.held) {
+        ht.pos = vec3.lerp(ht.pos, this.neck(this.big), Math.min(1, dt * 6))
+        p = ht.pos
       } else if (!ht.held) {
         ht.pos = vec3.lerp(ht.pos, ht.home, Math.min(1, dt * 3))
         p = ht.pos.add(new vec3(0, Math.sin(now * 1.2 + ht.phase) * 3, 0))
@@ -499,10 +637,18 @@ export class WeirdReality extends BaseScriptComponent {
     const coatMat = sky && this.skyMat ? this.skyMat : null
     const legs: SceneObject[] = []
     const arms: SceneObject[] = []
+    let anim: AnimationPlayer | null = null
     if (this.manPrefab) {
       const holder = global.scene.createSceneObject("Model")
       holder.setParent(root)
       this.fit(holder, this.manPrefab, 158, true)
+      anim = this.findAnim(holder)
+      if (anim) {
+        try {
+          anim.pauseAll()
+        } catch (e) {}
+      }
+      if (sky && this.skyTexture) SkyWater.skin(holder, this.material, this.skyTexture)
     } else {
       this.part(root, "Coat", new vec3(0, 112, 0), new vec3(44, 92, 28), coat, coatMat)
       this.part(root, "Collar", new vec3(0, 156, 0), new vec3(17, 8, 17), shirt, null)
@@ -532,10 +678,24 @@ export class WeirdReality extends BaseScriptComponent {
       this.part(hat, "Crown", new vec3(0, 7, 0), new vec3(22, 15, 22), new vec4(0.03, 0.03, 0.03, 1), null)
       this.part(hat, "Brim", new vec3(0, 0.5, 0), new vec3(34, 3, 32), new vec4(0.03, 0.03, 0.03, 1), null)
     }
+    const grip = global.scene.createSceneObject("ManGrip")
+    grip.setParent(this.root)
+    const gripCol = grip.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const gripShape = Shape.createSphereShape()
+    gripShape.radius = 6
+    gripCol.shape = gripShape
+    const inter = grip.createComponent(Interactable.getTypeName()) as Interactable
+    inter.targetingMode = 7
+    inter.colliders = [gripCol]
     const m: Man = {
       root, legs, arms, hat, h: heightCm, state: "fall", pos: at, t: 0, phase: Math.random() * 6.28,
-      hand: null, lostT: 0, hatT: 0, lastPoke: -10, pinchY: null, jumpFrom: at, jumpTo: at,
+      hand: null, lostT: 0, hatT: 0, lastPoke: -10, pinchY: null, anim, walking: false, grip, gripShape, gripCol,
+      pressT: 0, pressing: false, pressFrom: null, pull: 0, jumpFrom: at, jumpTo: at,
     }
+    inter.onTriggerStart.add((e) => this.pressMan(m, e))
+    inter.onTriggerUpdate.add((e) => this.dragMan(m, e))
+    inter.onTriggerEnd.add(() => this.releaseMan(m))
+    inter.onTriggerCanceled.add(() => this.releaseMan(m))
     const s = heightCm / FULL_CM
     root.getTransform().setWorldPosition(at)
     root.getTransform().setWorldScale(new vec3(s, s, s))
@@ -554,6 +714,7 @@ export class WeirdReality extends BaseScriptComponent {
       if (this.wrongHead && !isNull(this.wrongHead)) this.wrongHead.destroy()
       this.wrongHead = null
     }
+    if (!isNull(m.grip)) m.grip.destroy()
     if (!isNull(m.root)) m.root.destroy()
   }
 
@@ -597,6 +758,57 @@ export class WeirdReality extends BaseScriptComponent {
       this.part(o, "Ring", new vec3(0, k * 0.55, 0), new vec3(k * 0.15, k * 0.15, 1), metal, null)
     }
     return o
+  }
+
+  /** Clouds made of other pictures, high up and away from the path. Poke one: the next picture. */
+  private buildClouds(center: vec3): void {
+    const pics: Texture[] = []
+    if (this.cloudTextures) for (const t of this.cloudTextures) if (t) pics.push(t)
+    if (this.skyTexture) pics.push(this.skyTexture)
+    if (pics.length === 0 || !this.material) return
+    this.cloudMats = pics.map((t) => SkyWater.skyMaterial(this.material, t))
+    const head = Head.position()
+    for (let i = 0; i < CLOUDS; i++) {
+      const side = i === 0 ? -1 : 1
+      const home = new vec3(center.x, head.y + 55 + i * 15, center.z).add(Head.flatRight().uniformScale(side * 150)).add(Head.flatForward().uniformScale(60))
+      const root = global.scene.createSceneObject("PictureCloud")
+      root.setParent(this.root)
+      root.getTransform().setWorldPosition(home)
+      const pic = (i * 2) % this.cloudMats.length
+      const puffs: RenderMeshVisual[] = []
+      const shape = [[0, 0, 0, 46], [-26, -6, 4, 34], [27, -5, -3, 36], [8, 12, -6, 30], [-12, 8, 10, 26]]
+      for (const q of shape) {
+        const o = this.part(root, "Puff", new vec3(q[0], q[1], q[2]), new vec3(q[3], q[3] * 0.82, q[3] * 0.85), new vec4(1, 1, 1, 1), this.cloudMats[pic])
+        puffs.push(o.getComponent("Component.RenderMeshVisual") as RenderMeshVisual)
+      }
+      const c: PictureCloud = { root, puffs, home, pic, phase: Math.random() * 6, pop: 0 }
+      const inter = this.grabbable(root, 40)
+      inter.onTriggerStart.add(() => this.nextPicture(c))
+      this.clouds.push(c)
+    }
+  }
+
+  private nextPicture(c: PictureCloud): void {
+    if (this.cloudMats.length < 2) return
+    c.pic = (c.pic + 1) % this.cloudMats.length
+    for (const v of c.puffs) if (v && !isNull(v)) v.mainMaterial = this.cloudMats[c.pic]
+    c.pop = 1
+    Sounds.play("hatch_pop", c.home)
+    if (!this.told.cloud) {
+      this.told.cloud = true
+      Prompts.flash("The cloud is made of something else now", "", 3)
+    }
+  }
+
+  private updateClouds(dt: number, now: number): void {
+    for (const c of this.clouds) {
+      if (isNull(c.root)) continue
+      c.pop = Math.max(0, c.pop - dt * 2.5)
+      const k = 1 + Math.sin(c.pop * Math.PI) * 0.15
+      const tr = c.root.getTransform()
+      tr.setWorldPosition(c.home.add(new vec3(Math.sin(now * 0.15 + c.phase) * 12, Math.sin(now * 0.4 + c.phase) * 3, 0)))
+      tr.setLocalScale(new vec3(k, k, k))
+    }
   }
 
   private eye(parent: SceneObject, sizeCm: number): SceneObject {
@@ -665,6 +877,16 @@ export class WeirdReality extends BaseScriptComponent {
     return o
   }
 
+  private findAnim(o: SceneObject): AnimationPlayer | null {
+    const a = o.getComponent("Component.AnimationPlayer") as AnimationPlayer
+    if (a) return a
+    for (let i = 0; i < o.getChildrenCount(); i++) {
+      const f = this.findAnim(o.getChild(i))
+      if (f) return f
+    }
+    return null
+  }
+
   /** Puts a model in the holder, scaled so its largest side (or its height, when standing) is sizeCm, centred (or feet at 0). */
   private fit(holder: SceneObject, prefab: ObjectPrefab, sizeCm: number, standing: boolean): void {
     const wrap = global.scene.createSceneObject("Fit")
@@ -690,7 +912,24 @@ export class WeirdReality extends BaseScriptComponent {
       }
       for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i))
     }
-    visit(inst)
+    const joints = (o: SceneObject) => {
+      // A skinned (rigged) model is drawn by its bones: measure the bones, not the mesh's own box.
+      const c = inv.multiplyPoint(o.getTransform().getWorldPosition())
+      lo = new vec3(Math.min(lo.x, c.x), Math.min(lo.y, c.y), Math.min(lo.z, c.z))
+      hi = new vec3(Math.max(hi.x, c.x), Math.max(hi.y, c.y), Math.max(hi.z, c.z))
+      for (let i = 0; i < o.getChildrenCount(); i++) joints(o.getChild(i))
+    }
+    if (this.findAnim(inst)) {
+      const n = inst.getChildrenCount()
+      for (let i = 0; i < n; i++) {
+        const ch = inst.getChild(i)
+        if (!ch.getComponent("Component.RenderMeshVisual")) joints(ch)
+      }
+      // The joints run from the ankles to about the collar: the model is a little taller.
+      sizeCm = sizeCm * 0.93
+    } else {
+      visit(inst)
+    }
     if (lo.x > hi.x) return
     const ext = hi.sub(lo)
     const s = sizeCm / Math.max(0.001, standing ? ext.y : Math.max(ext.x, ext.y, ext.z))
@@ -706,6 +945,7 @@ export class WeirdReality extends BaseScriptComponent {
     this.testMode = true
     const ev = this.createEvent("DelayedCallbackEvent")
     let step = 0
+    let waited = 0
     ev.bind(() => {
       step++
       if (step === 1) {
@@ -718,25 +958,29 @@ export class WeirdReality extends BaseScriptComponent {
           step--
           return
         }
-        this.catchMan(m, "right")
-        m.pos = Head.inFront(35, -25, 0)
+        this.pressMan(m, null)
         ev.reset(1)
       } else if (step === 3) {
-        if (this.held) this.pokeMan(this.held)
-        ev.reset(1.2)
-      } else if (step === 4) {
-        if (this.held) this.stretchMan(this.held, GROW_PULL_CM + 1)
+        // A long press, like holding the mouse button down: a poke, then he grows.
+        if (this.held) this.pressMan(this.held, null)
+        if (this.clouds.length > 0) this.nextPicture(this.clouds[0])
         ev.reset(3.5)
+      } else if (step === 4) {
+        if (this.big && this.big.state !== "stand" && waited < 12) {
+          waited += 0.5
+          step--
+          ev.reset(0.5)
+          return
+        }
+        print("[WeirdReality] TEST: after the long press: " + (this.big ? "a big man, " + this.big.state + ", " + this.big.h.toFixed(0) + " cm" : "no big man"))
+        ev.reset(0.5)
       } else if (step === 5) {
         print("[WeirdReality] TEST: big man " + (this.big ? this.big.state + " " + this.big.h.toFixed(0) + " cm" : "missing"))
         this.popWrongHead()
         ev.reset(1.5)
       } else if (step === 6) {
         const eye = this.heads.find((h) => h.kind === "eye")
-        if (eye) {
-          eye.pos = this.big ? this.neck(this.big) : eye.pos
-          this.dropHead(eye)
-        }
+        if (eye) this.putOnNeck(eye)
         print("[WeirdReality] TEST: done, heads " + this.heads.length + ", on neck " + (this.neckThing ? this.neckThing.kind : "none"))
       }
     })

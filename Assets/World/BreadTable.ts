@@ -121,6 +121,8 @@ export class BreadTable extends BaseScriptComponent {
   private onDrank: (() => void) | null = null
   private onCrumbs: (() => void) | null = null
   private breadShown = false
+  private holdT = 0
+  private editor = global.deviceInfoSystem.isEditor()
   private breadAppear = 1
   private glass: SceneObject | null = null
   private glassWater: SceneObject | null = null
@@ -256,6 +258,8 @@ export class BreadTable extends BaseScriptComponent {
       tr.setWorldPosition(vec3.lerp(tr.getWorldPosition(), this.glassAt.add(new vec3(0, -10, 0)), Math.min(1, dt * 14)))
       this.heldT += dt
       const mouth = Head.position().add(new vec3(0, -9, 0))
+      // Mouse in the editor: a held glass lifts itself to the mouth.
+      if (this.editor && this.heldT > 0.4) this.glassAt = mouth.add(Head.forward().uniformScale(12)).add(new vec3(0, -6, 0))
       const d = tr.getWorldPosition().add(new vec3(0, 10, 0)).distance(mouth)
       // At the lips (or held up close a while, in case the hand cannot reach): it drinks.
       if (!this.drank && (d < 24 || (d < 45 && this.heldT > 4))) {
@@ -530,6 +534,13 @@ export class BreadTable extends BaseScriptComponent {
     }
     if (this.label && !isNull(this.label)) this.label.getTransform().setWorldRotation(Head.faceUser(this.label.getTransform().getWorldPosition()))
     const bt = this.breadBody ? this.breadBody.getTransform() : null
+    // Mouse in the editor: holding the button down on the bread keeps stretching it.
+    if (this.stage === 1 && this.held) {
+      this.holdT += dt
+      if (this.editor) this.pull = Math.max(this.pull, this.holdT * 12)
+    } else {
+      this.holdT = 0
+    }
     if (this.stage === 1 && bt) {
       // Stretch: longer along the table while pulled, a springy wobble back when let go.
       let len = 0
