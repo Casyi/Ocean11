@@ -78,6 +78,7 @@ interface HeadThing {
   watches: boolean
   pressAt: number
   pressFrom: vec3
+  squish: SquishThing | null
 }
 
 interface PictureCloud {
@@ -227,6 +228,7 @@ export class WeirdReality extends BaseScriptComponent {
       const e = this.eye(this.root, 18)
       e.getTransform().setWorldPosition(p)
       this.eyes.push(e)
+      this.squish.push(new SquishThing(e, 12, e.getChildrenCount() === 1 ? e.getChild(0) : e, this.sphereMesh))
     }
     this.buildClouds(center)
     this.rainT = 0
@@ -623,7 +625,11 @@ export class WeirdReality extends BaseScriptComponent {
       const ht: HeadThing = {
         kind: kinds[i], root: o, home, pos: home, held: false, onNeck: false, phase: Math.random() * 6,
         watches: kinds[i] === "eye" || kinds[i] === "face" || kinds[i] === "pigeon", pressAt: 0, pressFrom: home,
+        squish: null,
       }
+      // Heads squash when poked; held still, they stretch until they burst (and grow back).
+      ht.squish = new SquishThing(o, size * 0.5, o.getChildrenCount() === 1 ? o.getChild(0) : o, this.sphereMesh, false)
+      this.squish.push(ht.squish)
       const inter = this.grabbable(o, size * 0.6)
       inter.onTriggerStart.add(() => {
         ht.held = true
@@ -639,6 +645,11 @@ export class WeirdReality extends BaseScriptComponent {
         if (!ht.held) return
         ht.held = false
         const tap = getTime() - ht.pressAt < TAP_SEC || ht.pos.distance(ht.pressFrom) < 4
+        if (ht.squish) {
+          ht.squish.holdStill(0)
+          if (ht.squish.isBurst()) return
+          if (tap) ht.squish.poke()
+        }
         if (tap) {
           // A poke (or a click): on his neck it comes off; anywhere else it flies onto his neck.
           ht.pos = ht.pressFrom
@@ -693,6 +704,7 @@ export class WeirdReality extends BaseScriptComponent {
   private updateHeads(dt: number, now: number): void {
     for (const ht of this.heads) {
       if (isNull(ht.root)) continue
+      if (ht.squish && ht.held && ht.pos.distance(ht.pressFrom) < 4) ht.squish.holdStill(now - ht.pressAt)
       const tr = ht.root.getTransform()
       let p = ht.pos
       if (ht.onNeck && this.big && !ht.held) {
@@ -866,6 +878,7 @@ export class WeirdReality extends BaseScriptComponent {
   private monument: SceneObject | null = null
   private monumentT = 0
   private monumentDone = false
+  private monumentSquish: SquishThing | null = null
 
   private showMonument(): void {
     const at = Head.inFront(150, -30, 0)
@@ -891,12 +904,22 @@ export class WeirdReality extends BaseScriptComponent {
     this.monumentT += dt
     const g = Math.min(1, this.monumentT / 1.5)
     const k = 1 - Math.pow(1 - g, 3)
-    this.monument.getTransform().setLocalScale(new vec3(k, k, k))
+    if (!this.monumentSquish) this.monument.getTransform().setLocalScale(new vec3(k, k, k))
+    if (g >= 1 && !this.monumentSquish) {
+      const m = this.monument
+      this.monumentSquish = new SquishThing(m, 30, m.getChild(0), this.sphereMesh)
+      this.squish.push(this.monumentSquish)
+    }
   }
 
   private throwApple(): void {
     this.monumentDone = true
     if (this.monument) {
+      if (this.monumentSquish) {
+        this.squish = this.squish.filter((q) => q !== this.monumentSquish)
+        this.monumentSquish.destroy()
+        this.monumentSquish = null
+      }
       this.monument.destroy()
       this.monument = null
     }
@@ -1018,8 +1041,9 @@ export class WeirdReality extends BaseScriptComponent {
         puffs.push(o.getComponent("Component.RenderMeshVisual") as RenderMeshVisual)
       }
       const c: PictureCloud = { root, puffs, home, pic, phase: Math.random() * 6, pop: 0 }
-      const inter = this.grabbable(root, 40)
-      inter.onTriggerStart.add(() => this.nextPicture(c))
+      const q = new SquishThing(root, 40, root.getChildrenCount() === 1 ? root.getChild(0) : root, this.sphereMesh)
+      q.onPoke = () => this.nextPicture(c)
+      this.squish.push(q)
       this.clouds.push(c)
     }
   }
@@ -1040,10 +1064,8 @@ export class WeirdReality extends BaseScriptComponent {
     for (const c of this.clouds) {
       if (isNull(c.root)) continue
       c.pop = Math.max(0, c.pop - dt * 2.5)
-      const k = 1 + Math.sin(c.pop * Math.PI) * 0.15
       const tr = c.root.getTransform()
       tr.setWorldPosition(c.home.add(new vec3(Math.sin(now * 0.15 + c.phase) * 12, Math.sin(now * 0.4 + c.phase) * 3, 0)))
-      tr.setLocalScale(new vec3(k, k, k))
     }
   }
 
@@ -1223,6 +1245,14 @@ export class WeirdReality extends BaseScriptComponent {
       } else if (step === 6) {
         const eye = this.heads.find((h) => h.kind === "eye")
         if (eye) this.putOnNeck(eye)
+        // Squish: a head held still stretches until it bursts, then grows back.
+        const hat = this.heads.find((h) => h.kind === "hat")
+        if (hat && hat.squish) {
+          hat.squish.poke()
+          hat.squish.holdStill(3)
+          print("[WeirdReality] TEST: squish " + this.squish.length + " things, hat burst " + hat.squish.isBurst())
+          this.later(3.5, () => print("[WeirdReality] TEST: hat grew back " + !hat.squish!.isBurst() + ", enabled " + (hat.root.getChildrenCount() > 0 && hat.root.getChild(0).enabled)))
+        }
         // The picture of him: the end.
         GameBus.onCourierDeparted.invoke({ photoId: "test" })
         print("[WeirdReality] TEST: done, heads " + this.heads.length + ", on neck " + (this.neckThing ? this.neckThing.kind : "none"))

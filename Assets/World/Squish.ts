@@ -37,7 +37,7 @@ export class SquishThing {
   onBurst: (() => void) | null = null
   onPoke: (() => void) | null = null
 
-  constructor(holder: SceneObject, radius: number, model: SceneObject, sphere: RenderMesh | null) {
+  constructor(holder: SceneObject, radius: number, model: SceneObject, sphere: RenderMesh | null, interactive: boolean = true) {
     this.holder = holder
     this.model = model
     this.radius = radius
@@ -46,6 +46,7 @@ export class SquishThing {
     try {
       this.editor = global.deviceInfoSystem.isEditor()
     } catch (e) {}
+    if (!interactive) return
     const grip = global.scene.createSceneObject("SquishGrip")
     grip.setParent(holder)
     const collider = grip.createComponent("Physics.ColliderComponent") as ColliderComponent
@@ -83,6 +84,25 @@ export class SquishThing {
     }
     inter.onTriggerEnd.add(end)
     inter.onTriggerCanceled.add(end)
+  }
+
+  /** For an owner that handles the touch itself: how long it has been held still (0 = let go). */
+  holdStill(sec: number): void {
+    if (this.burstT >= 0) return
+    if (sec <= TAP_SEC) {
+      if (this.stretch > 1) {
+        this.wobble = this.stretch - 1
+        this.wobbleV = 0
+        this.stretch = 1
+      }
+      return
+    }
+    this.stretch = 1 + ((sec - TAP_SEC) * 0.9 * this.radius) / Math.max(1, this.radius)
+    if (this.stretch >= BURST_AT) this.burst()
+  }
+
+  isBurst(): boolean {
+    return this.burstT >= 0
   }
 
   poke(): void {

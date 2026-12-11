@@ -12,6 +12,7 @@
 //
 // @inputs: sphereMesh, material (cloned and coloured per part).
 
+import { SquishThing } from "./Squish"
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { Floor } from "../Core/Scripts/Floor"
 import { Head } from "../Core/Scripts/Head"
@@ -479,6 +480,8 @@ export class BreadTable extends BaseScriptComponent {
     this.drinkT = 0
     this.glassBack = -1
     this.birds = []
+    for (const q of this.squish) q.destroy()
+    this.squish = []
     this.crumbs = []
     this.stage = 0
     this.held = false
@@ -552,14 +555,19 @@ export class BreadTable extends BaseScriptComponent {
       const ctrl = vec3.lerp(from, to, 0.5).add(new vec3(0, 60, 0))
       o.getTransform().setWorldPosition(from)
       this.birds.push({ obj: o, pigeon: p, from, ctrl, to, delay: 0.5 + 0.45 * i, landed: false, phase: Math.random() * 6 })
+      // Poke a bird: it squashes. Pull it: it stretches, and bursts into crumbs of itself.
+      this.squish.push(new SquishThing(o, 13, o, this.sphereMesh))
     }
     print("[BreadTable] crumbs, and " + this.birds.length + " sky birds come to eat")
   }
+
+  private squish: SquishThing[] = []
 
   private update(): void {
     if (this.stage === 0 || !this.root || isNull(this.root)) return
     const dt = Math.min(0.05, getDeltaTime())
     const now = getTime()
+    for (const q of this.squish) q.update(dt)
     this.stageT += dt
     this.updateGlass(dt)
     this.updatePour(dt, now)
