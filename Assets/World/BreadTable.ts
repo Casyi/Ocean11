@@ -17,6 +17,7 @@ import { Floor } from "../Core/Scripts/Floor"
 import { Head } from "../Core/Scripts/Head"
 import { Pigeons, Pigeon } from "../Core/Scripts/Pigeons"
 import { Sounds } from "../Core/Scripts/Sounds"
+import { SkyStream, SkyWater } from "./SkyWater"
 
 const TABLE_TOP_CM = 75 // table height above the floor
 const TOP_W = 90
@@ -28,6 +29,14 @@ const CRUMBS = 16
 const BIRDS = 3
 const BIRD_FLY_SEC = 2.6
 const EAT_BEFORE_READY_SEC = 5
+// Side profiles ([radius, y] cm, bottom up), after Magritte's bottle and wine glass.
+const BOTTLE_GLASS = [[0, 0], [3.9, 0], [4.3, 0.5], [4.4, 2], [4.4, 19.5], [4.2, 21.5], [3.4, 24], [2.1, 26.2], [1.5, 27.8], [1.4, 31.2], [1.75, 31.6], [1.75, 32.6], [1.3, 33], [0, 33]]
+const BOTTLE_SKY = [[0, 0.6], [3.9, 0.6], [4.05, 2], [4.05, 19.5], [3.85, 21.4], [3.1, 23.8], [1.9, 26], [1.2, 27.8], [1.1, 32.4], [0, 32.4]]
+const BOTTLE_TOP = 33
+const GLASS_SHELL = [[0, 0], [3.4, 0], [3.4, 0.35], [0.7, 0.7], [0.45, 2], [0.45, 5.6], [1.0, 6.3], [2.9, 7.6], [3.7, 9.6], [3.9, 12], [3.95, 15], [3.95, 15.2]]
+const GLASS_SKY_BASE = 7.0
+const GLASS_SKY = [[0, 0], [2.0, 0.4], [3.2, 2.2], [3.6, 4.6], [3.65, 6.4], [0, 6.4]]
+const GLASS_SKY_TOP = 6.4
 
 interface Bird {
   obj: SceneObject
@@ -102,6 +111,9 @@ export class BreadTable extends BaseScriptComponent {
   private drank = false
   private glassBack = -1 // 0..1 while it glides back to the table
   private glassBackFrom = vec3.zero()
+  private bottle: SceneObject | null = null
+  private stream: SkyStream | null = null
+  private level = 1
 
   /** The callbacks for when the wearer is at the table (the table itself is already standing there). */
   arm(cb: { onBaguette?: () => void; onEating?: () => void; onDrank?: () => void }): void {
@@ -110,31 +122,32 @@ export class BreadTable extends BaseScriptComponent {
     this.onDrank = cb.onDrank || null
   }
 
-  /** Bottle and glass of sky water on the table (glass grabbable; drink = bring it to the mouth). */
+  /** A bottle of sky floating tipped over the glass, pouring sky water into it forever (Magritte),
+   *  and a wine glass of sky (grabbable; drink = bring it to the mouth). */
   private buildDrinks(root: SceneObject): void {
-    const sky = this.material.clone()
-    try {
-      sky.mainPass.baseColor = new vec4(1, 1, 1, 1)
-      if (this.skyTexture) sky.mainPass.baseTex = this.skyTexture
-      else sky.mainPass.baseColor = new vec4(0.5, 0.7, 1, 1)
-    } catch (e) {}
-    const clear = new vec4(0.85, 0.92, 0.97, 1)
-    // The bottle: a tall body of sky with a pale neck, at the back right of the table.
+    const sky = SkyWater.skyMaterial(this.material, this.skyTexture || null)
+    const glassMat = SkyWater.glassMaterial(this.material)
+    const mesh = (parent: SceneObject, name: string, m: RenderMesh, mat: Material): SceneObject => {
+      const o = global.scene.createSceneObject(name)
+      o.setParent(parent)
+      const v = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      v.mesh = m
+      v.mainMaterial = mat
+      return o
+    }
+    // The bottle (a wine bottle, 33 cm): a glass shell with sky inside.
     const bottle = global.scene.createSceneObject("SkyBottle")
     bottle.setParent(root)
-    bottle.getTransform().setLocalPosition(new vec3(TOP_W * 0.3, TABLE_TOP_CM, -TOP_D * 0.2))
-    const body = this.part(bottle, "BottleSky", new vec3(0, 13, 0), new vec3(9, 26, 9), clear)
-    ;(body.getComponent("Component.RenderMeshVisual") as RenderMeshVisual).mainMaterial = sky
-    this.part(bottle, "BottleNeck", new vec3(0, 29, 0), new vec3(3.2, 9, 3.2), clear)
-    // The glass: a bowl of sky on a stem, at the front right, nearer the wearer.
+    mesh(bottle, "BottleSky", SkyWater.lathe(BOTTLE_SKY), sky)
+    mesh(bottle, "BottleGlass", SkyWater.lathe(BOTTLE_GLASS), glassMat)
+    this.bottle = bottle
+    // The glass, at the front right of the table, nearer the wearer.
     const glass = global.scene.createSceneObject("SkyGlass")
     glass.setParent(root)
-    glass.getTransform().setLocalPosition(new vec3(TOP_W * 0.12, TABLE_TOP_CM, TOP_D * 0.2))
-    this.part(glass, "GlassFoot", new vec3(0, 0.4, 0), new vec3(6, 0.8, 6), clear)
-    this.part(glass, "GlassStem", new vec3(0, 3.5, 0), new vec3(1.2, 6, 1.2), clear)
-    this.part(glass, "GlassBowl", new vec3(0, 10, 0), new vec3(7.4, 8.4, 7.4), clear)
-    const water = this.part(glass, "GlassSky", new vec3(0, 10, 0), new vec3(6.8, 7.4, 6.8), clear)
-    ;(water.getComponent("Component.RenderMeshVisual") as RenderMeshVisual).mainMaterial = sky
+    glass.getTransform().setLocalPosition(new vec3(TOP_W * 0.14, TABLE_TOP_CM, TOP_D * 0.18))
+    const water = mesh(glass, "GlassSky", SkyWater.lathe(GLASS_SKY), sky)
+    water.getTransform().setLocalPosition(new vec3(0, GLASS_SKY_BASE, 0))
+    mesh(glass, "GlassShell", SkyWater.lathe(GLASS_SHELL), glassMat)
     const col = glass.createComponent("Physics.ColliderComponent") as ColliderComponent
     const shape = Shape.createBoxShape()
     shape.size = new vec3(14, 22, 14)
@@ -167,6 +180,35 @@ export class BreadTable extends BaseScriptComponent {
     this.glass = glass
     this.glassWater = water
     this.glassHome = glass.getTransform().getWorldPosition()
+    this.stream = new SkyStream(root, sky)
+  }
+
+  /** The bottle floats tipped above the glass's place and pours; the stream lands in the glass
+   *  (or on the table while the glass is away), and the glass slowly fills up again. */
+  private updatePour(dt: number, now: number): void {
+    if (!this.bottle || isNull(this.bottle) || !this.stream) return
+    const spoutAt = this.glassHome.add(new vec3(0, 34 + 1.5 * Math.sin(now * 1.3), 0)).add(this.side.uniformScale(-9))
+    // Tipped 125 degrees toward the glass, neck down.
+    const rot = quat.angleAxis(-2.18 + 0.04 * Math.sin(now * 0.9), this.toViewer).multiply(quat.lookAt(this.toViewer, vec3.up()))
+    const neck = rot.multiplyVec3(new vec3(0, BOTTLE_TOP, 0))
+    this.bottle.getTransform().setWorldPosition(spoutAt.sub(neck))
+    this.bottle.getTransform().setWorldRotation(rot)
+    const dir = neck.normalize()
+    let to: vec3
+    const g = this.glass && !isNull(this.glass) ? this.glass.getTransform().getWorldPosition() : this.glassHome
+    const glassHere = g.distance(this.glassHome) < 4
+    if (glassHere) to = g.add(new vec3(0, GLASS_SKY_BASE + GLASS_SKY_TOP * this.level, 0))
+    else to = new vec3(this.glassHome.x, this.topCenter.y + 0.3, this.glassHome.z)
+    this.stream.update(spoutAt, dir, to, now)
+    // The glass fills up again while it stands under the bottle.
+    if (glassHere && this.level < 1 && !this.glassHeld) this.level = Math.min(1, this.level + dt * 0.25)
+    this.setLevel(this.level)
+  }
+
+  private setLevel(k: number): void {
+    if (!this.glassWater || isNull(this.glassWater)) return
+    this.glassWater.enabled = k > 0.03
+    this.glassWater.getTransform().setLocalScale(new vec3(1, Math.max(0.03, k), 1))
   }
 
   /** Glass held: follows the hand; near the mouth the sky drains, then the trip starts. */
@@ -184,12 +226,7 @@ export class BreadTable extends BaseScriptComponent {
         this.drinkT += dt
         const tip = Math.min(1, this.drinkT / 0.4)
         tr.setWorldRotation(quat.lookAt(this.toViewer, vec3.up()).multiply(quat.angleAxis(-tip * 1.1, vec3.right())))
-        if (this.glassWater) {
-          const left = Math.max(0.02, 1 - this.drinkT / 1.4)
-          const base = this.scaleFor(new vec3(6.8, 7.4, 6.8))
-          this.glassWater.getTransform().setLocalScale(new vec3(base.x, base.y * left, base.z))
-          this.glassWater.getTransform().setLocalPosition(new vec3(0, 10 - 3.7 * (1 - left), 0))
-        }
+        this.level = Math.max(0, 1 - this.drinkT / 1.4)
         if (this.drinkT >= 1.4) this.drink()
       }
     } else if (this.glassBack >= 0) {
@@ -208,7 +245,7 @@ export class BreadTable extends BaseScriptComponent {
     this.glassHeld = false
     this.glassBack = 0
     this.glassBackFrom = this.glass ? this.glass.getTransform().getWorldPosition() : this.glassHome
-    if (this.glassWater) this.glassWater.enabled = false
+    this.level = 0
     Sounds.play("memory_open", Head.position())
     print("[BreadTable] the wearer drank the sky")
     this.say("")
@@ -329,6 +366,9 @@ export class BreadTable extends BaseScriptComponent {
     this.label = null
     this.glass = null
     this.glassWater = null
+    this.bottle = null
+    this.stream = null
+    this.level = 1
     this.glassHeld = false
     this.drank = false
     this.drinkT = 0
@@ -402,6 +442,7 @@ export class BreadTable extends BaseScriptComponent {
     const now = getTime()
     this.stageT += dt
     this.updateGlass(dt)
+    this.updatePour(dt, now)
     if (this.label && !isNull(this.label)) this.label.getTransform().setWorldRotation(Head.faceUser(this.label.getTransform().getWorldPosition()))
     const bt = this.breadBody ? this.breadBody.getTransform() : null
     if (this.stage === 1 && bt) {
