@@ -9,11 +9,15 @@
 //    one: it flies onto his neck. Poke the head on his neck to take it off again.
 // Mouse in the editor: click = pinch/poke, hold the button = keep pinching. The caught man stands
 // low in front of you when no hand is tracked.
+// A journey in three goals (1/3 catch a man, 2/3 give him a new head, 3/3 take his picture). Then the
+// end: a green apple flies at your face, everything goes black, the weird world is gone, and you wake
+// in the normal world: "Ceci n'est pas une l'eau!" (That was not the water!).
 // Placeholder shapes from the sphere mesh until the models are set (the *Prefab inputs).
 // begin(center) starts it; clear() removes everything.
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import { HandInputData } from "InteractionKit.lspkg/Providers/HandInputData/HandInputData"
 import { Floor } from "../Core/Scripts/Floor"
+import { GameBus } from "../Core/Scripts/GameBus"
 import { Head } from "../Core/Scripts/Head"
 import { Prompts } from "../Core/Scripts/Prompts"
 import { Sounds } from "../Core/Scripts/Sounds"
@@ -125,6 +129,11 @@ export class WeirdReality extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("The green apple that ends it (flies into your face)")
+  applePrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
   @hint("Pictures for the clouds (poke a cloud: the next picture)")
   cloudTextures: Texture[]
 
@@ -149,6 +158,14 @@ export class WeirdReality extends BaseScriptComponent {
   private testMode = false
   private editor = global.deviceInfoSystem.isEditor()
   private clouds: PictureCloud[] = []
+  private ending = false
+  private headPlacedAt = -1
+  private apple: SceneObject | null = null
+  private appleT = -1
+  private appleFrom = vec3.zero()
+  private dark: SceneObject | null = null
+  private darkMat: Material | null = null
+  private darkT = -1
   private cloudMats: Material[] = []
 
   onAwake(): void {
@@ -162,6 +179,16 @@ export class WeirdReality extends BaseScriptComponent {
       if (this.testAtStart) this.runTest()
     })
     this.createEvent("UpdateEvent").bind(() => this.update())
+    // 3/3: the picture of the new man is taken (it flies off as a bird): the end comes.
+    GameBus.onCourierDeparted.add(() => {
+      if (this.active && !this.ending && this.neckThing) this.later(2.5, () => this.theEnd())
+    })
+  }
+
+  private later(sec: number, fn: () => void): void {
+    const ev = this.createEvent("DelayedCallbackEvent")
+    ev.bind(fn)
+    ev.reset(sec)
   }
 
   isActive(): boolean {
@@ -172,6 +199,8 @@ export class WeirdReality extends BaseScriptComponent {
   begin(center: vec3): void {
     if (this.active) return
     this.active = true
+    this.ending = false
+    this.headPlacedAt = -1
     this.center = center
     this.root = global.scene.createSceneObject("WeirdReality")
     for (let i = 0; i < EYES; i++) {
@@ -183,7 +212,7 @@ export class WeirdReality extends BaseScriptComponent {
     }
     this.buildClouds(center)
     this.rainT = 0
-    Prompts.flash("It is raining men", "Catch one: hold out your palm under him, or pinch him", 6)
+    Prompts.show("1/3  It is raining men", "Catch one: hold out your palm under him, or pinch him")
     print("[WeirdReality] begins at " + center.toString())
   }
 
@@ -204,9 +233,12 @@ export class WeirdReality extends BaseScriptComponent {
   // ---------------- per frame ----------------
 
   private update(): void {
-    if (!this.active || !this.root) return
     const dt = Math.min(0.1, getDeltaTime())
     const now = getTime()
+    this.updateEnd(dt)
+    if (!this.active || !this.root) return
+    // No picture after a while: the end comes anyway.
+    if (!this.ending && this.headPlacedAt > 0 && now - this.headPlacedAt > 45) this.theEnd()
     const head = Head.position()
     // Eyes: float and watch.
     for (let i = 0; i < this.eyes.length; i++) {
@@ -221,7 +253,7 @@ export class WeirdReality extends BaseScriptComponent {
     // Rain: a few at a time, none while one is held, only now and then once a big man stands.
     this.rainT -= dt
     const falling = this.men.filter((m) => m.state === "fall").length
-    if (this.rainT <= 0 && falling < (this.big ? 2 : RAIN_MAX) && !this.held) {
+    if (this.rainT <= 0 && falling < (this.big ? 2 : RAIN_MAX) && !this.held && !this.ending) {
       this.rainT = this.big ? RAIN_EVERY * 4 : RAIN_EVERY
       const a = Math.random() * Math.PI * 2
       const r = 25 + Math.random() * 90
@@ -490,7 +522,7 @@ export class WeirdReality extends BaseScriptComponent {
     const inter = this.grabbable(cloud, 18)
     inter.onTriggerStart.add(() => this.popWrongHead())
     Prompts.focusOn(() => (this.big ? this.neck(this.big) : null))
-    Prompts.show("Something is wrong with his head", "Poke it off")
+    Prompts.show("2/3  Something is wrong with his head", "Poke it off")
     print("[WeirdReality] a life-size man with a cloud for a head")
   }
 
@@ -574,7 +606,7 @@ export class WeirdReality extends BaseScriptComponent {
       inter.onTriggerCanceled.add(release)
       this.heads.push(ht)
     }
-    Prompts.show("Give him a new head", "Poke one of the floating things, or carry it to his neck")
+    Prompts.show("2/3  Give him a new head", "Poke one of the floating things, or carry it to his neck")
   }
 
   private dropHead(ht: HeadThing): void {
@@ -597,7 +629,8 @@ export class WeirdReality extends BaseScriptComponent {
       this.neckThing = ht
       Sounds.play("hatch_pop", neck)
       Prompts.focusOn(null)
-      Prompts.show("A new man!", "Take his picture: make a frame with both hands")
+      Prompts.show("3/3  A new man! Take his picture", this.editor ? "The Photo button, low on the left" : "Make a frame with both hands")
+      if (this.headPlacedAt < 0) this.headPlacedAt = getTime()
       print("[WeirdReality] the man has a " + ht.kind + " for a head")
     }
   }
@@ -758,6 +791,100 @@ export class WeirdReality extends BaseScriptComponent {
       this.part(o, "Ring", new vec3(0, k * 0.55, 0), new vec3(k * 0.15, k * 0.15, 1), metal, null)
     }
     return o
+  }
+
+  // ---------------- the end ----------------
+
+  /** A green apple flies straight into your face. Black. The weird world is gone. */
+  theEnd(): void {
+    if (this.ending) return
+    this.ending = true
+    Prompts.focusOn(null)
+    Prompts.hide()
+    const a = global.scene.createSceneObject("TheApple")
+    if (this.applePrefab) {
+      const holder = global.scene.createSceneObject("Model")
+      holder.setParent(a)
+      this.fit(holder, this.applePrefab, 14, false)
+    } else {
+      this.root = this.root || global.scene.createSceneObject("WeirdReality")
+      const k = 14
+      this.part(a, "Apple", vec3.zero(), new vec3(k, k * 0.92, k), new vec4(0.35, 0.65, 0.15, 1), null)
+      this.part(a, "Leaf", new vec3(2, k * 0.55, 0), new vec3(5, 1, 3), new vec4(0.15, 0.4, 0.1, 1), null)
+    }
+    this.appleFrom = Head.inFront(320, 10, 40)
+    a.getTransform().setWorldPosition(this.appleFrom)
+    this.apple = a
+    this.appleT = 0
+    Sounds.play("egg_place", this.appleFrom)
+    print("[WeirdReality] the end: a green apple flies at you")
+  }
+
+  private updateEnd(dt: number): void {
+    if (this.apple && this.appleT >= 0) {
+      this.appleT += dt
+      const u = Math.min(1, this.appleT / 1.8)
+      const e = u * u * u
+      const face = Head.position().add(Head.forward().uniformScale(6))
+      const p = vec3.lerp(this.appleFrom, face, e)
+      const tr = this.apple.getTransform()
+      tr.setWorldPosition(p)
+      tr.setWorldRotation(quat.angleAxis(this.appleT * 9, new vec3(0.3, 1, 0.2).normalize()))
+      if (u >= 1) {
+        // Hit: black.
+        Sounds.play("egg_crack", Head.position())
+        this.apple.destroy()
+        this.apple = null
+        this.appleT = -1
+        this.clear()
+        this.blackOut()
+      }
+    }
+    if (this.dark && this.darkT >= 0) {
+      this.darkT += dt
+      this.dark.getTransform().setWorldPosition(Head.position())
+      // Black for 3 s, then the normal world fades back in over 2.5 s.
+      const a = this.darkT < 3 ? 1 : Math.max(0, 1 - (this.darkT - 3) / 2.5)
+      if (this.darkMat) this.darkMat.mainPass.baseColor = new vec4(0, 0, 0, a)
+      if (this.darkT > 5.5) {
+        this.dark.destroy()
+        this.dark = null
+        this.darkT = -1
+        this.wakeUp()
+      }
+    }
+  }
+
+  private blackOut(): void {
+    const o = global.scene.createSceneObject("BlackOut")
+    const v = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    v.mesh = this.sphereMesh
+    const m = this.material.clone()
+    try {
+      m.mainPass.baseColor = new vec4(0, 0, 0, 1)
+      m.mainPass.blendMode = BlendMode.Normal
+      m.mainPass.twoSided = true
+      m.mainPass.depthTest = false
+      m.mainPass.depthWrite = false
+    } catch (e) {}
+    v.mainMaterial = m
+    try {
+      v.setRenderOrder(30000)
+    } catch (e) {}
+    const k = 40 / (2 * this.meshR)
+    o.getTransform().setWorldScale(new vec3(k, k, k))
+    o.getTransform().setWorldPosition(Head.position())
+    this.dark = o
+    this.darkMat = m
+    this.darkT = 0
+    print("[WeirdReality] black")
+  }
+
+  private wakeUp(): void {
+    GameBus.photoToBird = false
+    Sounds.play("memory_open", Head.position())
+    Prompts.show("Ceci n'est pas une l'eau!", "That was not the water!")
+    print("[WeirdReality] awake in the normal world: the end")
   }
 
   /** Clouds made of other pictures, high up and away from the path. Poke one: the next picture. */
@@ -981,6 +1108,8 @@ export class WeirdReality extends BaseScriptComponent {
       } else if (step === 6) {
         const eye = this.heads.find((h) => h.kind === "eye")
         if (eye) this.putOnNeck(eye)
+        // The picture of him: the end.
+        GameBus.onCourierDeparted.invoke({ photoId: "test" })
         print("[WeirdReality] TEST: done, heads " + this.heads.length + ", on neck " + (this.neckThing ? this.neckThing.kind : "none"))
       }
     })

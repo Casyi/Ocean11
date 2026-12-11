@@ -122,6 +122,7 @@ export class BreadTable extends BaseScriptComponent {
   private onCrumbs: (() => void) | null = null
   private breadShown = false
   private holdT = 0
+  private autoDrink = false
   private editor = global.deviceInfoSystem.isEditor()
   private breadAppear = 1
   private glass: SceneObject | null = null
@@ -192,16 +193,18 @@ export class BreadTable extends BaseScriptComponent {
       this.glassBack = -1
       this.heldT = 0
       Sounds.play("egg_select", glass.getTransform().getWorldPosition())
+      // Mouse in the editor: one click and the glass rises to the mouth and drinks by itself.
+      if (this.editor) this.autoDrink = true
       const p = this.handPoint(e)
-      if (p) this.glassAt = p
+      this.glassAt = p && !this.editor ? p : glass.getTransform().getWorldPosition().add(new vec3(0, 10, 0))
     })
     inter.onTriggerUpdate.add((e) => {
-      if (!this.glassHeld) return
+      if (!this.glassHeld || this.autoDrink) return
       const p = this.handPoint(e)
       if (p) this.glassAt = p
     })
     const letGo = () => {
-      if (!this.glassHeld) return
+      if (!this.glassHeld || this.autoDrink) return
       this.glassHeld = false
       this.glassBack = 0
       this.glassBackFrom = glass.getTransform().getWorldPosition()
@@ -259,7 +262,7 @@ export class BreadTable extends BaseScriptComponent {
       this.heldT += dt
       const mouth = Head.position().add(new vec3(0, -9, 0))
       // Mouse in the editor: a held glass lifts itself to the mouth.
-      if (this.editor && this.heldT > 0.4) this.glassAt = mouth.add(Head.forward().uniformScale(12)).add(new vec3(0, -6, 0))
+      if (this.autoDrink && this.heldT > 0.2) this.glassAt = mouth.add(Head.forward().uniformScale(12)).add(new vec3(0, -6, 0))
       const d = tr.getWorldPosition().add(new vec3(0, 10, 0)).distance(mouth)
       // At the lips (or held up close a while, in case the hand cannot reach): it drinks.
       if (!this.drank && (d < 24 || (d < 45 && this.heldT > 4))) {
@@ -282,6 +285,7 @@ export class BreadTable extends BaseScriptComponent {
   private drink(): void {
     if (this.drank) return
     this.drank = true
+    this.autoDrink = false
     this.glassHeld = false
     this.glassBack = 0
     this.glassBackFrom = this.glass ? this.glass.getTransform().getWorldPosition() : this.glassHome
@@ -728,8 +732,15 @@ export class BreadTable extends BaseScriptComponent {
         })
         ev.reset(1.5)
       } else if (step === 2) {
-        this.drink()
-        ev.reset(1)
+        // Exactly what a click on the glass does in the editor.
+        if (this.glass) {
+          this.glassHeld = true
+          this.glassBack = -1
+          this.heldT = 0
+          this.autoDrink = true
+          this.glassAt = this.glass.getTransform().getWorldPosition().add(new vec3(0, 10, 0))
+        }
+        ev.reset(3.5)
       } else if (step === 3) {
         this.showBread()
         ev.reset(1.5)
