@@ -2602,6 +2602,7 @@
     hatchingTitle: true
     hatchingHint: true
     hatchedTextTemplate: true
+    testPokes: true
     onHandTitle: true
     walkTitle: true
     walkHint: true
@@ -2636,6 +2637,7 @@
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
       hatchedHint: "Hold out your hand, palm up."
+      testPokes: false
       onHandTitle: "It's on your hand!"
       onHandHint: Turn your hand over to let it down.
       palmUpHint: Turn your palm up.
@@ -3504,6 +3506,9 @@
     withBird: true
     eggStartDepthCm: true
     eggGlideSeconds: true
+    launchEgg: true
+    releaseBirds: true
+    releaseClouds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3517,6 +3522,9 @@
       eggRiseSeconds: !<float> 9.000000
       eggStartDepthCm: !<float> 320.000000
       eggGlideSeconds: !<float> 3.000000
+      launchEgg: true
+      releaseBirds: !<float> 5.000000
+      releaseClouds: !<float> 4.000000
   ScriptTypes:
     "":
       {}

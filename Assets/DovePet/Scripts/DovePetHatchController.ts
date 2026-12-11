@@ -71,9 +71,12 @@ const TAP_DEBOUNCE_SEC = 0.35
 const TAP_IDLE_SEC = 8 // no tap this long: a gentle pulse and the hint again
 const TAP_TWITCH_EVERY_SEC = 2.6 // a little stir inside while it waits
 const TAP_OPEN_SEC = 0.8 // second tap -> the shell bursts
-const JOLT_SEC = [0.4, 0.5]
-const JOLT_DEG = [4, 7]
-const JOLT_HOP_CM = [0.5, 1.0]
+// Pokes to open the egg; each one makes it jump on its cloud, a little more every time.
+// (The walk-up intro's first poke picks the egg: with these 4, it takes 5 pokes in all.)
+export const TAPS_TO_OPEN = 4
+const JOLT_SEC = [0.5, 0.55, 0.55, 0.6]
+const JOLT_DEG = [5, 6, 7, 9]
+const JOLT_HOP_CM = [3, 3.5, 4, 5]
 const SPARKLES = 18
 const HOP_SEC = 0.5
 const HOP_CM = 2.6
@@ -477,7 +480,18 @@ export class DovePetHatchController extends BaseScriptComponent {
 
   /** A tap on the waiting egg: the first cracks it, the second cracks it more and it opens. */
   tap(): void {
-    if (this.stage !== Stage.WaitTap || this.tapCount >= 2) return
+    // A poke while the egg is still settling counts: skip the settle (players poke straight away).
+    if (this.tapToCrack && (this.stage === Stage.Drop || this.stage === Stage.Wobble) && !isNull(this.eggTransform)) {
+      this.eggTransform.setWorldPosition(this.targetPos)
+      this.eggTransform.setWorldRotation(this.eggYaw)
+      this.eggTransform.setLocalScale(this.eggBaseScale)
+      this.landTime = -1
+      this.enterWaitTap()
+    }
+    if (this.stage !== Stage.WaitTap || this.tapCount >= TAPS_TO_OPEN) {
+      print("[DovePetHatchController] tap ignored: stage " + this.stage + ", taps " + this.tapCount)
+      return
+    }
     const now = getTime()
     if (now - this.lastTapTime < TAP_DEBOUNCE_SEC) return
     this.lastTapTime = now
@@ -487,8 +501,10 @@ export class DovePetHatchController extends BaseScriptComponent {
       const seed = 7 + (this.element === "fire" ? 1 : this.element === "water" ? 2 : 0)
       this.cracks = new DovePetEggCracks(this.egg, this.findVisual(this.egg), this.effectMaterial, seed)
     }
-    this.cracks.open(this.tapCount)
-    if (this.tapCount === 2) {
+    // Two crack stages for now (new crack graphics come later): the first poke, then the third.
+    if (this.tapCount === 1) this.cracks.open(1)
+    if (this.tapCount === 3) this.cracks.open(2)
+    if (this.tapCount === TAPS_TO_OPEN) {
       // A couple of tiny shell chips flick off the crack.
       this.stopTapListen()
       const f = this.cracks.frontPoint()
@@ -1077,7 +1093,8 @@ export class DovePetHatchController extends BaseScriptComponent {
     let sxz = 1
     let sy = 1
     const sinceTap = now - this.lastTapTime
-    const j = this.tapCount - 1
+    const j = Math.min(JOLT_SEC.length - 1, this.tapCount - 1)
+    const last = this.tapCount >= TAPS_TO_OPEN
     if (this.tapCount > 0 && sinceTap < JOLT_SEC[j]) {
       // The jolt of a tap: a quick squash, a little hop and a damped shake.
       const u = sinceTap / JOLT_SEC[j]
@@ -1088,9 +1105,9 @@ export class DovePetHatchController extends BaseScriptComponent {
         sxz = 1 + 0.05 * k
         sy = 1 - 0.08 * k
       }
-    } else if (this.tapCount >= 2) {
+    } else if (last) {
       // About to open: a fast tremble, a slight swell and more and more light.
-      const u = Math.min(1, (sinceTap - JOLT_SEC[1]) / Math.max(0.01, TAP_OPEN_SEC - JOLT_SEC[1]))
+      const u = Math.min(1, (sinceTap - JOLT_SEC[j]) / Math.max(0.01, TAP_OPEN_SEC - JOLT_SEC[j]))
       roll = 1.6 * Math.sin(now * 70)
       sxz = 1 - 0.02 * u
       sy = 1 + 0.05 * u
@@ -1113,13 +1130,13 @@ export class DovePetHatchController extends BaseScriptComponent {
       }
     }
     if (this.cracks !== null) {
-      this.cracks.setIntensity(this.tapCount >= 2 ? 1 + 1.4 * Math.min(1, sinceTap / TAP_OPEN_SEC) : 1)
+      this.cracks.setIntensity(last ? 1 + 1.4 * Math.min(1, sinceTap / TAP_OPEN_SEC) : 1)
       this.cracks.update()
     }
     this.eggTransform.setWorldPosition(this.targetPos.add(new vec3(0, hop, 0)))
     this.eggTransform.setWorldRotation(this.eggYaw.multiply(quat.angleAxis(roll * MathUtils.DegToRad, vec3.forward())))
     this.setEggSquash(sxz, sy)
-    if (this.tapCount >= 2 && sinceTap >= TAP_OPEN_SEC) {
+    if (last && sinceTap >= TAP_OPEN_SEC) {
       this.burst()
     }
   }

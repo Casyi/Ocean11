@@ -9,7 +9,7 @@
 // @inputs: picker (holds the egg objects), hatch, skyHole, handSeeds, treatTrail, prompts.
 
 import { DovePetEggPicker } from "./DovePetEggPicker"
-import { DovePetHatchController } from "./DovePetHatchController"
+import { DovePetHatchController, TAPS_TO_OPEN } from "./DovePetHatchController"
 import { GameBus } from "../../Core/Scripts/GameBus"
 import { Sounds } from "../../Core/Scripts/Sounds"
 import { DovePetSkyHole } from "./DovePetSkyHole"
@@ -30,7 +30,7 @@ const EGG_DRIFT_CM = 12 // it sticks to its spot in front: follows once it is th
 const EGG_SEEN_SEC = 0.8 // looked at this long: the egg stays put, so the wearer can walk up to it
 const EGG_SEEN_DEG = 15
 const EGG_LOST_SEC = 6 // stayed put but out of view this long: it comes back in front again
-const SETTLE_SEC = 1.4 // let go: the egg on its cloud sinks gently to the floor, then hatches
+const SETTLE_SEC = 0.6 // let go: the egg on its cloud sinks gently to the floor, then hatches
 const PILLOW_UNDER_EGG_CM = 4 // the pillow cloud's base is this far below the egg's base
 const FEED_DELAY_SEC = 1 // the food is in the hand: the dove comes a second later
 
@@ -106,6 +106,10 @@ export class DovePetMain extends BaseScriptComponent {
   @hint("{element} is replaced with grass / fire / water")
   hatchedTextTemplate: string = "Your {element} dove has hatched!"
   @input hatchedHint: string = "Hold out your hand, palm up."
+  @input
+  @hint("Test only: once the egg is on its cloud, poke it 5 times by itself (1 s apart)")
+  testPokes: boolean = false
+
   @input onHandTitle: string = "It's on your hand!"
   @input onHandHint: string = "Turn your hand over to let it down."
   @input
@@ -251,7 +255,7 @@ export class DovePetMain extends BaseScriptComponent {
     // Tap to crack: ask for the taps, then watch it open.
     this.hatch.onTapStep.add((step) => {
       if (step === 0) this.say(this.tapTitle, this.tapHint)
-      else if (step === 1) this.say(this.tapTitle, this.tapAgainHint)
+      else if (step < TAPS_TO_OPEN) this.say("Again!", TAPS_TO_OPEN - step + " more")
       else this.say(this.hatchingTitle, this.hatchingHint)
     })
     this.hatch.onBurst.add(() => {
@@ -337,19 +341,21 @@ export class DovePetMain extends BaseScriptComponent {
         const f = Floor.below(from)
         if (f) floorY = f.y
       } catch (e) {}
-      let to = new vec3(from.x, Math.min(from.y, floorY + this.cloudDepth()), from.z)
+      // The egg stays on its cloud, in the air: this poke is the first of the pokes that open it.
+      let to = from
       // Not into the hole: let go over it, the egg settles on the rim nearest the wearer.
       const hole = surface.position
       const r = (this.skyHole.holeRadiusCm || 40) + 18
       const off = new vec3(to.x - hole.x, 0, to.z - hole.z)
-      if (off.length < r) {
+      if (false && off.length < r) {
         const v = this.viewerPosition()
         let dir = off.length > 3 ? off.normalize() : new vec3(v.x - hole.x, 0, v.z - hole.z)
         dir = dir.length > 0.01 ? dir.normalize() : new vec3(0, 0, 1)
         to = new vec3(hole.x + dir.x * r, to.y, hole.z + dir.z * r)
       }
       this.settle = { element, from, to, start: getTime() }
-      this.say(this.hatchingTitle, this.hatchingHint)
+      this.sfx("egg_crack")
+      this.say("Again!", TAPS_TO_OPEN + " more")
       return
     }
     this.hatch.playHatch(this.picker.getEggObject(element), element, surface.position, this.viewerPosition())
@@ -367,7 +373,9 @@ export class DovePetMain extends BaseScriptComponent {
     }
     const u = Math.min(1, (getTime() - s.start) / SETTLE_SEC)
     const e = u * u * (3 - 2 * u)
-    egg.getTransform().setWorldPosition(vec3.lerp(s.from, s.to, e))
+    // The poke: a jump on the cloud.
+    const hop = u < 0.4 ? 3 * Math.sin((u / 0.4) * Math.PI) : 0
+    egg.getTransform().setWorldPosition(vec3.lerp(s.from, s.to, e).add(new vec3(0, hop, 0)))
     if (u < 1) return
     this.settle = null
     print("[DovePetMain] egg set down at " + s.to.toString() + ": hatching")
@@ -553,6 +561,13 @@ export class DovePetMain extends BaseScriptComponent {
     // step 4), not onto the floor by the hole, so it is always in view and in reach.
     this.introEggRest = this.picker.placeSingleOnSurface(this.introElement, this.floatSpot(), this.viewerPosition())
     this.putEggOnCloud(this.picker.getEggObject(this.introElement))
+    // The clouds of the opening are the same painterly pillows as the egg's.
+    if (this.eggPillowMaterial) {
+      const tex = this.eggCloudTexture ? this.eggCloudTexture : null
+      const mat = this.eggPillowMaterial
+      this.skyHole.cloudWidthCm = this.eggCloudWidthCm || 17
+      this.skyHole.makeCloud = (parent: SceneObject, w: number, name: string) => makePillowCloud(parent, tex, mat, w, name)
+    }
     this.skyHole.deliver(this.picker.getEggObject(this.introElement), this.introEggRest)
     // Step 3: the egg is let go down in the sky (once the wearer sees it there).
     const egg = this.picker.getEggObject(this.introElement)
@@ -593,6 +608,19 @@ export class DovePetMain extends BaseScriptComponent {
     // Step 4: the egg has stopped in front of the wearer.
     const egg = this.picker.getEggObject(this.introElement)
     this.voiceSay(4, () => egg.getTransform().getWorldPosition())
+    if (this.testPokes) {
+      const el = this.introElement
+      let n = 0
+      const ev = this.createEvent("DelayedCallbackEvent")
+      ev.bind(() => {
+        n++
+        print("[DovePetMain] test poke " + n)
+        if (n === 1) this.handleEggPicked(el)
+        else this.hatch.tap()
+        if (n < TAPS_TO_OPEN + 1) ev.reset(1.2)
+      })
+      ev.reset(2)
+    }
   }
 
   /** The old pigeon's line for a step (DovePetVoice: one at a time, once per run, once in view). */

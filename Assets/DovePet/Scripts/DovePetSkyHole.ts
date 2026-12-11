@@ -91,7 +91,30 @@ export class DovePetSkyHole extends BaseScriptComponent {
   @hint("Seconds the egg then takes to glide from above the hole to its spot in front of the wearer (no bird)")
   eggGlideSeconds: number = 3
 
+  @input
+  @hint("The opening: sky birds fly out free, clouds rise and stop, the egg is shot out onto one cloud, the others sink away (no bird)")
+  launchEgg: boolean = true
+
+  @input
+  @hint("Sky birds that fly out of the hole when it opens")
+  releaseBirds: number = 5
+
+  @input
+  @hint("Clouds that rise out of the hole besides the egg's own")
+  releaseClouds: number = 4
+
+  /** Builds a cloud (DovePetMain sets it: the same painterly pillow the egg sits on). */
+  cloudWidthCm = 17
+  makeCloud: ((parent: SceneObject, widthCm: number, name: string) => SceneObject | null) | null = null
+
   private phase: Phase = Phase.Hidden
+  // The opening (launchEgg): birds and clouds out of the hole, then the egg shot onto its cloud.
+  private launching = false
+  private flyers: { obj: SceneObject; from: vec3; ctrl: vec3; to: vec3; delay: number; dur: number; prev: vec3 }[] = []
+  private clouds: { obj: SceneObject; from: vec3; to: vec3; delay: number; baseScale: vec3 }[] = []
+  private landingCloud: SceneObject | null = null
+  private eggOwnCloud: SceneObject | null = null
+  private eggFrom = vec3.zero()
   private phaseStart = 0
   private spot: vec3 = vec3.zero()
   private rotation: quat = quat.quatIdentity()
@@ -201,7 +224,12 @@ export class DovePetSkyHole extends BaseScriptComponent {
     ]
     egg.enabled = true
     this.birdActive = this.withBird && this.adultBird !== undefined && this.adultBird !== null && !isNull(this.adultBird)
-    if (!this.withBird) {
+    if (!this.withBird && this.launchEgg) {
+      this.eggDropped = true
+      this.eggDropTime = getTime()
+      this.startLaunch(egg, restPos)
+      if (this.adultBird && !isNull(this.adultBird)) this.adultBird.enabled = false
+    } else if (!this.withBird) {
       // No bird: the egg on its cloud starts deep in the sky, on the wearer's line of sight
       // through the middle of the hole (straight below the hole it would be hidden by the floor
       // unless they stand right over it), and rises back up along that line.
@@ -237,6 +265,7 @@ export class DovePetSkyHole extends BaseScriptComponent {
 
   /** Hides everything; the next begin() starts from a closed floor again. */
   reset(): void {
+    this.clearLaunch()
     this.phase = Phase.Hidden
     this.floorOpen = false
     this.egg = null
@@ -381,6 +410,10 @@ export class DovePetSkyHole extends BaseScriptComponent {
       }
       return
     }
+    if (this.launching) {
+      this.updateLaunch(et, now)
+      return
+    }
     if (!this.eggLanded && !this.withBird) {
       this.floatUpOnCloud(et, now)
       return
@@ -417,6 +450,219 @@ export class DovePetSkyHole extends BaseScriptComponent {
       this.phase = Phase.Delivered
       this.onEggDeliveredEvent.invoke()
     }
+  }
+
+  // --- The opening: free birds, rising clouds, the egg shot onto its cloud ----------
+
+  private static readonly CLOUDS_UP_SEC = 1.3 // clouds rise and stop
+  private static readonly EGG_SHOT_AT = 0.9 // the egg leaves the hole
+  private static readonly EGG_FLIGHT_SEC = 1.25 // up and down onto its cloud
+  private static readonly EGG_BOUNCE_SEC2 = 0.9 // two small bounces
+  private static readonly SINK_SEC = 1.6 // the other clouds sink back into the sky
+
+  private startLaunch(egg: SceneObject, restPos: vec3): void {
+    this.clearLaunch()
+    this.launching = true
+    const root = this.root!
+    // Towards the wearer, and sideways, on the floor plane.
+    let toViewer = this.rotation.multiplyVec3(vec3.forward())
+    if (this.viewer !== null && !isNull(this.viewer)) {
+      const v = this.viewer.getWorldPosition()
+      const flat = new vec3(v.x - this.spot.x, 0, v.z - this.spot.z)
+      if (flat.length > 1) toViewer = flat
+    }
+    toViewer = new vec3(toViewer.x, 0, toViewer.z).normalize()
+    const side = vec3.up().cross(toViewer).normalize()
+    const holeOut = this.spot.add(new vec3(0, -25, 0)) // just under the floor, in the hole
+
+    // The egg sits at its rest spot now: copy its cloud for the cloud it will land on.
+    egg.getTransform().setWorldPosition(restPos)
+    const own = this.findChild(egg, "EggCloud")
+    this.eggOwnCloud = own
+    const cloudTo = (o: SceneObject | null, at: vec3, scale: number, delay: number, from: vec3) => {
+      if (!o) return
+      const t = o.getTransform()
+      const base = t.getWorldScale().uniformScale(scale)
+      this.clouds.push({ obj: o, from, to: at, delay, baseScale: base })
+      t.setWorldScale(base.uniformScale(0.3))
+      t.setWorldPosition(from)
+    }
+    if (own) {
+      const ot = own.getTransform()
+      const at = ot.getWorldPosition()
+      const rot = ot.getWorldRotation()
+      const sc = ot.getWorldScale()
+      const made = !!this.makeCloud
+      const land = this.newCloud(root, own, 1, "LandingCloud")
+      if (!land) return
+      const lt = land.getTransform()
+      lt.setWorldRotation(rot)
+      if (!made) lt.setWorldScale(sc)
+      this.landingCloud = land
+      // A made cloud sits under its holder as under the egg: the holder goes where the egg rests.
+      cloudTo(land, made ? restPos : at, 1, 0.15, holeOut)
+      own.enabled = false // the egg flies bare; its own cloud comes back when it lands
+      // Other clouds: bigger, spread around the hole, a little higher and lower.
+      const n = Math.max(0, Math.min(8, Math.round(this.releaseClouds)))
+      for (let i = 0; i < n; i++) {
+        const big = 2.6 + 1.0 * Math.random()
+        const c = this.newCloud(root, own, big, "SkyCloud" + i)
+        if (!c) continue
+        c.enabled = true
+        c.getTransform().setWorldRotation(rot)
+        if (!made) c.getTransform().setWorldScale(sc)
+        const a = n > 1 ? i / (n - 1) : 0.5
+        const sideOff = (a - 0.5) * 2 * (120 + 30 * Math.random())
+        const back = -40 - 50 * Math.random() // past the hole, away from the wearer
+        const y = restPos.y + (i % 2 === 0 ? 35 : -10) + 15 * Math.random()
+        const to = new vec3(this.spot.x, y, this.spot.z).add(side.uniformScale(sideOff)).add(toViewer.uniformScale(back))
+        cloudTo(c, to, made ? 1 : big, 0.05 * i, holeOut.add(side.uniformScale(sideOff * 0.2)))
+      }
+    }
+    // Sky birds, free at last: out of the hole, up and away in every direction.
+    const nb = Math.max(0, Math.min(8, Math.round(this.releaseBirds)))
+    for (let i = 0; i < nb; i++) {
+      const o = global.scene.createSceneObject("FreeBird" + i)
+      o.setParent(root)
+      const p = Pigeons.dress(o, { lengthCm: 36 + 10 * Math.random(), growth: 1, clip: "Flap", name: "FreeBird", sky: true })
+      if (!p) {
+        o.destroy()
+        continue
+      }
+      p.play("Flap")
+      const ang = (i / Math.max(1, nb)) * Math.PI * 2 + Math.random() * 0.6
+      const dir = side.uniformScale(Math.cos(ang)).add(toViewer.uniformScale(Math.sin(ang) * 0.6 - 0.5)).normalize()
+      const to = this.spot.add(dir.uniformScale(420 + 120 * Math.random())).add(new vec3(0, 260 + 120 * Math.random(), 0))
+      const ctrl = this.spot.add(dir.uniformScale(60)).add(new vec3(0, 170, 0))
+      o.getTransform().setWorldPosition(holeOut)
+      this.flyers.push({ obj: o, from: holeOut, ctrl, to, delay: 0.12 * i, dur: 2.4 + 0.5 * Math.random(), prev: holeOut })
+    }
+    this.eggFrom = holeOut
+    egg.getTransform().setWorldPosition(holeOut)
+    egg.getTransform().setLocalScale(this.eggBaseScale.uniformScale(0.01))
+    print("[DovePetSkyHole] the opening: " + this.flyers.length + " birds, " + this.clouds.length + " clouds, then the egg")
+  }
+
+  private updateLaunch(et: Transform, now: number): void {
+    const t = now - this.eggDropTime
+    const K = DovePetSkyHole
+    // Birds: a smooth arc out and away; they shrink at the end and are gone.
+    for (const f of this.flyers) {
+      if (isNull(f.obj)) continue
+      const u = Math.min(1, Math.max(0, (t - f.delay) / f.dur))
+      const e = 1 - Math.pow(1 - u, 2)
+      const a = vec3.lerp(f.from, f.ctrl, e)
+      const pos = vec3.lerp(a, vec3.lerp(f.ctrl, f.to, e), e)
+      const tr = f.obj.getTransform()
+      tr.setWorldPosition(pos)
+      const d = pos.sub(f.prev)
+      if (d.length > 0.01) tr.setWorldRotation(quat.lookAt(d.normalize(), vec3.up()))
+      f.prev = pos
+      const k = u < 0.15 ? u / 0.15 : u > 0.8 ? (1 - u) / 0.2 : 1
+      tr.setLocalScale(vec3.one().uniformScale(Math.max(0.01, k)))
+      f.obj.enabled = u < 1
+    }
+    // Clouds: up out of the hole, easing to a stop; the egg's cloud is first.
+    const landT = K.EGG_SHOT_AT + K.EGG_FLIGHT_SEC
+    for (const c of this.clouds) {
+      if (isNull(c.obj)) continue
+      const tr = c.obj.getTransform()
+      const u = Math.min(1, Math.max(0, (t - c.delay) / K.CLOUDS_UP_SEC))
+      const e = 1 - Math.pow(1 - u, 3)
+      let pos = vec3.lerp(c.from, c.to, e)
+      let k = 0.3 + 0.7 * e
+      if (c.obj !== this.landingCloud) {
+        // The others drift, then sink back down into the sky once the egg has landed.
+        pos = pos.add(new vec3(Math.sin(now * 0.7 + c.delay * 9) * 2, Math.sin(now * 0.9 + c.delay * 7) * 1.5, 0))
+        const s = Math.min(1, Math.max(0, (t - landT - K.EGG_BOUNCE_SEC2 - 0.4) / K.SINK_SEC))
+        if (s > 0) {
+          const se = s * s
+          pos = vec3.lerp(pos, this.spot.add(new vec3(0, -140, 0)), se)
+          k *= 1 - 0.7 * se
+          if (s >= 1) c.obj.enabled = false
+        }
+      }
+      tr.setWorldPosition(pos)
+      tr.setWorldScale(c.baseScale.uniformScale(k))
+    }
+    // The egg: shot out of the hole, up past its cloud, and down onto it.
+    const ft = t - K.EGG_SHOT_AT
+    if (ft < 0) return
+    if (ft < K.EGG_FLIGHT_SEC) {
+      const u = ft / K.EGG_FLIGHT_SEC
+      const top = Math.max(this.eggRest.y, this.eggFrom.y) + 55
+      const x = this.eggFrom.x + (this.eggRest.x - this.eggFrom.x) * u
+      const z = this.eggFrom.z + (this.eggRest.z - this.eggFrom.z) * u
+      // Up to the top and down onto the rest spot: a parabola through the three heights.
+      const y0 = this.eggFrom.y, y2 = this.eggRest.y
+      const tp = 0.62 // the top of the arc, late (fired hard, falls softly)
+      const y = u < tp ? y0 + (top - y0) * (1 - Math.pow(1 - u / tp, 2)) : top + (y2 - top) * Math.pow((u - tp) / (1 - tp), 2)
+      et.setWorldPosition(new vec3(x, y, z))
+      et.setLocalRotation(quat.angleAxis(u * Math.PI * 2, vec3.right()))
+      et.setLocalScale(this.eggBaseScale.uniformScale(Math.min(1, 0.3 + u * 2)))
+      return
+    }
+    // Landed: two small bounces with a squash, then still.
+    if (!this.eggLanded) {
+      this.eggLanded = true
+      this.eggLandTime = now
+      GameBus.onSfx.invoke({ name: "egg_place", position: this.eggRest })
+    }
+    const v = Math.min(1, (ft - K.EGG_FLIGHT_SEC) / K.EGG_BOUNCE_SEC2)
+    const hop = (v < 0.6 ? 7 * Math.sin((v / 0.6) * Math.PI) : 2.5 * Math.sin(((v - 0.6) / 0.4) * Math.PI))
+    et.setWorldPosition(this.eggRest.add(new vec3(0, Math.max(0, hop), 0)))
+    et.setLocalRotation(quat.quatIdentity())
+    const sq = v < 0.12 ? 1 - 0.2 * Math.sin((v / 0.12) * Math.PI) : 1
+    et.setLocalScale(new vec3(this.eggBaseScale.x / Math.sqrt(sq), this.eggBaseScale.y * sq, this.eggBaseScale.z / Math.sqrt(sq)))
+    // Done once the others have sunk away.
+    if (t < landT + K.EGG_BOUNCE_SEC2 + 0.4 + K.SINK_SEC) return
+    et.setWorldPosition(this.eggRest)
+    et.setLocalScale(this.eggBaseScale)
+    // The egg's own cloud takes over from the copy it landed on.
+    if (this.eggOwnCloud && !isNull(this.eggOwnCloud)) this.eggOwnCloud.enabled = true
+    this.clearLaunch()
+    this.phase = Phase.Delivered
+    this.onEggDeliveredEvent.invoke()
+  }
+
+  private clearLaunch(): void {
+    this.launching = false
+    for (const f of this.flyers) if (!isNull(f.obj)) f.obj.destroy()
+    for (const c of this.clouds) if (!isNull(c.obj)) c.obj.destroy()
+    this.flyers = []
+    this.clouds = []
+    this.landingCloud = null
+    if (this.eggOwnCloud && !isNull(this.eggOwnCloud)) this.eggOwnCloud.enabled = true
+    this.eggOwnCloud = null
+  }
+
+  /** A cloud like the egg's, `k` times as wide, placed and scaled like it (world). */
+  private newCloud(root: SceneObject, like: SceneObject, k: number, name: string): SceneObject | null {
+    let c: SceneObject | null = null
+    if (this.makeCloud) {
+      const holder = global.scene.createSceneObject(name)
+      holder.setParent(root)
+      holder.getTransform().setWorldScale(vec3.one())
+      c = this.makeCloud(holder, (this.cloudWidthCm || 17) * k, name + "Pillow")
+      if (c) {
+        // makeCloud sizes the pillow in world cm under its holder; the holder is what moves.
+        return holder
+      }
+      holder.destroy()
+    }
+    c = root.copySceneObject(like)
+    c.name = name
+    return c
+  }
+
+  private findChild(o: SceneObject, name: string): SceneObject | null {
+    for (let i = 0; i < o.getChildrenCount(); i++) {
+      const c = o.getChild(i)
+      if (c.name === name) return c
+      const d = this.findChild(c, name)
+      if (d) return d
+    }
+    return null
   }
 
   /**
