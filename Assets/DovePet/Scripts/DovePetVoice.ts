@@ -36,11 +36,11 @@ const FILES: { [step: number]: string } = {
 
 // WAV copies of the same five files (converted, not re-recorded), for when SPECS refuses the MP3.
 const WAVS: { [step: number]: AudioTrackAsset } = {
-  3: requireAsset("../Voice/voice_03_but_there_is_no.wav") as AudioTrackAsset,
-  4: requireAsset("../Voice/voice_04_so_we_are_sending.wav") as AudioTrackAsset,
-  6: requireAsset("../Voice/voice_06_it_has_never_seen.wav") as AudioTrackAsset,
-  7: requireAsset("../Voice/voice_07_offer_it_food_that.wav") as AudioTrackAsset,
-  10: requireAsset("../Voice/voice_10_there_now_you_are.wav") as AudioTrackAsset,
+  3: requireAsset("../Voice/voice_03_but_there_is_no.mp3") as AudioTrackAsset,
+  4: requireAsset("../Voice/voice_04_so_we_are_sending.mp3") as AudioTrackAsset,
+  6: requireAsset("../Voice/voice_06_it_has_never_seen.mp3") as AudioTrackAsset,
+  7: requireAsset("../Voice/voice_07_offer_it_food_that.mp3") as AudioTrackAsset,
+  10: requireAsset("../Voice/voice_10_there_now_you_are.mp3") as AudioTrackAsset,
 }
 const STEPS: DoveVoiceStep[] = [3, 4, 6, 7, 10]
 const CHECK_SEC = 0.6
