@@ -29,6 +29,8 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    baguetteMaterial: false
+    baguetteMesh: false
     diameterCm: false
     labelScale: false
     labelTemplate: false
@@ -38,6 +40,7 @@
     sphereMaterial: false
     sphereMesh: false
     testSpawnAtStart: false
+    wayThings: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -51,6 +54,10 @@
       sphereMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       skyTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       labelTemplate: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      baguetteMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      baguetteMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      wayThings: !<reference.RenderMeshVisual[]>
+        []
       diameterCm: !<float> 22.000000
       maxSpheres: !<float> 9.000000
       labelScale: 1.600000
@@ -64,8 +71,11 @@
     - '// @input Asset.Material sphereMaterial {"hint":"Material for the spheres, cloned and coloured per sphere"}'
     - "// @input Asset.Texture skyTexture {\"hint\":\"Magritte sky picture, for the 'open the sky' sphere (the cloudscape)\"}"
     - '// @input Component.Text labelTemplate {"hint":"A Text to copy for the line under each sphere"}'
+    - "// @input Asset.RenderMesh baguetteMesh {\"hint\":\"The baguette model's mesh, for the rising baguettes\"}"
+    - // @input Asset.Material baguetteMaterial
+    - '// @input Component.RenderMeshVisual[] wayThings {"hint":"Things to line the first way with (their mesh and material are used): the apple, the eggs... Spheres when empty"}'
     - '// @input float diameterCm = 22 {"hint":"Sphere diameter, cm"}'
     - '// @input float maxSpheres = 9 {"hint":"Most spheres in the world at once; the oldest go first"}'
     - "// @input float labelScale = 1.6 {\"hint\":\"Size of the text, times the template's size\"}"
     - '// @input bool spawnOnLead = true {"hint":"On: three spheres appear beside the way each time the dove leads to a place"}'
-    - '// @input bool testSpawnAtStart {"hint":"TEST: three spheres in front of you 2 s after start (one of each kind)"}'
+    - '// @input bool testSpawnAtStart {"hint":"TEST: three things to poke in front of you 2 s after start"}'

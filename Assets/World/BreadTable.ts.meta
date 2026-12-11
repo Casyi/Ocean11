@@ -29,8 +29,16 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    baguettePrefab: false
+    bottlePrefab: false
+    breadPrefab: false
+    framePrefab: false
+    glassPrefab: false
+    labelTemplate: false
     material: false
+    skyTexture: false
     sphereMesh: false
+    tablePrefab: false
     testAtStart: false
   ScriptTypesHidden:
     {}
@@ -43,6 +51,14 @@
   DefaultScriptInputs:
     - sphereMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
       material: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      tablePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      breadPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      baguettePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      glassPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      bottlePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      framePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      skyTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      labelTemplate: !<reference.Text> 00000000-0000-0000-0000-000000000000
       testAtStart: false
   ScriptTypes:
     -
@@ -50,4 +66,12 @@
   InputLines:
     - '// @input Asset.RenderMesh sphereMesh {"hint":"Sphere mesh (placeholder shapes)"}'
     - '// @input Asset.Material material {"hint":"A material to clone and colour per part"}'
+    - '// @input Asset.ObjectPrefab tablePrefab {"hint":"The table model (a GLB prefab); placeholder boxes when empty"}'
+    - '// @input Asset.ObjectPrefab breadPrefab {"hint":"The round bread model; a squashed sphere when empty"}'
+    - '// @input Asset.ObjectPrefab baguettePrefab {"hint":"The baguette model; a long sphere when empty"}'
+    - '// @input Asset.ObjectPrefab glassPrefab {"hint":"The wine glass model (see-through glass is put on it)"}'
+    - '// @input Asset.ObjectPrefab bottlePrefab {"hint":"The bottle model"}'
+    - '// @input Asset.ObjectPrefab framePrefab {"hint":"A gilded picture frame around the floating square of sky"}'
+    - '// @input Asset.Texture skyTexture {"hint":"Sky picture for the water in the bottle and the glass"}'
+    - '// @input Component.Text labelTemplate {"hint":"A Text to copy for the line above the bread"}'
     - '// @input bool testAtStart {"hint":"TEST: build the table in front of you 2 s after start and play it through by itself"}'

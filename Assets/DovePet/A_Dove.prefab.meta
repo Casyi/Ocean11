@@ -110,6 +110,7 @@
     skyHole: true
     handSeeds: true
     treatTrail: true
+    voice: true
     cameraObject: true
     eggCloudMaterial: true
     eggCloudScale: true
@@ -124,6 +125,7 @@
     hatchingHint: true
     hatchedTextTemplate: true
     hatchedHint: true
+    testPokes: true
     onHandTitle: true
     onHandHint: true
     palmUpHint: true
@@ -154,6 +156,7 @@
       skyHole: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       handSeeds: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
       treatTrail: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      voice: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       eggCloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       eggCloudScale: 1.500000
@@ -168,6 +171,7 @@
       hatchingHint: Watch closely!
       hatchedTextTemplate: "Your {element} dove has hatched!"
       hatchedHint: Tap Start Over to try another egg
+      testPokes: false
       onHandTitle: "It's on your hand!"
       onHandHint: Turn your hand over and it hops back down
       palmUpHint: "Turn your palm up, so it can climb on"

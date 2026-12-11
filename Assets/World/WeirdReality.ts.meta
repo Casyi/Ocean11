@@ -29,15 +29,20 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    applePrefab: false
     cagePrefab: false
     cloudPrefab: false
+    cloudTextures: false
     eyePrefab: false
     faceSpherePrefab: false
     hatPrefab: false
+    leafPigeonPrefab: false
     manPrefab: false
     material: false
+    pigeonHeadPrefab: false
     skyTexture: false
     sphereMesh: false
+    stonePigeonPrefab: false
     testAtStart: false
   ScriptTypesHidden:
     {}
@@ -57,6 +62,12 @@
       hatPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
       cloudPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
       cagePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      applePrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      pigeonHeadPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      leafPigeonPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      stonePigeonPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      cloudTextures: !<reference.Texture[]>
+        []
       testAtStart: false
   ScriptTypes:
     -
@@ -71,4 +82,9 @@
     - // @input Asset.ObjectPrefab hatPrefab
     - // @input Asset.ObjectPrefab cloudPrefab
     - // @input Asset.ObjectPrefab cagePrefab
+    - '// @input Asset.ObjectPrefab applePrefab {"hint":"The green apple that ends it (flies into your face)"}'
+    - "// @input Asset.ObjectPrefab pigeonHeadPrefab {\"hint\":\"A pigeon's head: give the man one and he becomes a keeper\"}"
+    - '// @input Asset.ObjectPrefab leafPigeonPrefab {"hint":"Leaf pigeons standing around: poke them, stretch them, burst them"}'
+    - '// @input Asset.ObjectPrefab stonePigeonPrefab {"hint":"The stone pigeon of the monument, at the end"}'
+    - '// @input Asset.Texture[] cloudTextures {"hint":"Pictures for the clouds (poke a cloud: the next picture)"}'
     - '// @input bool testAtStart {"hint":"TEST: start it 2 s after the lens starts, catch and grow a man and swap his head by itself"}'

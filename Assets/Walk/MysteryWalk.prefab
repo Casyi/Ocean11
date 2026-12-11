@@ -565,12 +565,13 @@
   Enabled: true
   ScriptAsset: !<reference> 1834e8dc-4d12-443a-a29a-3bedf9cfcf75
   ScriptInputsDefault:
-    arriveWithinMetres: true
     startPlace: true
-    nextPlaceAfterSeconds: true
+    askAfterArriving: true
+    imHereAfterSeconds: true
     findingText: true
     arrivedText: true
     lastPlaceText: true
+    goHomeText: true
     previewStartMetres: true
     previewArriveAfterSeconds: true
   ScriptTypesDefault:
@@ -598,9 +599,12 @@
       arriveWithinMetres: !<float> 40.000000
       startPlace: 0
       nextPlaceAfterSeconds: !<float> 0.000000
+      askAfterArriving: true
+      imHereAfterSeconds: !<float> 60.000000
       findingText: Finding the sky…
       arrivedText: "You're here. Take a picture."
       lastPlaceText: That was the last place.
+      goHomeText: See you next time.
       previewStartMetres: !<float> 120.000000
       previewArriveAfterSeconds: !<float> 6.000000
   ScriptTypes:
@@ -633,7 +637,7 @@
     - e37e4fbd-4ecc-4716-8f24-65fec311dde0: e37e4fbd-4ecc-4716-70db-9a013cee221f
     - e8ea2664-e775-481c-9470-882c84c9e00d: e8ea2664-e775-481c-6b8f-77d37b361ff2
     - fa1b7cd9-43de-4cd0-a1b0-fc5d468c5bfa: fa1b7cd9-43de-4cd0-5e4f-03a2b973a405
-  Name: W_MysteryWalk
+  Name: MysteryWalk
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
