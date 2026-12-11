@@ -7,6 +7,8 @@
 //   prefab-safe).
 // API (DovePetMain drives it):
 //   show(position)          glowing pile on the floor at position (world, cm), pinchable
+//   showCloud(from, hoverAt, cloud?)  a cloud brings the seeds; pass a built cloud (e.g. the
+//                           egg's pillow, reshaped) to use it instead of the round one
 //   getSeedPosition()       where the seeds are now (in the hand once picked up), or null
 //   isHeld()
 //   eat()                   the seeds shrink away with a sparkle
@@ -111,6 +113,11 @@ export class DovePetHandSeeds extends BaseScriptComponent {
   // The treat cloud.
   private cloud: SceneObject | null = null
   private cloudHit: Interactable | null = null
+  private cloudBody: SceneObject | null = null
+  private cloudHitObj: SceneObject | null = null
+  private cloudCollider: ColliderComponent | null = null
+  // A cloud handed over by showCloud (sized in world cm), shown instead of the round one.
+  private adopted: SceneObject | null = null
   private cloudState = Cloud.Off
   private cloudStart = 0
   private cloudFrom: vec3 = vec3.zero()
@@ -151,9 +158,13 @@ export class DovePetHandSeeds extends BaseScriptComponent {
    * frame, so it can stay in front of the wearer). The seeds hang under it; a hand held under
    * the cloud (or a pinch/poke on it) gets them, and onPickedUp fires.
    */
-  showCloud(from: vec3, hoverAt: () => vec3): void {
+  showCloud(from: vec3, hoverAt: () => vec3, cloud: SceneObject | null = null): void {
     if (this.root === null) this.build()
     if (this.cloud === null) this.buildCloud()
+    // A handed-over cloud flies from where it is now; an earlier one is done.
+    if (this.adopted !== null && !isNull(this.adopted) && this.adopted !== cloud) this.adopted.destroy()
+    this.adopted = cloud !== null && !isNull(cloud) ? cloud : null
+    if (this.adopted !== null) from = this.adopted.getTransform().getWorldPosition()
     this.show(from.add(new vec3(0, -6, 0)))
     this.interactable!.enabled = false
     this.hoverAt = hoverAt
@@ -162,10 +173,35 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     this.cloudState = Cloud.Flying
     this.cloudStart = getTime()
     this.handUnderSince = -1
-    this.cloud!.getTransform().setWorldPosition(from)
-    this.cloud!.getTransform().setLocalScale(vec3.one().uniformScale(0.01))
+    const ct = this.cloud!.getTransform()
+    ct.setWorldPosition(from)
+    this.cloudBody!.enabled = this.adopted === null
+    if (this.adopted !== null) {
+      // Hang it under the cloud holder at full size; its base is the holder's origin.
+      ct.setWorldRotation(quat.quatIdentity())
+      ct.setWorldScale(vec3.one())
+      this.adopted.setParentPreserveWorldTransform(this.cloud)
+      const at = this.adopted.getTransform()
+      at.setLocalPosition(vec3.zero())
+      at.setLocalRotation(quat.quatIdentity())
+      at.setLocalScale(vec3.one())
+      this.adopted.enabled = true
+    } else {
+      ct.setLocalScale(vec3.one().uniformScale(0.01))
+    }
+    this.cloudHitObj!.getTransform().setLocalPosition(new vec3(0, this.adopted !== null ? 7 : 2, 0))
+    const shape = Shape.createSphereShape()
+    shape.radius = this.adopted !== null ? CLOUD_HIT_RADIUS_CM : CLOUD_HIT_RADIUS_CM / Math.max(0.1, this.cloudScale)
+    this.cloudCollider!.shape = shape
     this.cloud!.enabled = true
     this.cloudHit!.enabled = true
+  }
+
+  /** The cloud's size: a handed-over cloud is already in world cm. */
+  private setCloudSize(k: number): void {
+    const ct = this.cloud!.getTransform()
+    if (this.adopted !== null) ct.setWorldScale(vec3.one().uniformScale(k))
+    else ct.setLocalScale(vec3.one().uniformScale(this.cloudScale * k))
   }
 
   /** Where the treat cloud is, or null when there is none (for "look at it" checks). */
@@ -313,14 +349,15 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     const raining = this.cloudState === Cloud.Waiting || (this.cloudState === Cloud.Flying && now - this.cloudStart > CLOUD_FLY_SEC * 0.6)
     if (raining && this.rainRoot === null) this.buildRain()
     if (this.rainRoot === null) return
-    const size = this.cloudScale
+    const size = this.adopted !== null ? 1.1 : this.cloudScale
+    const under = this.adopted !== null ? -0.5 : 0
     if (raining && now - this.lastDrop > RAIN_EVERY_SEC) {
       const d = this.rain.find((r) => !r.live)
       if (d) {
         this.lastDrop = now
         const a = Math.random() * Math.PI * 2
         const r = Math.sqrt(Math.random()) * 7 * size
-        d.start = this.cloudPos.add(new vec3(Math.cos(a) * r, 0, Math.sin(a) * r))
+        d.start = this.cloudPos.add(new vec3(Math.cos(a) * r, under, Math.sin(a) * r))
         d.born = now
         d.live = true
         d.obj.enabled = true
@@ -337,7 +374,7 @@ export class DovePetHandSeeds extends BaseScriptComponent {
       const t = d.obj.getTransform()
       t.setWorldPosition(d.start.add(new vec3(0, -fall, 0)))
       const fade = 1 - Math.max(0, (fall - RAIN_FALL_CM * 0.6) / (RAIN_FALL_CM * 0.4))
-      t.setLocalScale(vec3.one().uniformScale(0.7 * Math.max(0.05, fade)))
+      t.setLocalScale(new vec3(0.55, 0.28, 0.3).uniformScale(Math.max(0.05, fade))) // small oval grains
     }
   }
 
@@ -368,7 +405,6 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     const t = now - this.cloudStart
     const bob = new vec3(0, 1.5 * Math.sin(now * 1.7), 0)
     const target = this.hoverAt ? this.hoverAt() : this.cloudFrom
-    const size = this.cloudScale
     if (this.cloudState === Cloud.Flying && !Head.sees(this.cloudPos, 40) && !Head.sees(target, 40)) {
       // Out of view: the cloud waits where it is until the wearer looks.
       this.cloudStart += getDeltaTime()
@@ -376,7 +412,7 @@ export class DovePetHandSeeds extends BaseScriptComponent {
       const u = Math.min(1, t / CLOUD_FLY_SEC)
       const e = u * u * (3 - 2 * u)
       this.cloudPos = vec3.lerp(this.cloudFrom, target, e).add(new vec3(0, 12 * Math.sin(e * Math.PI), 0))
-      ct.setLocalScale(vec3.one().uniformScale(size * Math.max(0.01, Math.min(1, u * 2.5))))
+      this.setCloudSize(this.adopted !== null ? 1 : Math.max(0.01, Math.min(1, u * 2.5)))
       if (u >= 1) {
         this.cloudState = Cloud.Waiting
         this.cloudStart = now
@@ -384,7 +420,7 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     } else if (this.cloudState === Cloud.Waiting) {
       // Stays in front of the wearer, drifting softly.
       this.cloudPos = vec3.lerp(this.cloudPos, target, 0.04)
-      ct.setLocalScale(vec3.one().uniformScale(size))
+      this.setCloudSize(1)
       const hand = this.handUnderCloud()
       if (hand !== null) {
         if (this.handUnderSince < 0) this.handUnderSince = now
@@ -396,14 +432,14 @@ export class DovePetHandSeeds extends BaseScriptComponent {
       // Up and away, shrinking.
       const u = Math.min(1, t / CLOUD_LEAVE_SEC)
       this.cloudPos = this.cloudPos.add(new vec3(0, 0.6 + u * 1.5, 0))
-      ct.setLocalScale(vec3.one().uniformScale(size * Math.max(0.01, 1 - u)))
+      this.setCloudSize(Math.max(0.01, 1 - u))
       if (u >= 1) {
         this.cloudState = Cloud.Off
         this.cloud.enabled = false
       }
     }
     ct.setWorldPosition(this.cloudPos.add(bob))
-    ct.setLocalRotation(quat.angleAxis(now * 0.15, vec3.up()))
+    if (this.adopted === null) ct.setLocalRotation(quat.angleAxis(now * 0.15, vec3.up()))
   }
 
   /** A tracked palm held under the cloud: "left" / "right", or null. */
@@ -464,14 +500,17 @@ export class DovePetHandSeeds extends BaseScriptComponent {
     }
     const body = global.scene.createSceneObject("CloudBody")
     body.setParent(cloud)
+    this.cloudBody = body
     const rmv = body.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     rmv.mesh = meshFrom(verts, idx)
     rmv.mainMaterial = mat
 
     const hit = global.scene.createSceneObject("CloudHit")
     hit.setParent(cloud)
+    this.cloudHitObj = hit
     hit.getTransform().setLocalPosition(new vec3(0, 2, 0))
     const col = hit.createComponent("Physics.ColliderComponent") as ColliderComponent
+    this.cloudCollider = col
     const shape = Shape.createSphereShape()
     shape.radius = CLOUD_HIT_RADIUS_CM / Math.max(0.1, this.cloudScale)
     col.shape = shape

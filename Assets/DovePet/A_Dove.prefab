@@ -51,6 +51,9 @@
     cameraObject: true
     eggCloudMaterial: true
     eggCloudScale: true
+    eggPillowMaterial: true
+    eggCloudTexture: true
+    eggCloudWidthCm: true
     doveLeads: true
     hatchingTitle: true
     hatchingHint: true
@@ -81,6 +84,9 @@
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       eggCloudMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       eggCloudScale: 1.500000
+      eggPillowMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      eggCloudTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      eggCloudWidthCm: !<float> 17.000000
       doveLeads: true
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
@@ -542,6 +548,8 @@
     spotlightHeightCm: true
     withBird: true
     eggRiseSeconds: true
+    eggStartDepthCm: true
+    eggGlideSeconds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -553,6 +561,8 @@
       spotlightHeightCm: !<float> 230.000000
       withBird: false
       eggRiseSeconds: 4.500000
+      eggStartDepthCm: !<float> 320.000000
+      eggGlideSeconds: !<float> 3.000000
   ScriptTypes:
     "":
       {}

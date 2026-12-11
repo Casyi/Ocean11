@@ -15,6 +15,7 @@ import { Sounds } from "../../Core/Scripts/Sounds"
 import { DovePetSkyHole } from "./DovePetSkyHole"
 import { DovePetTreatTrail, TreatProgress } from "./DovePetTreatTrail"
 import { DovePetHandSeeds, makePuffCloud } from "./DovePetHandSeeds"
+import { makePillowCloud, reshapePillowCloud } from "./PillowCloud"
 import { Floor } from "../../Core/Scripts/Floor"
 import { DovePetPhase, DovePetState } from "./DovePetState"
 import { EggElement, EGG_ELEMENTS, ELEMENT_DISPLAY_NAMES, PlacementResult } from "./DovePetSceneContracts"
@@ -29,6 +30,7 @@ const EGG_SEEN_SEC = 0.8 // looked at this long: the egg stays put, so the weare
 const EGG_SEEN_DEG = 15
 const EGG_LOST_SEC = 6 // stayed put but out of view this long: it comes back in front again
 const SETTLE_SEC = 1.4 // let go: the egg on its cloud sinks gently to the floor, then hatches
+const PILLOW_UNDER_EGG_CM = 4 // the pillow cloud's base is this far below the egg's base
 const FEED_DELAY_SEC = 1 // the food is in the hand: the dove comes a second later
 
 @component
@@ -68,8 +70,22 @@ export class DovePetMain extends BaseScriptComponent {
   eggCloudMaterial: Material
 
   @input
-  @hint("Size of the egg's cloud (1 = about 20 cm wide)")
+  @hint("Size of the old round cloud, used when Egg Pillow Material is empty (1 = about 20 cm wide)")
   eggCloudScale: number = 1.5
+
+  @input
+  @allowUndefined
+  @hint("Unlit material with a base texture, cloned for the egg's painterly pillow cloud (e.g. FloorOpening/Materials/FW_Concrete). Empty: the old round cloud.")
+  eggPillowMaterial: Material
+
+  @input
+  @allowUndefined
+  @hint("Cloud puff for the pillow (DovePet/Textures/PillowCloudPuff.png). Empty: drawn at runtime, slower.")
+  eggCloudTexture: Texture
+
+  @input
+  @hint("Width of the egg's pillow cloud, in cm")
+  eggCloudWidthCm: number = 17
 
   @input
   @hint("On: once fed, the dove leads the wearer to the next place (GameBus.doveLead). Off: it follows the wearer's steps.")
@@ -89,16 +105,16 @@ export class DovePetMain extends BaseScriptComponent {
   @input walkTitle: string = "Something is cracking"
   @input walkHint: string = "Walk up to the crack."
   @input skyTitle: string = "Something is coming"
-  @input skyHint: string = "Look up!"
+  @input skyHint: string = "Look down into the hole."
   @input eggTitle: string = "An egg on a cloud"
-  @input eggHint: string = "Grab it and put it down somewhere safe."
+  @input eggHint: string = "Pinch it to carry it, then set it down on the floor."
   @input feedTitle: string = "Take a walk"
   @input
   @hint("{left} is replaced with the steps still needed to grow")
   feedHint: string = "It eats the treats in your steps. {left} steps to grow."
   @input seedsHint: string = "Pinch the glowing seeds to pick them up."
-  @input cloudTitle: string = "A cloud brings a treat"
-  @input cloudHint: string = "Put your hand below the cloud."
+  @input cloudTitle: string = "Hold out your hand"
+  @input cloudHint: string = "Palm up, under the little cloud."
   @input holdSeedsTitle: string = "Hold out your hand"
   @input holdSeedsHint: string = "Your dove is coming to eat."
   @input fedTitle: string = "It loves you!"
@@ -140,6 +156,8 @@ export class DovePetMain extends BaseScriptComponent {
 
   /** From the egg down to the bottom of its cloud (cm). */
   private cloudDepth(): number {
+    // The painterly pillow is sized in world cm; the old round cloud by its scale.
+    if (this.eggPillowMaterial) return PILLOW_UNDER_EGG_CM
     return 8.1 * (this.eggCloudScale || 1.5) - 2
   }
 
@@ -331,6 +349,8 @@ export class DovePetMain extends BaseScriptComponent {
       away = away.length > 0.01 ? away.normalize() : new vec3(0, 0, -1)
       // The chick hops off the cloud onto the floor, a little toward the wearer.
       const land = new vec3(eggAt.x - away.x * 22, eggAt.y - this.cloudDepth(), eggAt.z - away.z * 22)
+      // The hatch hides the egg slot: the cloud stays where the egg was, the chick hatches out of it.
+      if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.setParentPreserveWorldTransform(this.getSceneObject())
       this.hatch.playHatch(this.picker.getEggObject(element), element, eggAt, v, land)
     }
   }
@@ -350,7 +370,14 @@ export class DovePetMain extends BaseScriptComponent {
       const dir = toViewer.length > 1 ? toViewer.normalize() : vec3.forward()
       // A small cloud brings the treat from above the chick to hang in front of the wearer;
       // a hand held under it gets the seeds (storyboard 8).
-      this.handSeeds.showCloud(dove.add(new vec3(0, 45, 0)).add(dir.uniformScale(-20)), () => this.cloudSpot())
+      // The egg's pillow becomes a little cumulus and brings it, if there is one.
+      let cloud: SceneObject | null = null
+      if (this.eggCloud !== null && !isNull(this.eggCloud) && this.eggPillowMaterial) {
+        cloud = this.eggCloud
+        reshapePillowCloud(cloud, true)
+        this.eggCloud = null // the seeds now own it
+      }
+      this.handSeeds.showCloud(dove.add(new vec3(0, 45, 0)).add(dir.uniformScale(-20)), () => this.cloudSpot(), cloud)
       this.seedStage = 1
       this.say(this.cloudTitle, this.cloudHint)
       return
@@ -491,9 +518,16 @@ export class DovePetMain extends BaseScriptComponent {
 
   /** A fluffy cloud under the egg: it rises on it, and is carried and set down with it. */
   private putEggOnCloud(egg: SceneObject): void {
+    if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.destroy()
+    this.eggCloud = null
+    if (this.eggPillowMaterial) {
+      // A small painterly pillow the egg sits in, sized in world cm (the egg slot is scaled).
+      const tex = this.eggCloudTexture ? this.eggCloudTexture : null
+      this.eggCloud = makePillowCloud(egg, tex, this.eggPillowMaterial, this.eggCloudWidthCm || 17, "EggCloud")
+      return
+    }
     const mat = this.eggCloudMaterial ? this.eggCloudMaterial : !isNull(this.handSeeds) ? this.handSeeds.baseMaterial : null
     if (!mat) return
-    if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.destroy()
     const c = makePuffCloud(egg, mat, "EggCloud")
     // The puffs reach about 8.4 units up: sink the cloud by its own height so the egg sits ON
     // top of it, in plain view (on SPECS it was buried inside the cloud).

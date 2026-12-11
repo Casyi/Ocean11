@@ -2583,6 +2583,7 @@
     debugColliders: true
     cameraObject: true
     eggCloudScale: true
+    eggCloudWidthCm: true
     doveLeads: true
     hatchingTitle: true
     hatchingHint: true
@@ -2609,6 +2610,9 @@
       cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       eggCloudMaterial: !<reference.Material> e8caf8bd-0b39-45f2-b6d0-371843480b26
       eggCloudScale: 1.500000
+      eggPillowMaterial: !<reference.Material> 1fe118ff-8606-4992-a0f5-f6af0e6b8fc1
+      eggCloudTexture: !<reference.Texture> 1479a591-c4b8-452f-a40c-50c126d8bb26
+      eggCloudWidthCm: !<float> 17.000000
       doveLeads: true
       hatchingTitle: Hatching...
       hatchingHint: Watch closely!
@@ -2620,14 +2624,14 @@
       walkTitle: Something is cracking
       walkHint: Walk up to the crack.
       skyTitle: Something is coming
-      skyHint: Look up!
+      skyHint: Look down into the hole.
       eggTitle: An egg on a cloud
-      eggHint: Grab it and put it down somewhere safe.
+      eggHint: "Pinch it to carry it, then set it down on the floor."
       feedTitle: Take a walk
       feedHint: "It eats the treats in your steps. {left} steps to grow."
       seedsHint: Pinch the glowing seeds to pick them up.
-      cloudTitle: Food is raining
-      cloudHint: Hold your hand under the cloud.
+      cloudTitle: Hold out your hand
+      cloudHint: "Palm up, under the little cloud."
       holdSeedsTitle: Keep your hand still
       holdSeedsHint: Your chick is coming to eat.
       fedTitle: It loves you!
@@ -3453,7 +3457,8 @@
     adultLengthCm: true
     spotlightHeightCm: true
     withBird: true
-    eggRiseSeconds: true
+    eggStartDepthCm: true
+    eggGlideSeconds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -3464,7 +3469,9 @@
       holeRadiusCm: !<float> 35.000000
       spotlightHeightCm: !<float> 230.000000
       withBird: false
-      eggRiseSeconds: 4.500000
+      eggRiseSeconds: !<float> 9.000000
+      eggStartDepthCm: !<float> 320.000000
+      eggGlideSeconds: !<float> 3.000000
   ScriptTypes:
     "":
       {}
