@@ -16,6 +16,7 @@ import { Prompts } from "../../Core/Scripts/Prompts"
 import { Sounds } from "../../Core/Scripts/Sounds"
 import { MemoryCourier } from "./MemoryCourier"
 import { Floor } from "../../Core/Scripts/Floor"
+import { SpatialMemoryArea } from "../../Memories/Scripts/SpatialMemoryArea"
 
 const ARC_STEP_DEG = 40 // between two pictures of the half circle
 const MAX_PAINTINGS = 8
@@ -172,6 +173,33 @@ export class MemoryMuseum extends BaseScriptComponent {
     print("[MemoryMuseum] open, " + list.length + " paintings")
   }
 
+  private addSpatialImage(root: SceneObject, photo: Texture): void {
+    const template = SpatialMemoryArea.template
+    if (!template || isNull(template) || !SpatialMemoryArea.hasToken()) return
+    try {
+      const sp = root.copyWholeHierarchy(template)
+      sp.name = "PaintingSpatialImage"
+      sp.enabled = true
+      const t = sp.getTransform()
+      t.setLocalPosition(new vec3(0, 0, 3))
+      t.setLocalRotation(quat.quatIdentity())
+      const scripts = sp.getComponents("Component.ScriptComponent") as any[]
+      for (const sc of scripts) {
+        if (sc && "camera" in sc && Head.object()) sc.camera = Head.object()
+      }
+      for (const sc of scripts) {
+        if (sc && typeof sc.setImage === "function" && typeof sc.getLoadStatus === "function") {
+          sc.setImage(photo)
+          print("[MemoryMuseum] spatializing a picture")
+          return
+        }
+      }
+      print("[MemoryMuseum] no Spatial Image component on the template")
+    } catch (e) {
+      print("[MemoryMuseum] Spatial Image failed: " + e)
+    }
+  }
+
   /** The half circle's middle is the wearer, a little below the eyes; its front is where they look. Returns its front point. */
   private placeArc(wall: SceneObject): vec3 {
     const fwd = Head.flatForward()
@@ -235,6 +263,8 @@ export class MemoryMuseum extends BaseScriptComponent {
       visual.mainMaterial = mat
     }
     this.removeInteraction(card)
+    // With a Snap token (SPECS): the picture also becomes a Spatial Image, just in front of the card.
+    if (photo) this.addSpatialImage(root, photo)
 
     // Touch: pinch from afar or poke.
     const collider = root.createComponent("Physics.ColliderComponent") as ColliderComponent

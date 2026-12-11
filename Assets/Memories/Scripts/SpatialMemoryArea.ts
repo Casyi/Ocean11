@@ -11,11 +11,21 @@ import { Head } from "../../Core/Scripts/Head"
 
 @component
 export class SpatialMemoryArea extends BaseScriptComponent {
+  /** The Spatial Image object to copy for the ending's pictures (null when there is none). */
+  static template: SceneObject | null = null
+
+  /** True when a Snap token is loaded, so Spatial Image can work (on SPECS only). */
+  static hasToken(): boolean {
+    const t = RemoteServiceGatewayCredentials.getApiToken(AvaliableApiTypes.Snap)
+    return !!t && t.indexOf("INSERT") < 0 && t.trim().length > 0
+  }
+
   @input
   @hint("The child object that holds the Spatial Image components")
   spatialImage: SceneObject
 
   onAwake(): void {
+    SpatialMemoryArea.template = this.spatialImage || null
     const camera = Head.object()
     const validator = this.spatialImage
       ? (this.spatialImage.getComponent(SpatialImageAngleValidator.getTypeName()) as SpatialImageAngleValidator)
