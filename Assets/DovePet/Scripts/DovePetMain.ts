@@ -250,11 +250,17 @@ export class DovePetMain extends BaseScriptComponent {
       this.hatch.comeBack()
       print("[DovePetMain] the dove comes back into view")
     }
+    const onLandOn = (spot: vec3) => {
+      this.hatch.comeBack(spot)
+      print("[DovePetMain] the dove comes to stand at " + spot.toString())
+    }
     GameBus.doveAway.add(onAway)
     GameBus.doveBack.add(onBack)
+    GameBus.doveLandOn.add(onLandOn)
     this.createEvent("OnDestroyEvent").bind(() => {
       GameBus.doveAway.remove(onAway)
       GameBus.doveBack.remove(onBack)
+      GameBus.doveLandOn.remove(onLandOn)
     })
     this.hatch.onLeadWaiting.add((w) => GameBus.doveWaiting.invoke(w))
     // C feeds the dove the pictures taken at each stop: it shows where the dove is, and it grows.

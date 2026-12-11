@@ -16,6 +16,7 @@
 import { IK } from "InteractionKit.lspkg/IK"
 import TrackedHand from "InteractionKit.lspkg/Providers/HandInputData/TrackedHand"
 import { InteractorInputType } from "InteractionKit.lspkg/Core/Interactor/Interactor"
+import { GameBus } from "../../Core/Scripts/GameBus"
 
 export interface GestureShot {
   gesture: string
@@ -242,7 +243,8 @@ export class PhotoGestureDetector extends BaseScriptComponent {
     this.trySetupHands()
     this.trySetupPalmTap()
 
-    if (!this.enabledFlag || this.mode === "none") {
+    // A stop that asks for the two-hand frame (the bread table) turns it on even when the mode is none.
+    if (!this.enabledFlag || (this.mode === "none" && !GameBus.photoToBird)) {
       this.resetAll()
       return
     }
@@ -278,6 +280,7 @@ export class PhotoGestureDetector extends BaseScriptComponent {
   }
 
   private wants(g: string): boolean {
+    if (GameBus.photoToBird && g === "frame") return true
     return this.mode === g || this.mode === "any"
   }
 

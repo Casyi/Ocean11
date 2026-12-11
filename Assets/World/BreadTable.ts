@@ -1,0 +1,385 @@
+// BreadTable.ts
+// The first place (stop 1): a table with a round bread on it. The wearer learns to STRETCH:
+// pinch the bread and pull, and it becomes a baguette (a Magritte bend of an everyday thing).
+// Then a POKE (learned on the egg) drops breadcrumbs on the table, and two or three sky-coloured
+// birds fly in to eat them. After a moment the stop is ready for the picture (onEating).
+//
+// Placeholder look until the 3D bread / baguette / table arrive: spheres squashed into shapes.
+//
+//   table.begin(spot, viewer, { onBaguette, onEating })   build it at spot (cm, world), facing viewer
+//   table.doveSpot()                                       where the pet dove stands on the table
+//   table.clear()                                          everything goes
+//
+// @inputs: sphereMesh, material (cloned and coloured per part).
+
+import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
+import { Floor } from "../Core/Scripts/Floor"
+import { Head } from "../Core/Scripts/Head"
+import { Pigeons, Pigeon } from "../Core/Scripts/Pigeons"
+import { Sounds } from "../Core/Scripts/Sounds"
+
+const TABLE_TOP_CM = 75 // table height above the floor
+const TOP_W = 90
+const TOP_D = 55
+const BREAD = new vec3(16, 9, 12) // round loaf (cm)
+const BAGUETTE = new vec3(58, 7, 8)
+const STRETCH_TO_BAGUETTE_CM = 18 // pull this far and it becomes a baguette
+const CRUMBS = 16
+const BIRDS = 3
+const BIRD_FLY_SEC = 2.6
+const EAT_BEFORE_READY_SEC = 3
+
+interface Bird {
+  obj: SceneObject
+  pigeon: Pigeon
+  from: vec3
+  ctrl: vec3
+  to: vec3
+  delay: number
+  landed: boolean
+  phase: number
+}
+
+interface Crumb {
+  obj: SceneObject
+  pos: vec3
+  vel: vec3
+  rest: boolean
+}
+
+@component
+export class BreadTable extends BaseScriptComponent {
+  @input
+  @hint("Sphere mesh (placeholder shapes)")
+  sphereMesh: RenderMesh
+
+  @input
+  @hint("A material to clone and colour per part")
+  material: Material
+
+  @input
+  @hint("TEST: build the table in front of you 2 s after start and play it through by itself")
+  testAtStart: boolean = false
+
+  private root: SceneObject | null = null
+  private bread: SceneObject | null = null
+  private breadBody: SceneObject | null = null
+  private stage = 0 // 0 none, 1 bread (stretch it), 2 turning into a baguette, 3 baguette (poke it), 4 crumbs and birds, 5 ready
+  private stageT = 0
+  private held = false
+  private grab: vec3 | null = null
+  private pull = 0
+  private wobble = 0
+  private wobbleVel = 0
+  private side = new vec3(1, 0, 0)
+  private toViewer = new vec3(0, 0, 1)
+  private topCenter = vec3.zero()
+  private birds: Bird[] = []
+  private crumbs: Crumb[] = []
+  private meshR = 1
+  private onBaguette: (() => void) | null = null
+  private onEating: (() => void) | null = null
+  private lastPoke = -10
+
+  onAwake(): void {
+    this.createEvent("OnStartEvent").bind(() => {
+      if (this.sphereMesh) {
+        const s = this.sphereMesh.aabbMax.sub(this.sphereMesh.aabbMin)
+        this.meshR = Math.max(0.0001, Math.max(s.x, s.y, s.z) / 2)
+      }
+      print("[BreadTable] ready")
+      if (this.testAtStart) this.runTest()
+    })
+    this.createEvent("UpdateEvent").bind(() => this.update())
+  }
+
+  /** Builds the table at `spot` (on the floor), its long side across the wearer's view. */
+  begin(spot: vec3, viewer: vec3, cb: { onBaguette?: () => void; onEating?: () => void } = {}): void {
+    this.clear()
+    if (!this.sphereMesh || !this.material) {
+      print("[BreadTable] no mesh or material")
+      return
+    }
+    this.onBaguette = cb.onBaguette || null
+    this.onEating = cb.onEating || null
+    let tv = new vec3(viewer.x - spot.x, 0, viewer.z - spot.z)
+    tv = tv.length > 1 ? tv.normalize() : new vec3(0, 0, 1)
+    this.toViewer = tv
+    this.side = vec3.up().cross(tv).normalize()
+    const floorY = Floor.below(spot).y
+    const root = global.scene.createSceneObject("BreadTable")
+    root.setParent(this.getSceneObject())
+    root.getTransform().setWorldPosition(new vec3(spot.x, floorY, spot.z))
+    // Long side across the view: local X = side, local Z = toward the wearer.
+    root.getTransform().setWorldRotation(quat.lookAt(tv, vec3.up()))
+    this.root = root
+    const wood = new vec4(0.62, 0.45, 0.3, 1)
+    this.part(root, "TableTop", new vec3(0, TABLE_TOP_CM - 2, 0), new vec3(TOP_W, 4, TOP_D), wood)
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      this.part(root, "Leg", new vec3(x * (TOP_W / 2 - 8), (TABLE_TOP_CM - 4) / 2, z * (TOP_D / 2 - 8)), new vec3(4, TABLE_TOP_CM - 4, 4), wood.uniformScale(0.85))
+    }
+    this.topCenter = new vec3(spot.x, floorY + TABLE_TOP_CM, spot.z)
+    // The bread: a round loaf on the middle of the table, poke- and pinch-able.
+    const bread = global.scene.createSceneObject("Bread")
+    bread.setParent(root)
+    bread.getTransform().setLocalPosition(new vec3(0, TABLE_TOP_CM + BREAD.y / 2, 0))
+    this.breadBody = this.part(bread, "BreadBody", vec3.zero(), BREAD, new vec4(0.85, 0.6, 0.3, 1))
+    const col = bread.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const shape = Shape.createBoxShape()
+    shape.size = new vec3(BAGUETTE.x + 6, 16, 16)
+    col.shape = shape
+    const inter = bread.createComponent(Interactable.getTypeName()) as Interactable
+    inter.targetingMode = 7 // direct, indirect and poke
+    inter.colliders = [col]
+    inter.onTriggerStart.add((e) => this.press(e))
+    inter.onTriggerUpdate.add((e) => {
+      if (!this.held || this.stage !== 1) return
+      const p = this.handPoint(e)
+      if (p && this.grab) this.pull = Math.abs(p.sub(this.grab).dot(this.side)) + 0.5 * p.sub(this.grab).length
+    })
+    const release = () => {
+      if (!this.held) return
+      this.held = false
+      if (this.stage === 1) {
+        this.wobble = this.pull
+        this.wobbleVel = 0
+        this.pull = 0
+      }
+    }
+    inter.onTriggerEnd.add(release)
+    inter.onTriggerCanceled.add(release)
+    this.bread = bread
+    this.stage = 1
+    this.stageT = 0
+    print("[BreadTable] a table with a bread at " + this.topCenter.toString())
+  }
+
+  /** Where the pet dove stands: on the table, at the end near the wearer's left. */
+  doveSpot(): vec3 {
+    return this.topCenter.add(this.side.uniformScale(-TOP_W * 0.32)).add(this.toViewer.uniformScale(6))
+  }
+
+  isReady(): boolean {
+    return this.stage >= 5
+  }
+
+  isActive(): boolean {
+    return this.stage > 0
+  }
+
+  clear(): void {
+    if (this.root && !isNull(this.root)) this.root.destroy()
+    this.root = null
+    this.bread = null
+    this.breadBody = null
+    this.birds = []
+    this.crumbs = []
+    this.stage = 0
+    this.held = false
+  }
+
+  /** A pinch (stretch) on the bread, or a poke on the baguette. */
+  private press(e: any): void {
+    const now = getTime()
+    if (this.stage === 1) {
+      this.held = true
+      this.grab = this.handPoint(e) || (this.bread ? this.bread.getTransform().getWorldPosition() : null)
+      this.pull = 0
+      Sounds.play("egg_select", this.topCenter)
+      return
+    }
+    if (this.stage === 3) {
+      if (now - this.lastPoke < 0.4) return
+      this.lastPoke = now
+      this.dropCrumbs()
+    }
+  }
+
+  /** Stretched far enough: the loaf becomes a baguette. */
+  private becomeBaguette(): void {
+    this.stage = 2
+    this.stageT = 0
+    this.held = false
+    Sounds.play("hatch_pop", this.topCenter)
+    print("[BreadTable] the bread is a baguette now")
+  }
+
+  private dropCrumbs(): void {
+    this.stage = 4
+    this.stageT = 0
+    Sounds.play("egg_crack", this.topCenter)
+    const top = this.topCenter.y
+    for (let i = 0; i < CRUMBS; i++) {
+      const along = (Math.random() - 0.5) * BAGUETTE.x
+      const p = this.topCenter.add(this.side.uniformScale(along)).add(new vec3(0, BAGUETTE.y, 0))
+      const out = this.toViewer.uniformScale((Math.random() - 0.3) * 60).add(this.side.uniformScale((Math.random() - 0.5) * 40))
+      const o = this.part(this.root!, "Crumb", vec3.zero(), new vec3(1.6, 1.2, 1.4).uniformScale(0.8 + Math.random() * 0.6), new vec4(0.9, 0.7, 0.4, 1))
+      o.getTransform().setWorldPosition(p)
+      this.crumbs.push({ obj: o, pos: p, vel: out.add(new vec3(0, 60 + Math.random() * 40, 0)), rest: false })
+    }
+    // Sky birds come to eat: from up and away, landing around the crumbs.
+    for (let i = 0; i < BIRDS; i++) {
+      const o = global.scene.createSceneObject("TableBird" + i)
+      o.setParent(this.root!)
+      const p = Pigeons.dress(o, { lengthCm: 24 + 4 * Math.random(), growth: 1, clip: "Flap", name: "TableBird", sky: true })
+      if (!p) {
+        o.destroy()
+        continue
+      }
+      const s = i - (BIRDS - 1) / 2
+      const to = new vec3(this.topCenter.x, top, this.topCenter.z)
+        .add(this.side.uniformScale(s * 22 + 8))
+        .add(this.toViewer.uniformScale(i % 2 === 0 ? 12 : -10))
+      const from = to.add(this.side.uniformScale((s >= 0 ? 1 : -1) * 260)).add(this.toViewer.uniformScale(-200)).add(new vec3(0, 180, 0))
+      const ctrl = vec3.lerp(from, to, 0.5).add(new vec3(0, 60, 0))
+      o.getTransform().setWorldPosition(from)
+      this.birds.push({ obj: o, pigeon: p, from, ctrl, to, delay: 0.5 + 0.45 * i, landed: false, phase: Math.random() * 6 })
+    }
+    print("[BreadTable] crumbs, and " + this.birds.length + " sky birds come to eat")
+  }
+
+  private update(): void {
+    if (this.stage === 0 || !this.root || isNull(this.root)) return
+    const dt = Math.min(0.05, getDeltaTime())
+    const now = getTime()
+    this.stageT += dt
+    const bt = this.breadBody ? this.breadBody.getTransform() : null
+    if (this.stage === 1 && bt) {
+      // Stretch: longer along the table while pulled, a springy wobble back when let go.
+      let len = 0
+      if (this.held) len = Math.min(STRETCH_TO_BAGUETTE_CM * 1.2, this.pull)
+      else {
+        this.wobbleVel += (-90 * this.wobble) * dt
+        this.wobbleVel *= 1 - 5 * dt
+        this.wobble += this.wobbleVel * dt
+        len = this.wobble
+      }
+      const k = 1 + len / BREAD.x
+      bt.setLocalScale(this.scaleFor(new vec3(BREAD.x * k, BREAD.y / Math.sqrt(k), BREAD.z / Math.sqrt(k))))
+      if (this.held && this.pull >= STRETCH_TO_BAGUETTE_CM) this.becomeBaguette()
+    } else if (this.stage === 2 && bt) {
+      // Loaf -> baguette, with a little overshoot.
+      const u = Math.min(1, this.stageT / 0.6)
+      const e = 1 + 1.15 * Math.pow(u - 1, 3) + 0.15 * Math.pow(u - 1, 2)
+      const sz = vec3.lerp(BREAD, BAGUETTE, Math.min(1.08, e))
+      bt.setLocalScale(this.scaleFor(sz))
+      if (this.bread) this.bread.getTransform().setLocalPosition(new vec3(0, TABLE_TOP_CM + sz.y / 2, 0))
+      if (u >= 1) {
+        bt.setLocalScale(this.scaleFor(BAGUETTE))
+        this.stage = 3
+        this.stageT = 0
+        if (this.onBaguette) this.onBaguette()
+      }
+    }
+    // Crumbs fall and settle on the table (or the floor past its edge).
+    const top = this.topCenter.y
+    for (const c of this.crumbs) {
+      if (c.rest || isNull(c.obj)) continue
+      c.vel = c.vel.add(new vec3(0, -600 * dt, 0)).uniformScale(1 - 1.2 * dt)
+      c.pos = c.pos.add(c.vel.uniformScale(dt))
+      const off = c.pos.sub(this.topCenter)
+      const onTable = Math.abs(off.dot(this.side)) < TOP_W / 2 && Math.abs(off.dot(this.toViewer)) < TOP_D / 2
+      const restY = onTable ? top + 0.6 : Floor.below(c.pos).y + 0.6
+      if (c.pos.y <= restY && c.vel.y < 0) {
+        c.pos = new vec3(c.pos.x, restY, c.pos.z)
+        c.vel = new vec3(c.vel.x * 0.4, -c.vel.y * 0.25, c.vel.z * 0.4)
+        if (Math.abs(c.vel.y) < 8) c.rest = true
+      }
+      c.obj.getTransform().setWorldPosition(c.pos)
+    }
+    // Birds: fly in, land, then peck at the crumbs.
+    let landed = 0
+    for (const b of this.birds) {
+      if (isNull(b.obj)) continue
+      const t = this.stageT - b.delay
+      const tr = b.obj.getTransform()
+      if (t < 0) continue
+      if (!b.landed) {
+        const u = Math.min(1, t / BIRD_FLY_SEC)
+        const e = u * u * (3 - 2 * u)
+        const a = vec3.lerp(b.from, b.ctrl, e)
+        const p = vec3.lerp(a, vec3.lerp(b.ctrl, b.to, e), e)
+        const dir = p.sub(tr.getWorldPosition())
+        tr.setWorldPosition(p)
+        if (dir.length > 0.01) tr.setWorldRotation(quat.lookAt(new vec3(dir.x, 0, dir.z).length > 0.01 ? new vec3(dir.x, 0, dir.z).normalize() : this.side, vec3.up()))
+        if (u >= 1) {
+          b.landed = true
+          b.pigeon.play("Idle")
+          Sounds.play("chick_chirp", b.to)
+        }
+      } else {
+        landed++
+        // Peck: a quick dip forward now and then, turning a little toward the crumbs.
+        const k = Math.max(0, Math.sin(now * 5 + b.phase))
+        const dip = Math.pow(k, 6)
+        const yaw = Math.sin(now * 0.7 + b.phase) * 0.8
+        const face = quat.angleAxis(yaw, vec3.up()).multiplyVec3(this.toViewer.uniformScale(-1))
+        tr.setWorldRotation(quat.lookAt(face, vec3.up()).multiply(quat.angleAxis(dip * 0.7, vec3.right())))
+        tr.setWorldPosition(b.to.add(new vec3(0, -dip * 1.2, 0)))
+      }
+    }
+    if (this.stage === 4 && this.birds.length > 0 && landed === this.birds.length) {
+      if (this.stageT > BIRD_FLY_SEC + 0.5 * BIRDS + EAT_BEFORE_READY_SEC) {
+        this.stage = 5
+        print("[BreadTable] the birds are eating: ready for the picture")
+        if (this.onEating) this.onEating()
+      }
+    } else if (this.stage === 4 && this.birds.length === 0 && this.stageT > 2) {
+      this.stage = 5
+      if (this.onEating) this.onEating()
+    }
+  }
+
+  /** A local scale that makes the sphere mesh this size in cm. */
+  private scaleFor(sizeCm: vec3): vec3 {
+    const k = 1 / (2 * this.meshR)
+    return new vec3(sizeCm.x * k, sizeCm.y * k, sizeCm.z * k)
+  }
+
+  private part(parent: SceneObject, name: string, localPos: vec3, sizeCm: vec3, color: vec4): SceneObject {
+    const o = global.scene.createSceneObject(name)
+    o.setParent(parent)
+    const v = o.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    v.mesh = this.sphereMesh
+    const m = this.material.clone()
+    try {
+      m.mainPass.baseColor = color
+    } catch (e) {}
+    v.mainMaterial = m
+    o.getTransform().setLocalPosition(localPos)
+    o.getTransform().setLocalScale(this.scaleFor(sizeCm))
+    return o
+  }
+
+  private handPoint(e: any): vec3 | null {
+    const it = e && e.interactor
+    if (!it) return null
+    if (it.planecastPoint) return it.planecastPoint
+    if (it.endPoint) return it.endPoint
+    if (it.targetHitInfo && it.targetHitInfo.hit) return it.targetHitInfo.hit.position
+    return null
+  }
+
+  /** Builds the table in front, stretches the bread, pokes the baguette: all by itself. */
+  private runTest(): void {
+    const ev = this.createEvent("DelayedCallbackEvent")
+    let step = 0
+    ev.bind(() => {
+      step++
+      if (step === 1) {
+        this.begin(Floor.below(Head.inFront(130, 0, 0)), Head.position(), {
+          onBaguette: () => print("[BreadTable] TEST: baguette"),
+          onEating: () => print("[BreadTable] TEST: eating, ready"),
+        })
+        ev.reset(1.5)
+      } else if (step === 2) {
+        this.held = true
+        this.pull = STRETCH_TO_BAGUETTE_CM + 1
+        ev.reset(2)
+      } else if (step === 3) {
+        this.press(null)
+      }
+    })
+    ev.reset(2)
+  }
+}

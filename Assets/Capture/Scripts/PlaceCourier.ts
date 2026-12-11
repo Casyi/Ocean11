@@ -22,6 +22,7 @@ import { Floor } from "../../Core/Scripts/Floor"
 import { PhotoCta } from "./PhotoCta"
 import { MagritteSpheres } from "../../World/MagritteSpheres"
 import { AppleInTheWay } from "../../WalkExperience/AppleInTheWay"
+import { BreadTable } from "../../World/BreadTable"
 
 const ARRIVE_SEC = 4.5
 const LEAVE_SEC = 3.5
@@ -129,6 +130,11 @@ export class PlaceCourier extends BaseScriptComponent {
   @allowUndefined
   @hint("Magritte objects: one appears at each place the dove leads to (discover it, then the dove leads on)")
   magritte: MagritteSpheres
+
+  @input
+  @allowUndefined
+  @hint("The first place: a table with a bread to stretch into a baguette, then poke for the birds")
+  breadTable: BreadTable
 
   @input
   @hint("Farthest a place may be, cm: close to the wearer, so it is never in or past a wall.")
@@ -521,7 +527,26 @@ export class PlaceCourier extends BaseScriptComponent {
     this.arrivedAt = now
     this.playedAt = -1
     const stop = this.doveLeads ? this.stopKind() : "photo"
-    if (stop === "apple" && this.apple) {
+    GameBus.photoToBird = false
+    if (stop === "float" && this.breadTable) {
+      // Stop 1 teaches STRETCH: a bread on a table; pull it into a baguette, poke it (crumbs),
+      // the sky birds come to eat, then the dove lands on the table and asks for a picture.
+      GameBus.photoToBird = true
+      const spot = this.placeSpot
+      this.breadTable.begin(spot, eye, {
+        onBaguette: () => {
+          Prompts.focusOn(() => spot)
+          Prompts.show("A baguette!", "Now poke it")
+        },
+        onEating: () => {
+          this.playedAt = getTime()
+          GameBus.doveLandOn.invoke(this.breadTable.doveSpot())
+          Sounds.play("chick_chirp", spot)
+        },
+      })
+      Prompts.focusOn(() => spot)
+      Prompts.show("A bread on a table", "Pinch it and pull, to stretch it")
+    } else if (stop === "apple" && this.apple) {
       Prompts.focusOn(() => this.placeSpot)
       Prompts.show("An apple is in the way", "Push it, hit it, or pinch and pull it")
     } else if ((stop === "float" || stop === "sky") && this.magritte) {
@@ -552,6 +577,13 @@ export class PlaceCourier extends BaseScriptComponent {
     if (this.stopKind() === "apple" && this.apple && this.playedAt < 0 && this.apple.isTriggered()) this.playedAt = now
     const wait = this.stopKind() === "apple" ? this.moveOnAfterPlay + 8 : this.moveOnAfterPlay
     const played = this.playedAt >= 0 && now - this.playedAt > wait
+    const bread = this.stopKind() === "float" && this.breadTable && this.breadTable.isActive()
+    if (bread) {
+      // The bread stop goes at the wearer's pace: the picture comes once the birds are eating.
+      if (this.askedPhotoAt < 0 && this.breadTable.isReady() && now - this.playedAt > 2) this.askPhoto(now)
+      if (this.askedPhotoAt >= 0 && now - this.askedPhotoAt > this.moveOnAnyway + 30) this.decide(now, false)
+      return
+    }
     if (this.askedPhotoAt < 0 && (played || now - this.arrivedAt > 20)) this.askPhoto(now)
     // Nobody takes the picture: the dove leads on anyway after a while.
     if (now - this.arrivedAt > this.moveOnAnyway + 15) this.decide(now, false)
@@ -561,6 +593,11 @@ export class PlaceCourier extends BaseScriptComponent {
     this.askedPhotoAt = now
     Prompts.focusOn(() => this.placeSpot)
     const k = this.stopKind()
+    if (k === "float" && this.breadTable && this.breadTable.isActive()) {
+      Prompts.show("Let's take a photo!", "Make a frame with both hands")
+      this.log("asking for a picture (two-hand frame)")
+      return
+    }
     const title = k === "apple" ? "Hide a face behind the apple" : k === "sky" ? "Catch the sky in a picture" : "Photograph the impossible"
     Prompts.show(title, "Then turn your left palm to you and poke Photo. Your dove eats pictures.")
     this.log("asking for a picture")
@@ -622,12 +659,16 @@ export class PlaceCourier extends BaseScriptComponent {
 
   /** The stop is over: its things go, the dove grows if it ate the picture, then the choice. */
   private decide(now: number, ate: boolean) {
+    const asBird = GameBus.photoToBird
     if (this.stopKind() === "apple" && this.apple) this.apple.goAway()
     if (this.magritte) this.magritte.clearAll()
+    if (this.breadTable && this.breadTable.isActive()) this.breadTable.clear()
+    GameBus.photoToBird = false
     if (ate) {
       GameBus.doveGrow.invoke(this.visits + 1)
       Prompts.focusOn(null)
-      Prompts.flash("Your dove ate your picture", "Look, it grew!", 3)
+      if (asBird) Prompts.flash("Your picture became a bird", "It is a memory now. Your dove grew!", 4)
+      else Prompts.flash("Your dove ate your picture", "Look, it grew!", 3)
     }
     this.decideAt = now + (ate ? 3.5 : 0.5)
     this.choiceShown = false

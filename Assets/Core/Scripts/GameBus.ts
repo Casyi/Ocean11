@@ -130,6 +130,8 @@ class GameBusImpl {
   readonly doveAway = new BusEvent<void>()
   /** C -> A: the dove flies back into view and hovers in front of the wearer (to eat the picture). */
   readonly doveBack = new BusEvent<void>()
+  /** C -> A: the dove flies back and stands at this spot (e.g. on the bread table) facing the wearer. */
+  readonly doveLandOn = new BusEvent<vec3>()
   /** A -> C: while leading, true when the dove stops to wait for the wearer. */
   readonly doveWaiting = new BusEvent<boolean>()
   /** C: the wearer took the picture from the sky dove's beak (storyboard 14): open this place (D). */
@@ -138,6 +140,8 @@ class GameBusImpl {
   readonly doveGrow = new BusEvent<number>()
   /** A: where the pet dove is now (A sets it when the dove hatches; null before that). */
   dovePosition: (() => vec3 | null) | null = null
+  /** Set by C at a stop: the kept picture turns into a sky bird (a memory) instead of feeding the dove. */
+  photoToBird = false
 
   // ---- Sent by area C ----
   readonly onPhotoTaken = new BusEvent<PhotoTakenArgs>()

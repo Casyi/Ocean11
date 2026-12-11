@@ -324,6 +324,7 @@
     []
   Components:
     - !<own> 6c115daf-0938-4a27-b758-8d8171557f1b
+    - !<own> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
 - !<SceneObject/03e5d190-5009-4724-a2a6-73358244de01>
   PrefabRemaps:
     []
@@ -2266,6 +2267,24 @@
     []
   Components:
     []
+- !<ScriptComponent/641f0d5a-ea05-4c58-a5ef-6354f78966bb>
+  PrefabRemaps:
+    []
+  Name: BreadTable
+  Enabled: true
+  ScriptAsset: !<reference> b760ae8c-9fe8-4d8e-92bc-4455902780ec
+  ScriptInputsDefault:
+    testAtStart: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      sphereMesh: !<reference.RenderMesh> ee06c70a-ca3f-459c-8883-dcfcac1553d2
+      material: !<reference.Material> 55a21c28-096f-45d1-9ad8-461c21d3a3cd
+      testAtStart: false
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/6421310e-0c16-4a12-849a-006eff40d808>
   PrefabRemaps:
     []
@@ -2321,9 +2340,10 @@
       doveLeads: true
       leadDelaySeconds: !<float> 12.000000
       magritte: !<MappingBased.AssignableType_1> 6c115daf-0938-4a27-b758-8d8171557f1b
+      breadTable: !<MappingBased.AssignableType_2> 641f0d5a-ea05-4c58-a5ef-6354f78966bb
       maxPlaceCm: !<float> 150.000000
       roomRadiusCm: !<float> 250.000000
-      apple: !<MappingBased.AssignableType_2> e8fc1af5-d8e6-400e-90ca-fc430936315b
+      apple: !<MappingBased.AssignableType_3> e8fc1af5-d8e6-400e-90ca-fc430936315b
       moveOnAfterPlay: !<float> 6.000000
       moveOnAnyway: !<float> 45.000000
       testLeadAfter: !<float> 0.000000

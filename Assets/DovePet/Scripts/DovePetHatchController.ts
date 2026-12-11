@@ -669,7 +669,8 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   /** Back into view: it flies to just in front of the wearer and hovers there, facing them. */
-  comeBack(): void {
+  comeBack(spot: vec3 | null = null): void {
+    this.backSpot = spot
     if (!this.wired || this.stage !== Stage.DoveIdle) return
     if (this.leadPhase === 0) {
       this.leadPhase = 4
@@ -684,7 +685,10 @@ export class DovePetHatchController extends BaseScriptComponent {
   }
 
   /** In front of the wearer, a little below the eyes (where the dove waits to eat the picture). */
+  private backSpot: vec3 | null = null
+
   private frontSpot(): vec3 {
+    if (this.backSpot) return this.backSpot
     const v = this.viewerPos()
     if (v === null) return this.dovePos
     const f = Head.forward()
@@ -760,7 +764,9 @@ export class DovePetHatchController extends BaseScriptComponent {
       if (viewer !== null) faceYaw = this.yawToward(pos, viewer, this.doveFrontIsPlusZ)
       roll = 5 * Math.sin(now * 20)
       this.dovePos = pos
-      pos = pos.add(new vec3(0, 1.5 * Math.sin(now * 6), 0))
+      // Standing on a spot (the table): still, no hover bob.
+      if (!this.backSpot || u < 1) pos = pos.add(new vec3(0, 1.5 * Math.sin(now * 6), 0))
+      else roll = 0
     } else {
       const u = Math.min(1, (now - this.leadStart) / LEAD_LAND_SEC)
       const e = u * u * (3 - 2 * u)
