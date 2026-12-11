@@ -131,6 +131,10 @@ export class PlaceCourier extends BaseScriptComponent {
   maxPlaceCm: number = 450
 
   @input
+  @hint("Every place stays within this distance of where the floor broke, cm (keeps the walk inside the room)")
+  roomRadiusCm: number = 250
+
+  @input
   @allowUndefined
   @hint("Scobel's apple (Wait For Stop on): it waits at the second stop and gets in your way")
   apple: AppleInTheWay
@@ -398,32 +402,40 @@ export class PlaceCourier extends BaseScriptComponent {
 
   private showPlace(head: Transform, now: number) {
     if (now - this.lastProbe > 2) this.probe(head, now)
-    // Most room wins; ahead is preferred, turning round costs a little.
+    // Every place stays near the spot where the floor broke (inside the room, as the wearer chose
+    // it), never past a wall the rays found, and never in the sky hole. Ahead is preferred.
     const far = Math.max(PLACE_NEAREST_CM, this.maxPlaceCm || PLACE_MAX_CM)
+    const eye = head.getWorldPosition()
+    const home = this.holeCenter
+    const radius = Math.max(150, this.roomRadiusCm || 250)
+    const fits = (p: vec3): boolean => {
+      if (!home) return true
+      const d = new vec3(p.x - home.x, 0, p.z - home.z).length
+      return d <= radius && d >= 120
+    }
     let best = 0
+    let bestDist = PLACE_NEAREST_CM
     let bestScore = -1e9
     PROBE_DEG.forEach((deg, i) => {
-      const room = Math.min(this.free[i] - WALL_GAP_CM, far)
-      const score = room - Math.abs(deg) * 0.8
+      const dir = quat.angleAxis((deg * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
+      let d = Math.min(far, this.free[i] - WALL_GAP_CM)
+      while (d >= PLACE_NEAREST_CM && !fits(eye.add(dir.uniformScale(d)))) d -= 20
+      const ok = d >= PLACE_NEAREST_CM
+      const score = (ok ? d : -1000) - Math.abs(deg) * 0.8
       if (score > bestScore) {
         bestScore = score
         best = i
+        bestDist = ok ? d : PLACE_NEAREST_CM
       }
     })
-    // Never past a wall: the place stays WALL_GAP_CM short of the nearest hit in that direction.
-    const room = this.free[best] - WALL_GAP_CM
-    const dist = Math.max(PLACE_NEAREST_CM, Math.min(far, room, Math.max(PLACE_MIN_CM, room)))
+    const dist = bestDist
     const dir = quat.angleAxis((PROBE_DEG[best] * Math.PI) / 180, vec3.up()).multiplyVec3(this.probeFwd)
-    const eye = head.getWorldPosition()
     this.placeSpot = Floor.below(eye.add(dir.uniformScale(dist)))
-    // Never in (or on the rim of) the sky hole.
-    if (this.holeCenter) {
-      const c = this.holeCenter
-      const off = new vec3(this.placeSpot.x - c.x, 0, this.placeSpot.z - c.z)
-      if (off.length < 120) {
-        const u = off.length > 1 ? off.normalize() : dir
-        this.placeSpot = Floor.below(new vec3(c.x + u.x * 120, eye.y, c.z + u.z * 120))
-      }
+    if (home && !fits(this.placeSpot)) {
+      // Nothing fitted from here: a spot on the circle around home, on the wearer's side.
+      const away = new vec3(eye.x - home.x, 0, eye.z - home.z)
+      const u = away.length > 1 ? away.normalize() : dir
+      this.placeSpot = Floor.below(new vec3(home.x + u.x * 170, eye.y, home.z + u.z * 170))
     }
     this.walkHint = ""
     this.log("free space " + this.free.map((d, i) => PROBE_DEG[i] + "deg:" + d.toFixed(0)).join(" ") + " -> " + PROBE_DEG[best] + "deg, " + dist.toFixed(0) + " cm")

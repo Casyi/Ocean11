@@ -2279,6 +2279,7 @@
     doveLengthCm: true
     doveLeads: true
     leadDelaySeconds: true
+    roomRadiusCm: true
     moveOnAfterPlay: true
     moveOnAnyway: true
     testLeadAfter: true
@@ -2316,6 +2317,7 @@
       leadDelaySeconds: !<float> 12.000000
       magritte: !<MappingBased.AssignableType_1> 6c115daf-0938-4a27-b758-8d8171557f1b
       maxPlaceCm: !<float> 300.000000
+      roomRadiusCm: !<float> 250.000000
       apple: !<MappingBased.AssignableType_2> e8fc1af5-d8e6-400e-90ca-fc430936315b
       moveOnAfterPlay: !<float> 6.000000
       moveOnAnyway: !<float> 45.000000
