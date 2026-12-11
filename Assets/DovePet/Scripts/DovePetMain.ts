@@ -14,7 +14,7 @@ import { GameBus } from "../../Core/Scripts/GameBus"
 import { Sounds } from "../../Core/Scripts/Sounds"
 import { DovePetSkyHole } from "./DovePetSkyHole"
 import { DovePetTreatTrail, TreatProgress } from "./DovePetTreatTrail"
-import { DovePetHandSeeds, makePuffCloud } from "./DovePetHandSeeds"
+import { DovePetHandSeeds } from "./DovePetHandSeeds"
 import { makePillowCloud, reshapePillowCloud } from "./PillowCloud"
 import { Floor } from "../../Core/Scripts/Floor"
 import { DovePetPhase, DovePetState } from "./DovePetState"
@@ -599,39 +599,13 @@ export class DovePetMain extends BaseScriptComponent {
     // The egg is brought to a spot floating in front of the wearer at chest height (storyboard
     // step 4), not onto the floor by the hole, so it is always in view and in reach.
     this.introEggRest = this.picker.placeSingleOnSurface(this.introElement, this.floatSpot(), this.viewerPosition())
-    this.putEggOnCloud(this.picker.getEggObject(this.introElement))
-    // The clouds of the opening are the same painterly pillows as the egg's.
-    if (this.eggPillowMaterial) {
-      const tex = this.eggCloudTexture ? this.eggCloudTexture : null
-      const mat = this.eggPillowMaterial
-      this.skyHole.cloudWidthCm = this.eggCloudWidthCm || 17
-      this.skyHole.makeCloud = (parent: SceneObject, w: number, name: string) => makePillowCloud(parent, tex, mat, w, name)
-    }
+    // No cloud under the egg any more (Justin, 11 Dec): just the egg, its colour in full view.
+    if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.destroy()
+    this.eggCloud = null
     this.skyHole.deliver(this.picker.getEggObject(this.introElement), this.introEggRest)
     // Step 3: the egg is let go down in the sky (once the wearer sees it there).
     const egg = this.picker.getEggObject(this.introElement)
     this.voiceSay(3, () => egg.getTransform().getWorldPosition())
-  }
-
-  /** A fluffy cloud under the egg: it rises on it, and is carried and set down with it. */
-  private putEggOnCloud(egg: SceneObject): void {
-    if (this.eggCloud !== null && !isNull(this.eggCloud)) this.eggCloud.destroy()
-    this.eggCloud = null
-    if (this.eggPillowMaterial) {
-      // A small painterly pillow the egg sits in, sized in world cm (the egg slot is scaled).
-      const tex = this.eggCloudTexture ? this.eggCloudTexture : null
-      this.eggCloud = makePillowCloud(egg, tex, this.eggPillowMaterial, this.eggCloudWidthCm || 17, "EggCloud")
-      return
-    }
-    const mat = this.eggCloudMaterial ? this.eggCloudMaterial : !isNull(this.handSeeds) ? this.handSeeds.baseMaterial : null
-    if (!mat) return
-    const c = makePuffCloud(egg, mat, "EggCloud")
-    // The puffs reach about 8.4 units up: sink the cloud by its own height so the egg sits ON
-    // top of it, in plain view (on SPECS it was buried inside the cloud).
-    const k = this.eggCloudScale || 1.5
-    c.getTransform().setLocalPosition(new vec3(0, -(8.4 * k - 2), 0))
-    c.getTransform().setLocalScale(vec3.one().uniformScale(k))
-    this.eggCloud = c
   }
 
   private handleEggDelivered(): void {
