@@ -84,6 +84,21 @@ export class BreadTable extends BaseScriptComponent {
 
   @input
   @allowUndefined
+  @hint("The wine glass model (see-through glass is put on it)")
+  glassPrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
+  @hint("The bottle model")
+  bottlePrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
+  @hint("A gilded picture frame around the floating square of sky")
+  framePrefab: ObjectPrefab
+
+  @input
+  @allowUndefined
   @hint("Sky picture for the water in the bottle and the glass")
   skyTexture: Texture
 
@@ -165,13 +180,20 @@ export class BreadTable extends BaseScriptComponent {
     const bottle = global.scene.createSceneObject("SkyBottle")
     bottle.setParent(root)
     mesh(bottle, "BottleSky", SkyWater.lathe(BOTTLE_SKY), sky)
-    mesh(bottle, "BottleGlass", SkyWater.lathe(BOTTLE_GLASS), glassMat)
+    if (this.bottlePrefab) this.glassModel(bottle, this.bottlePrefab, new vec3(9, BOTTLE_TOP, 9), glassMat)
+    else mesh(bottle, "BottleGlass", SkyWater.lathe(BOTTLE_GLASS), glassMat)
     bottle.getTransform().setLocalPosition(new vec3(TOP_W * 0.32, TABLE_TOP_CM, -TOP_D * 0.22))
     this.bottle = bottle
     // The portal: a floating square of sky above the glass; sky water pours out of its lower corner.
     const portal = global.scene.createSceneObject("SkyPortal")
     portal.setParent(root)
     mesh(portal, "PortalSky", SkyWater.square(PORTAL_CM), sky)
+    if (this.framePrefab) {
+      // A gilded picture frame around the square of sky: a painting that pours.
+      const f = global.scene.createSceneObject("PortalFrame")
+      f.setParent(portal)
+      this.fitFlat(f, this.framePrefab, PORTAL_CM * 1.32)
+    }
     this.portal = portal
     // The glass, at the front right of the table, nearer the wearer.
     const glass = global.scene.createSceneObject("SkyGlass")
@@ -179,7 +201,8 @@ export class BreadTable extends BaseScriptComponent {
     glass.getTransform().setLocalPosition(new vec3(TOP_W * 0.14, TABLE_TOP_CM, TOP_D * 0.18))
     const water = mesh(glass, "GlassSky", SkyWater.lathe(GLASS_SKY), sky)
     water.getTransform().setLocalPosition(new vec3(0, GLASS_SKY_BASE, 0))
-    mesh(glass, "GlassShell", SkyWater.lathe(GLASS_SHELL), glassMat)
+    if (this.glassPrefab) this.glassModel(glass, this.glassPrefab, new vec3(8, 15.2, 8), glassMat)
+    else mesh(glass, "GlassShell", SkyWater.lathe(GLASS_SHELL), glassMat)
     const col = glass.createComponent("Physics.ColliderComponent") as ColliderComponent
     const shape = Shape.createBoxShape()
     shape.size = new vec3(14, 22, 14)
@@ -652,6 +675,60 @@ export class BreadTable extends BaseScriptComponent {
 
   /** Puts the prefab inside `holder`, stretched to fill a box of `size` (holder space; centred, or
    *  standing on y = 0 when `standing`). Long axis of the model goes along X. */
+  /** A glass model (the wine glass, the bottle), standing in `size`, in see-through glass. */
+  private glassModel(parent: SceneObject, prefab: ObjectPrefab, size: vec3, mat: Material): void {
+    const h = global.scene.createSceneObject("GlassModel")
+    h.setParent(parent)
+    this.fitModel(h, prefab, size, true)
+    const visit = (o: SceneObject) => {
+      const vs = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+      for (const v of vs) v.mainMaterial = mat
+      for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i))
+    }
+    visit(h)
+  }
+
+  /** A flat model (the picture frame) turned to lie in the XY plane, facing +Z, sizeCm across. */
+  private fitFlat(holder: SceneObject, prefab: ObjectPrefab, sizeCm: number): void {
+    const wrap = global.scene.createSceneObject("Flat")
+    wrap.setParent(holder)
+    const inst = prefab.instantiate(wrap)
+    const box = (): vec3[] => {
+      let lo = new vec3(1e9, 1e9, 1e9)
+      let hi = new vec3(-1e9, -1e9, -1e9)
+      const inv = holder.getTransform().getInvertedWorldTransform()
+      const visit = (o: SceneObject) => {
+        const vs = o.getComponents("Component.RenderMeshVisual") as RenderMeshVisual[]
+        for (const v of vs) {
+          if (!v.mesh) continue
+          const m = inv.mult(o.getTransform().getWorldTransform())
+          const a = v.mesh.aabbMin
+          const b = v.mesh.aabbMax
+          for (let k = 0; k < 8; k++) {
+            const c = m.multiplyPoint(new vec3(k & 1 ? b.x : a.x, k & 2 ? b.y : a.y, k & 4 ? b.z : a.z))
+            lo = new vec3(Math.min(lo.x, c.x), Math.min(lo.y, c.y), Math.min(lo.z, c.z))
+            hi = new vec3(Math.max(hi.x, c.x), Math.max(hi.y, c.y), Math.max(hi.z, c.z))
+          }
+        }
+        for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i))
+      }
+      visit(inst)
+      return [lo, hi]
+    }
+    let [lo, hi] = box()
+    if (lo.x > hi.x) return
+    let e = hi.sub(lo)
+    // Thinnest side is its depth: turn it so the depth runs along Z.
+    if (e.y < e.z && e.y < e.x) wrap.getTransform().setLocalRotation(quat.angleAxis(Math.PI / 2, vec3.right()))
+    else if (e.x < e.z && e.x < e.y) wrap.getTransform().setLocalRotation(quat.angleAxis(Math.PI / 2, vec3.up()))
+    ;[lo, hi] = box()
+    e = hi.sub(lo)
+    const k = sizeCm / Math.max(0.001, Math.max(e.x, e.y))
+    holder.getTransform().setLocalScale(new vec3(k, k, k))
+    const c = lo.add(hi).uniformScale(0.5)
+    wrap.getTransform().setLocalPosition(c.uniformScale(-1))
+  }
+
   private fitModel(holder: SceneObject, prefab: ObjectPrefab, size: vec3, standing: boolean): void {
     const wrap = global.scene.createSceneObject("Fit")
     wrap.setParent(holder)

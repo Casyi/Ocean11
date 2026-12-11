@@ -2286,6 +2286,9 @@
       tablePrefab: !<reference.ObjectPrefab> 3d2cf98b-bf17-4e19-ad0b-bdb74c280192
       breadPrefab: !<reference.ObjectPrefab> a33fd54e-3013-4b37-bc6a-b6681f325a57
       baguettePrefab: !<reference.ObjectPrefab> 9722817a-3c69-4776-aee9-0d97a885d57e
+      glassPrefab: !<reference.ObjectPrefab> 4431bcf8-d10f-4462-aef8-5678fc062cc5
+      bottlePrefab: !<reference.ObjectPrefab> 7fd06671-ecd3-4689-b6b8-acb060a280f2
+      framePrefab: !<reference.ObjectPrefab> e257c56a-9837-4b70-b984-02ae1279e7bf
       skyTexture: !<reference.Texture> 0c3c2787-a64d-45e4-92a1-ccd561c09f8d
       labelTemplate: !<reference.Text> d5589577-9b46-423c-9c85-1c37b5549b6a
       testAtStart: false
